@@ -16,7 +16,8 @@ import { RequestDecisionApiError } from '../requestDecisionApi';
 import { invalidateRequestSurfaces } from '../requestSurfaces';
 import { businessDate, formatBusinessTimestamp } from '../timeAndHours';
 import { requestResponsibleLabel } from '../revalidation';
-import { useNavigationFormProtection } from '../NavigationProtection';
+import { useNavigationFormProtection, useNavigationProtection } from '../NavigationProtection';
+import { ModalDialog } from '../ModalDialog';
 import { enumLabel } from '../labels';
 
 export type QueueFilterValues = Omit<RequestQueueFilters, 'decisionState'>;
@@ -375,5 +376,30 @@ export function RequestQueueResults({
         )}
       </div>
     </div>
+  );
+}
+
+/** Modal for a queue action form. Shows the queue's last action error inside the dialog. */
+export function QueueActionDialog({
+  title,
+  size = 'md',
+  error,
+  busy,
+  onClose,
+  children,
+}: {
+  title: string;
+  size?: 'md' | 'lg';
+  error: string | null;
+  busy: boolean;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const { guardNavigation } = useNavigationProtection();
+  return (
+    <ModalDialog title={title} size={size} onRequestClose={() => guardNavigation(onClose)} closeDisabled={busy}>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {children}
+    </ModalDialog>
   );
 }

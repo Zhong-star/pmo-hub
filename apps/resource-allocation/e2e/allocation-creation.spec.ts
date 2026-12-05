@@ -52,7 +52,7 @@ function createdAllocation(body: Record<string, unknown>, person: { id: string; 
 }
 
 function creation(page: Page) {
-  return page.getByRole('region', { name: 'Record an allocation' });
+  return page.getByRole('dialog', { name: 'Record an allocation' });
 }
 
 async function openAllocations(page: Page, person: typeof member) {
@@ -269,30 +269,45 @@ test('protects unsaved creation entries when leaving the area', async ({ page })
   await creation(page).getByLabel('Category').selectOption('TRAINING');
   await creation(page).getByLabel('Weekly hours').fill('5');
 
+  // The creation form is a modal: Escape and the close button go through the unsaved-changes guard.
   const prompt = page.waitForEvent('dialog');
-  const navigate = page.getByRole('link', { name: 'Requests', exact: true }).first().click();
+  const escape = page.keyboard.press('Escape');
   const dialog = await prompt;
   expect(dialog.message()).toMatch(/unsaved changes/i);
   await dialog.dismiss();
-  await navigate;
+  await escape;
   await expect(creation(page).getByLabel('Weekly hours')).toHaveValue('5');
   await expect(page.getByRole('heading', { name: 'Record an allocation' })).toBeVisible();
+
+  const closePrompt = page.waitForEvent('dialog');
+  const close = creation(page).getByRole('button', { name: 'Close dialog' }).click();
+  await (await closePrompt).accept();
+  await close;
+  await expect(creation(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Record allocation' })).toBeFocused();
 });
 
 test('captures the creation form in both themes, desktop and narrow, with keyboard focus and 200% zoom', async ({ page }, testInfo) => {
   await openAllocations(page, moderator);
   await routeAllocations(page, (route) => route.fulfill({ status: 500, json: {} }));
   await page.goto('/resource-allocation/?page=allocations');
-  await page.getByRole('button', { name: 'Record allocation' }).click();
-  await page.getByRole('radio', { name: 'A person in my scope' }).check();
-  await creation(page).getByLabel('Category').focus();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Review allocation' }).or(creation(page).getByLabel('Start date'))).toHaveCount(2);
+  page.on('dialog', (prompt) => void prompt.accept());
 
   for (const theme of ['Light', 'Dark'] as const) {
+    // The theme switch sits behind the modal, so change it before opening the form.
+    if (await creation(page).count()) {
+      await page.keyboard.press('Escape');
+      await expect(creation(page)).toHaveCount(0);
+    }
     const themeToggle = page.getByRole('button', { name: 'Dark theme' });
     if ((await themeToggle.getAttribute('aria-pressed')) !== String(theme === 'Dark')) await themeToggle.click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme.toLowerCase());
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.getByRole('button', { name: 'Record allocation' }).click();
+    await page.getByRole('radio', { name: 'A person in my scope' }).check();
+    await creation(page).getByLabel('Category').focus();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Review allocation' }).or(creation(page).getByLabel('Start date'))).toHaveCount(2);
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.getByRole('heading', { name: 'Record an allocation' }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath(`allocation-create-${theme.toLowerCase()}-desktop.png`), fullPage: true });

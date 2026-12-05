@@ -185,7 +185,7 @@ test('opens an owned notification in the scoped request detail view', async ({ p
   await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible();
   const requestDetail = page.getByRole('region', { name: 'ITDM-70' });
   await expect(requestDetail).toBeVisible();
-  await expect(requestDetail.getByRole('textbox', { name: /Comment/ })).toHaveValue('Original request text.');
+  await expect(requestDetail.getByRole('region', { name: 'Requested conditions' })).toContainText('Original request text.');
 });
 
 test('opens the scoped team queue from a notice without requesting private owner detail', async ({ page }) => {

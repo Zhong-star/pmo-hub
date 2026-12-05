@@ -312,7 +312,7 @@ test('shows a close action when an existing profile cannot be loaded', async ({ 
   await openWithProfile(page, 'profile-moderator');
   await page.getByRole('button', { name: 'Edit resource profile Platform Engineer' }).click();
   await expect(page.getByRole('alert')).toBeVisible();
-  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Edit resource profile' })).toHaveCount(0);
 });
 

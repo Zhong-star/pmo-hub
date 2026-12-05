@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useNavigationFormProtection } from './NavigationProtection';
+import { ModalDialog } from './ModalDialog';
 import { NOTIFICATIONS_QUERY_ROOT } from './notificationsApi';
 import { cancelRequest, contestRequest, getRequestHistory, RequestDecisionApiError, type RequestDecisionResult } from './requestDecisionApi';
 import { REQUESTS_QUERY_ROOT, type ResourceRequestItem } from './requestApi';
@@ -160,28 +161,30 @@ export function DeniedRequestResponse({ localUserId, item, readOnly = false, dis
             : changedProposal
               ? 'You may contest these changed conditions within the response window. Your explanation will start a Pre N3 review; no allocation exists yet.'
               : 'You may contest this denial to start a Pre N3 review, or cancel the request. Respond within 14 days.'}</p>
-          {!activeAction && (
-            <div className="form-actions request-actions">
-              {(canContestChangedProposal || canContestDenial) && (
-                <button type="button" className="primary-button" disabled={actionDisabled} onClick={() => { setErrorMessage(''); setActiveAction('contest'); }}>
-                  {changedProposal ? 'Contest proposed changes' : 'Contest denial'}
-                </button>
-              )}
-              {(canCancelDenial || canCancelRevalidation) && (
-                <button type="button" className="secondary-button" disabled={actionDisabled} onClick={() => { setErrorMessage(''); setActiveAction('cancel'); }}>
-                  Cancel request
-                </button>
-              )}
-            </div>
-          )}
+          <div className="form-actions request-actions">
+            {(canContestChangedProposal || canContestDenial) && (
+              <button type="button" className="primary-button" aria-haspopup="dialog" aria-expanded={activeAction === 'contest'} disabled={actionDisabled} onClick={() => { setErrorMessage(''); setActiveAction('contest'); }}>
+                {changedProposal ? 'Contest proposed changes' : 'Contest denial'}
+              </button>
+            )}
+            {(canCancelDenial || canCancelRevalidation) && (
+              <button type="button" className="secondary-button" aria-haspopup="dialog" aria-expanded={activeAction === 'cancel'} disabled={actionDisabled} onClick={() => { setErrorMessage(''); setActiveAction('cancel'); }}>
+                Cancel request
+              </button>
+            )}
+          </div>
           {activeAction && (
-            <form className="request-response-form" onSubmit={form.handleSubmit(submit)}>
-              <h5>{activeAction === 'contest' ? changedProposal ? 'Contest these proposed conditions' : 'Contest this denial' : 'Cancel this request'}</h5>
-              <p>{activeAction === 'contest'
+            <ModalDialog
+              title={activeAction === 'contest' ? changedProposal ? 'Contest these proposed conditions' : 'Contest this denial' : 'Cancel this request'}
+              description={activeAction === 'contest'
                 ? 'Your explanation will move the request to Pre N3 for Admin review.'
                 : requiresRevalidation
                   ? 'Cancellation is final. Your reason remains in the request history.'
-                  : 'Cancellation is final. The denial and your reason remain in the request history.'}</p>
+                  : 'Cancellation is final. The denial and your reason remain in the request history.'}
+              onRequestClose={closeAction}
+              closeDisabled={form.formState.isSubmitting}
+            >
+            <form className="request-response-form" onSubmit={form.handleSubmit(submit)}>
               <label className="form-field">
                 <span>{activeAction === 'contest' ? 'Reason for contesting' : 'Reason for cancellation'}</span>
                 <textarea
@@ -203,6 +206,7 @@ export function DeniedRequestResponse({ localUserId, item, readOnly = false, dis
                 </button>
               </div>
             </form>
+            </ModalDialog>
           )}
         </>
       )}

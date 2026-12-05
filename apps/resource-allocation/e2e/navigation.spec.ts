@@ -258,24 +258,24 @@ test('restores the current area and drawer draft when browser back is canceled',
   await expect(page.getByRole('dialog', { name: 'New request batch' })).toBeVisible();
 });
 
-test('keeps profile and form focus when profile change is canceled', async ({ page }) => {
+test('keeps the request edit draft and focus when closing the edit dialog is canceled', async ({ page }) => {
   await openWithProfile(page, user, `/resource-allocation/?page=requests&requestId=${editableRequest.id}`);
-  const weeklyHours = page.getByRole('region', { name: 'ITDM-1' }).getByLabel('Weekly hours');
+  await page.getByRole('region', { name: 'ITDM-1' }).getByRole('button', { name: 'Edit request' }).click();
+  const editDialog = page.getByRole('dialog', { name: 'Edit request' });
+  const weeklyHours = editDialog.getByLabel('Weekly hours');
   await weeklyHours.fill('24');
-  await page.getByRole('button', { name: 'Taylor User' }).click();
-  const changeProfile = page.getByRole('button', { name: 'Change profile' });
 
+  // The page header (profile menu, navigation) is inert behind the modal, so the only way out is the guarded close.
   const prompt = page.waitForEvent('dialog');
-  const click = changeProfile.click();
+  const escape = page.keyboard.press('Escape');
   const dialog = await prompt;
   expect(dialog.message()).toMatch(/unsaved changes/i);
   await dialog.dismiss();
-  await click;
+  await escape;
 
   await expect(page).toHaveURL(new RegExp(`requestId=${editableRequest.id}`));
   await expect(weeklyHours).toHaveValue('24');
-  await expect(changeProfile).toBeVisible();
-  await expect(changeProfile).toBeFocused();
+  await expect(weeklyHours).toBeFocused();
   expect(await page.evaluate((key) => window.localStorage.getItem(key), profileStorageKey)).toBe(user.localUserId);
 });
 
@@ -321,16 +321,16 @@ for (const queue of ['Admin exceptions', 'Revalidation queue']) {
   });
 }
 
-test('protects the PMO Hub brand link and native reload with the current draft', async ({ page }) => {
+test('protects the request edit draft on cancel and native reload', async ({ page }) => {
   await openWithProfile(page, user, `/resource-allocation/?page=requests&requestId=${editableRequest.id}`);
-  const detailWeeklyHours = page.getByRole('region', { name: 'ITDM-1' }).getByLabel('Weekly hours');
+  await page.getByRole('region', { name: 'ITDM-1' }).getByRole('button', { name: 'Edit request' }).click();
+  const detailWeeklyHours = page.getByRole('dialog', { name: 'Edit request' }).getByLabel('Weekly hours');
   await detailWeeklyHours.fill('22');
 
-  const brandPrompt = page.waitForEvent('dialog');
-  const brandClick = page.getByRole('link', { name: 'PMO Hub' }).click();
-  const brandDialog = await brandPrompt;
-  await brandDialog.dismiss();
-  await brandClick;
+  const closePrompt = page.waitForEvent('dialog');
+  const close = page.getByRole('dialog', { name: 'Edit request' }).getByRole('button', { name: 'Cancel', exact: true }).click();
+  await (await closePrompt).dismiss();
+  await close;
   await expect(page).toHaveURL(new RegExp(`requestId=${editableRequest.id}`));
   await expect(detailWeeklyHours).toHaveValue('22');
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { useNavigationFormProtection } from './NavigationProtection';
@@ -103,7 +103,6 @@ function MaintenanceFormView({ localUserId, allocation: latest, mode, isAdmin, o
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [conflict, setConflict] = useState(false);
   const stale = conflict || latest.version !== allocation.version;
-  const headingRef = useRef<HTMLHeadingElement | null>(null);
   const form = useForm<MaintenanceForm>({ defaultValues: defaults(allocation), mode: 'onSubmit', reValidateMode: 'onChange' });
   const { register, control, handleSubmit, getValues, setError, formState, reset } = form;
   const values = useWatch({ control }) as MaintenanceForm;
@@ -140,7 +139,6 @@ function MaintenanceFormView({ localUserId, allocation: latest, mode, isAdmin, o
   });
   const guardClose = useNavigationFormProtection(mode === 'edit' ? 'allocation change' : 'allocation reopening', formState.isDirty, mutation.isPending);
 
-  useEffect(() => { headingRef.current?.focus(); }, []);
 
   function buildInput(formValues: MaintenanceForm): UpdateAllocationInput | ReopenAllocationInput {
     const base = defaults(allocation);
@@ -201,7 +199,6 @@ function MaintenanceFormView({ localUserId, allocation: latest, mode, isAdmin, o
   const people = options.people;
   const profiles = options.profiles;
   const preview = previewState(allocation.state, category, values.startDate ?? '', values.endDate ?? '', mode);
-  const title = mode === 'edit' ? 'Change allocation' : 'Reopen allocation';
   const errorMessage = mutation.error instanceof AllocationRequestError
     ? mutation.error.status === null
       ? 'The change could not be confirmed. Retry to resend the same change safely.'
@@ -210,7 +207,6 @@ function MaintenanceFormView({ localUserId, allocation: latest, mode, isAdmin, o
 
   return (
     <form className="allocation-action-form allocation-maintenance-form" noValidate onSubmit={handleSubmit(submit)} aria-labelledby="allocation-maintenance-title">
-      <h4 id="allocation-maintenance-title" ref={headingRef} tabIndex={-1}>{title}</h4>
       <p>
         {mode === 'edit'
           ? 'The request keeps its original decision; this changes the current commitment and is recorded in its history. The group and ITDM cannot change.'

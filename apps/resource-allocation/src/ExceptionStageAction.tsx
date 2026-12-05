@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import type { RequestQueueItem } from './requestQueueApi';
 import { useNavigationFormProtection } from './NavigationProtection';
 import { enumLabel } from './labels';
+import { ModalDialog } from './ModalDialog';
 
 interface ExceptionStageActionProps {
   item: RequestQueueItem;
@@ -11,11 +12,13 @@ interface ExceptionStageActionProps {
   open: boolean;
   onToggle: () => void;
   onSubmit: (reason: string) => Promise<void>;
+  /** Error from the last attempt, shown inside the dialog. */
+  error?: string | null;
 }
 
 interface ReasonValues { reason: string; }
 
-export function ExceptionStageAction({ item, action, disabled, open, onToggle, onSubmit }: ExceptionStageActionProps) {
+export function ExceptionStageAction({ item, action, disabled, open, onToggle, onSubmit, error }: ExceptionStageActionProps) {
   const form = useForm<ReasonValues>({ defaultValues: { reason: '' }, mode: 'onSubmit', reValidateMode: 'onChange' });
   const guardFormClose = useNavigationFormProtection('exception stage action', form.formState.isDirty, form.formState.isSubmitting);
   const title = action === 'escalate' ? 'Escalate this exception' : 'Cancel this request';
@@ -39,19 +42,17 @@ export function ExceptionStageAction({ item, action, disabled, open, onToggle, o
 
   return (
     <div className="request-exception-stage-action">
-      {!open && (
-        <button type="button" className="secondary-button" aria-expanded="false" onClick={toggleAction} disabled={disabled}>
-          {buttonLabel}
-        </button>
-      )}
+      <button type="button" className="secondary-button" aria-haspopup="dialog" aria-expanded={open} onClick={toggleAction} disabled={disabled}>
+        {buttonLabel}
+      </button>
       {open && (
+        <ModalDialog title={title} description={copy} onRequestClose={toggleAction} closeDisabled={disabled || form.formState.isSubmitting}>
+        {error && <p className="form-error" role="alert">{error}</p>}
         <form
           className="request-queue-action-form"
           aria-label={`${action === 'escalate' ? 'Escalate exception' : 'Cancel exception'} ${item.id}`}
           onSubmit={form.handleSubmit(async ({ reason }) => onSubmit(reason.trim()))}
         >
-          <h4>{title}</h4>
-          <p>{copy}</p>
           <label className="form-field request-queue-reason-field">
             <span>Reason</span>
             <textarea
@@ -73,6 +74,7 @@ export function ExceptionStageAction({ item, action, disabled, open, onToggle, o
             </button>
           </div>
         </form>
+        </ModalDialog>
       )}
     </div>
   );

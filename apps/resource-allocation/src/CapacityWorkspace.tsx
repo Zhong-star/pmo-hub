@@ -23,6 +23,7 @@ import {
   type CapacityFilters,
   type CapacityHistoryEvent,
 } from './capacityApi';
+import { ModalDialog } from './ModalDialog';
 import { CapacityComparison } from './CapacityComparison';
 import './CapacityWorkspace.css';
 
@@ -355,12 +356,10 @@ export function CapacityWorkspace({ localUserId, canCorrectPast, onAccessDenied 
           <h2 id="capacity-title">Capacity</h2>
           <p className="capacity-intro">Compare weekly planned work with capacity, and maintain internal and third-party FTE capacity by group, resource profile, and effective date.</p>
         </div>
-        {editor === null && (
-          <button className="primary-button ui-inline-btn" type="button" onClick={openCreate}>
-            <PlusIcon size={16} />
-            <span>Add capacity</span>
-          </button>
-        )}
+        <button className="primary-button ui-inline-btn" type="button" aria-haspopup="dialog" onClick={openCreate}>
+          <PlusIcon size={16} />
+          <span>Add capacity</span>
+        </button>
       </div>
 
       {notice && <p className="inline-success" role="status">{notice}</p>}
@@ -437,14 +436,15 @@ export function CapacityWorkspace({ localUserId, canCorrectPast, onAccessDenied 
       <CapacityComparison localUserId={localUserId} filters={filters} onAccessDenied={onAccessDenied} />
 
       {editor && (
+        <ModalDialog
+          title={isCreating ? 'Add FTE capacity' : `${editingCapacity?.resourceProfile.name ?? 'Capacity'} · ${editingCapacity?.classification === 'INTERNAL' ? 'Internal' : 'Third-party'}`}
+          titleId="capacity-editor-title"
+          description={isCreating ? 'New capacity entry' : isRemoving ? 'Remove capacity entry' : 'Edit capacity entry'}
+          size="lg"
+          onRequestClose={closeEditor}
+          closeDisabled={formBusy}
+        >
         <section className="capacity-editor" aria-labelledby="capacity-editor-title">
-          <div className="capacity-editor-heading">
-            <div>
-              <p className="capacity-editor-context">{isCreating ? 'New capacity entry' : isRemoving ? 'Remove capacity entry' : 'Edit capacity entry'}</p>
-              <h3 id="capacity-editor-title">{isCreating ? 'Add FTE capacity' : `${editingCapacity?.resourceProfile.name ?? 'Capacity'} · ${editingCapacity?.classification === 'INTERNAL' ? 'Internal' : 'Third-party'}`}</h3>
-            </div>
-            <button className="text-button" type="button" onClick={closeEditor} disabled={formBusy}>Cancel</button>
-          </div>
 
           {requestError && <p className="form-error" role="alert">{requestError}</p>}
 
@@ -544,6 +544,7 @@ export function CapacityWorkspace({ localUserId, canCorrectPast, onAccessDenied 
             </form>
           )}
         </section>
+        </ModalDialog>
       )}
 
       <section className="capacity-list-panel" aria-labelledby="capacity-list-title">

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import {
@@ -8,8 +8,8 @@ import {
   PlusIcon,
   TargetIcon,
   UsersIcon,
-  XIcon,
 } from '../../shared-ui/src/Icons';
+import { ModalDialog } from './ModalDialog';
 import { useNavigationFormProtection, useNavigationProtection } from './NavigationProtection';
 import { handleTabListKeyDown } from './tabNavigation';
 import { ALLOCATIONS_QUERY_ROOT } from './allocationApi';
@@ -291,16 +291,13 @@ function Administration({ localUserId, onAccessDenied }: AdministrationProps) {
     });
   }
 
-  function restoreEditorTriggerFocus() {
+  function findEditorTrigger(): HTMLElement | null {
     const { element, label } = editorTriggerRef.current;
+    if (element?.isConnected) return element;
     // Saving refreshes the table, so find the row's Edit button again if the original node was replaced.
-    const target = element?.isConnected
-      ? element
-      : label
-        ? document.querySelector<HTMLElement>(`button[aria-label="${CSS.escape(label)}"]`)
-        : null;
-    target?.focus();
+    return label ? document.querySelector<HTMLElement>(`button[aria-label="${CSS.escape(label)}"]`) : null;
   }
+
 
   function closeEditor() {
     setEditor(null);
@@ -410,7 +407,7 @@ function Administration({ localUserId, onAccessDenied }: AdministrationProps) {
             people={people}
             groups={groups}
             onClose={closeEditor}
-            onRestoreFocus={restoreEditorTriggerFocus}
+            findTrigger={findEditorTrigger}
             onAccessDenied={onAccessDenied}
             onSaved={async (message) => {
               await Promise.all([
@@ -559,7 +556,7 @@ function RecordEditor({
   people,
   groups,
   onClose,
-  onRestoreFocus,
+  findTrigger,
   onAccessDenied,
   onSaved,
   onLoadMorePeople,
@@ -574,7 +571,7 @@ function RecordEditor({
   people: AdminPerson[];
   groups: AdminGroup[];
   onClose: () => void;
-  onRestoreFocus: () => void;
+  findTrigger: () => HTMLElement | null;
   onAccessDenied: () => void;
   onSaved: (message: string) => Promise<void>;
   onLoadMorePeople: () => void;
@@ -718,19 +715,15 @@ function RecordEditor({
   }
 
   return (
-    <EditorDialog labelledBy="editor-title" ready={!detailPending && !detailFailed} onRequestClose={requestEditorClose} onRestoreFocus={onRestoreFocus}>
-      <div className="editor-heading editor-dialog__header">
-        <div>
-          <h3 id="editor-title">{heading}</h3>
-          {!detailPending && !detailFailed && <p>Fields marked with an asterisk are required.</p>}
-        </div>
-        <button className="icon-button ui-inline-btn" type="button" aria-label="Close form" onClick={requestEditorClose}>
-          <XIcon size={15} />
-          <span>Close</span>
-        </button>
-      </div>
-
-      <div className="editor-dialog__body">
+    <ModalDialog
+      title={heading}
+      description={detailPending || detailFailed ? undefined : 'Fields marked with an asterisk are required.'}
+      closeLabel="Close form"
+      size="lg"
+      focusFirstField={!detailPending && !detailFailed}
+      returnFocus={findTrigger}
+      onRequestClose={requestEditorClose}
+    >
       {detailPending && <p className="supporting-copy" role="status">Loading record details…</p>}
       {detailFailed && (
         <div className="form-error" role="alert">
@@ -840,71 +833,7 @@ function RecordEditor({
         </div>
       </form>
       )}
-      </div>
-    </EditorDialog>
-  );
-}
-
-/**
- * Modal shell for the record editor. Uses the native <dialog> so the rest of the page becomes
- * inert while it is open; Escape goes through the same unsaved-changes guard as the Close button.
- */
-function EditorDialog({
-  labelledBy,
-  ready,
-  onRequestClose,
-  onRestoreFocus,
-  children,
-}: {
-  labelledBy: string;
-  ready: boolean;
-  onRequestClose: () => void;
-  onRestoreFocus: () => void;
-  children: ReactNode;
-}) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const requestCloseRef = useRef(onRequestClose);
-  const restoreFocusRef = useRef(onRestoreFocus);
-  useEffect(() => {
-    requestCloseRef.current = onRequestClose;
-    restoreFocusRef.current = onRestoreFocus;
-  });
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return undefined;
-    if (!dialog.open) dialog.showModal();
-    return () => {
-      if (dialog.open) dialog.close();
-      restoreFocusRef.current();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    // Start on the first field once the record has loaded, like the inline form did after scrolling to it.
-    dialogRef.current?.querySelector<HTMLElement>('form input:not([type="hidden"]), form select, form textarea')?.focus();
-  }, [ready]);
-
-  return (
-    <dialog
-      ref={dialogRef}
-      className="editor-dialog"
-      aria-labelledby={labelledBy}
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape') return;
-        // Handle Escape ourselves so the browser never closes the dialog behind the guard's back.
-        event.preventDefault();
-        event.stopPropagation();
-        requestCloseRef.current();
-      }}
-      onCancel={(event) => {
-        event.preventDefault();
-        requestCloseRef.current();
-      }}
-    >
-      {children}
-    </dialog>
+    </ModalDialog>
   );
 }
 

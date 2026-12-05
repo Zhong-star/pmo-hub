@@ -75,7 +75,8 @@ test('lets a leader change profile, dates, and hours with a reason and shows the
   });
   await expect(page.locator('.allocation-history-changes')).toContainText('Hours: 4 h/week → 8 h/week');
   await page.getByRole('button', { name: 'Change allocation' }).click();
-  await expect(page.getByRole('heading', { name: 'Change allocation' })).toBeFocused();
+  await expect(page.getByRole('dialog', { name: 'Change allocation' })).toBeVisible();
+  await expect(maintenance(page).getByLabel('Person')).toBeFocused();
   await maintenance(page).getByLabel('Resource profile').selectOption(otherProfileId);
   await maintenance(page).getByLabel('Weekly hours').fill('12,25');
   await maintenance(page).getByLabel('End date (inclusive)').fill('2001-01-20');
@@ -171,16 +172,25 @@ test('guards unsaved changes and captures the form in both themes, narrow, and a
   await page.getByRole('button', { name: 'Change allocation' }).click();
   await maintenance(page).getByLabel('Weekly hours').fill('11');
   const prompt = page.waitForEvent('dialog');
-  const navigate = page.getByRole('link', { name: 'Requests', exact: true }).first().click();
+  const escape = page.keyboard.press('Escape');
   const dialog = await prompt;
   expect(dialog.message()).toMatch(/unsaved changes/i);
   await dialog.dismiss();
-  await navigate;
+  await escape;
   await expect(maintenance(page).getByLabel('Weekly hours')).toHaveValue('11');
+  page.on('dialog', (discard) => void discard.accept());
   for (const theme of ['Light', 'Dark'] as const) {
+    // The theme switch sits behind the modal, so change it with the form closed.
+    if (await maintenance(page).count()) {
+      await page.keyboard.press('Escape');
+      await expect(maintenance(page)).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Change allocation' })).toBeFocused();
+    }
     const themeToggle = page.getByRole('button', { name: 'Dark theme' });
     if ((await themeToggle.getAttribute('aria-pressed')) !== String(theme === 'Dark')) await themeToggle.click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme.toLowerCase());
+    await page.getByRole('button', { name: 'Change allocation' }).click();
+    await maintenance(page).getByLabel('Weekly hours').fill('11');
     await page.setViewportSize({ width: 1280, height: 900 });
     await maintenance(page).scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath(`maintenance-${theme.toLowerCase()}-desktop.png`), fullPage: true });

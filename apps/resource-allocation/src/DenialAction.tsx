@@ -2,6 +2,7 @@ import { hasNonBlankText } from './formValidation';
 import { useForm } from 'react-hook-form';
 import type { RequestQueueItem } from './requestQueueApi';
 import { useNavigationFormProtection } from './NavigationProtection';
+import { ModalDialog } from './ModalDialog';
 
 interface DenialActionProps {
   item: RequestQueueItem;
@@ -9,11 +10,13 @@ interface DenialActionProps {
   open: boolean;
   onToggle: () => void;
   onSubmit: (explanation: string) => Promise<void>;
+  /** Error from the last attempt, shown inside the dialog. */
+  error?: string | null;
 }
 
 interface DenialValues { explanation: string; }
 
-export function DenialAction({ item, disabled, open, onToggle, onSubmit }: DenialActionProps) {
+export function DenialAction({ item, disabled, open, onToggle, onSubmit, error }: DenialActionProps) {
   const form = useForm<DenialValues>({ defaultValues: { explanation: '' }, mode: 'onSubmit', reValidateMode: 'onChange' });
   const guardFormClose = useNavigationFormProtection('denial action', form.formState.isDirty, form.formState.isSubmitting);
 
@@ -32,15 +35,18 @@ export function DenialAction({ item, disabled, open, onToggle, onSubmit }: Denia
 
   return (
     <div className="request-denial-action">
-      {!open && (
-        <button type="button" className="secondary-button" aria-expanded="false" onClick={toggleAction} disabled={isBlocked}>
-          Deny request
-        </button>
-      )}
+      <button type="button" className="secondary-button" aria-haspopup="dialog" aria-expanded={open} onClick={toggleAction} disabled={isBlocked}>
+        Deny request
+      </button>
       {open && (
+        <ModalDialog
+          title="Deny this request"
+          description="The requester will receive your explanation and may contest within 14 days."
+          onRequestClose={toggleAction}
+          closeDisabled={isBlocked}
+        >
+        {error && <p className="form-error" role="alert">{error}</p>}
         <form className="request-queue-action-form" aria-label={`Deny request ${item.id}`} onSubmit={form.handleSubmit(async ({ explanation }) => onSubmit(explanation.trim()))}>
-          <h4>Deny this request</h4>
-          <p>The requester will receive your explanation and may contest within 14 days.</p>
           <label className="form-field">
             <span>Explanation for denial</span>
             <textarea
@@ -62,6 +68,7 @@ export function DenialAction({ item, disabled, open, onToggle, onSubmit }: Denia
             </button>
           </div>
         </form>
+        </ModalDialog>
       )}
     </div>
   );

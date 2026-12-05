@@ -12,7 +12,7 @@ const colleague = { localUserId: `journey-colleague-${run}`, displayName: 'Casey
 const supervisor = { localUserId: `journey-supervisor-${run}`, displayName: 'Avery Supervisor' };
 
 function creation(page: Page) {
-  return page.getByRole('region', { name: 'Record an allocation' });
+  return page.getByRole('dialog', { name: 'Record an allocation' });
 }
 
 function rowFor(page: Page, header: string) {

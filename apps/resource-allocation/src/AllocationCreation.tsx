@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { useNavigationFormProtection } from './NavigationProtection';
+import { ModalDialog } from './ModalDialog';
 import { businessDate, formatCalendarDate, normalizeWeeklyHours } from './timeAndHours';
 import {
   ALLOCATIONS_QUERY_ROOT,
@@ -29,6 +30,8 @@ interface AllocationCreationProps {
   onAccessDenied: () => void;
   onCreated: (allocation: AllocationRecord) => void;
   onClose: () => void;
+  /** Element to focus when the dialog closes. */
+  returnFocus?: () => HTMLElement | null;
 }
 
 type Target = 'self' | 'direct';
@@ -100,7 +103,7 @@ function toInput(values: CreationForm): CreateAllocationInput | null {
   };
 }
 
-export function AllocationCreation({ localUserId, personId, role, groupId, onAccessDenied, onCreated, onClose }: AllocationCreationProps) {
+export function AllocationCreation({ localUserId, personId, role, groupId, onAccessDenied, onCreated, onClose, returnFocus }: AllocationCreationProps) {
   const leader = role !== 'ALLOCATION_USER';
   const [step, setStep] = useState<'edit' | 'review'>('edit');
   const [attempt, setAttempt] = useState<CreationAttempt | null>(null);
@@ -220,16 +223,16 @@ export function AllocationCreation({ localUserId, personId, role, groupId, onAcc
     : createMutation.error ? 'The allocation could not be recorded.' : '';
 
   return (
-    <section className="allocation-create" aria-labelledby="allocation-create-heading">
-      <div className="allocation-detail-heading">
-        <div>
-          <p className="eyebrow">New commitment</p>
-          <h3 id="allocation-create-heading">Record an allocation</h3>
-          <p>It is approved when recorded. Overlaps and totals above 40 hours are allowed.</p>
-        </div>
-        <button type="button" className="text-button" onClick={() => guardClose(onClose)}>Close</button>
-      </div>
-
+    <ModalDialog
+      title="Record an allocation"
+      description="It is approved when recorded. Overlaps and totals above 40 hours are allowed."
+      size="lg"
+      className="allocation-create-dialog"
+      returnFocus={returnFocus}
+      onRequestClose={() => guardClose(onClose)}
+      closeDisabled={createMutation.isPending}
+    >
+    <div className="allocation-create">
       {step === 'edit' && (
         <form className="allocation-create-form" noValidate onSubmit={handleSubmit(() => { createMutation.reset(); setStep('review'); })}>
           {leader && (
@@ -424,6 +427,7 @@ export function AllocationCreation({ localUserId, personId, role, groupId, onAcc
           </div>
         </div>
       )}
-    </section>
+    </div>
+    </ModalDialog>
   );
 }
