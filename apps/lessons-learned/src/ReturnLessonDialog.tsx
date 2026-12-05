@@ -4,6 +4,7 @@ import { XIcon } from '../../shared-ui/src/Icons';
 import type { LessonDetails, LessonDraft, ReturnLessonBody } from './api';
 import { useDialogBackdropClose, useDialogFocus } from './useDialogFocus';
 import './DraftEditor.css';
+import { lessonStatusLabel } from './labels';
 
 type ReturnLessonDialogProps = {
   lesson: LessonDetails;
@@ -149,8 +150,8 @@ export function ReturnLessonDialog({
       <form className="draft-editor-form" noValidate onSubmit={(event) => void confirmReturn(event)}>
         <div className="draft-editor-heading">
           <div className="draft-editor-heading__meta">
-            <p className="draft-editor-eyebrow">Lesson #{currentLesson.id} · {currentLesson.status}</p>
             <h2 id="return-lesson-title">Return lesson</h2>
+            <p className="draft-editor-meta">Lesson #{currentLesson.id} · {lessonStatusLabel(currentLesson.status)}</p>
           </div>
           <button className="draft-editor-close" type="button" aria-label="Close return" disabled={isReturning || isReloading} onClick={requestClose}>
             <XIcon size={18} />

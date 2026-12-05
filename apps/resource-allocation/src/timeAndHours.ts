@@ -1,4 +1,7 @@
-export const RESOURCE_ALLOCATION_TIME_ZONE = 'America/Sao_Paulo';
+import { BUSINESS_TIME_ZONE, formatCalendarDate, formatDateRange, formatTimestamp } from '../../shared-ui/src/format';
+
+export { formatCalendarDate, formatDateRange };
+export const RESOURCE_ALLOCATION_TIME_ZONE = BUSINESS_TIME_ZONE;
 
 export type WeeklyHoursNormalization =
   | { value: number; error?: undefined }
@@ -6,11 +9,7 @@ export type WeeklyHoursNormalization =
 
 /** Format an instant using the module's business timezone, regardless of browser locale. */
 export function formatBusinessTimestamp(value: string | Date): string {
-  return new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: RESOURCE_ALLOCATION_TIME_ZONE,
-  }).format(typeof value === 'string' ? new Date(value) : value);
+  return formatTimestamp(value);
 }
 
 /** Return the ISO calendar date currently observed in São Paulo. */
@@ -28,12 +27,6 @@ export function businessDate(value: Date = new Date()): string {
 /** Calculate a future calendar date from an elapsed duration, then apply São Paulo's calendar. */
 export function businessDateAfterHours(hours: number, from: Date = new Date()): string {
   return businessDate(new Date(from.getTime() + hours * 60 * 60 * 1000));
-}
-
-/** Format a date-only API value without shifting it into a neighboring calendar day. */
-export function formatCalendarDate(value: string): string {
-  return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' })
-    .format(new Date(`${value}T00:00:00.000Z`));
 }
 
 /** Validate the input cap before rounding, then round half up to one decimal place. */

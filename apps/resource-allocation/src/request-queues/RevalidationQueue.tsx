@@ -7,6 +7,7 @@ import { ApprovalForm, ReferenceCorrectionForm, type ApprovalDecision, type Refe
 import { RequestAdministrativeRemoval, RequestReferralActions } from './ReferralRemovalActions';
 import { QueueActionDialog, readRequestValue, RequestQueueCard, RequestQueueFilterPanel, RequestQueueResults, useQueueAccessGuard, useQueueActionRunner, useQueueDeepLink, useQueueSelections, useRequestQueueQuery, type QueueFilterValues, type QueueVerticalProps } from './shared';
 
+import { formatDateRange } from '../timeAndHours';
 type RevalidationAction = 'approval' | 'denial' | 'correction' | 'removal';
 
 function initialFilters(): QueueFilterValues {
@@ -115,7 +116,7 @@ export function RevalidationQueue(props: QueueVerticalProps) {
                 <dl className="request-queue-details">
                   <div><dt>Proposed person</dt><dd>{item.approvedConditions.personName}</dd></div>
                   <div><dt>Proposed resource profile</dt><dd>{item.approvedConditions.resourceProfileName}</dd></div>
-                  <div><dt>Period</dt><dd>{item.approvedConditions.startDate} to {item.approvedConditions.endDate}</dd></div>
+                  <div><dt>Period</dt><dd>{formatDateRange(item.approvedConditions.startDate, item.approvedConditions.endDate)}</dd></div>
                   <div><dt>Weekly hours</dt><dd>{item.approvedConditions.weeklyHours} hours per week</dd></div>
                 </dl>
                 {item.approvedConditions.explanation && <p><strong>Previous decision explanation:</strong> {item.approvedConditions.explanation}</p>}

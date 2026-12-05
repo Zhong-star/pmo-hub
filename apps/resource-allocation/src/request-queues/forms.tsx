@@ -2,7 +2,7 @@ import { hasNonBlankText } from '../formValidation';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import type { QueueSelections, RequestQueueItem } from '../requestQueueApi';
-import { businessDate, businessDateAfterHours, normalizeWeeklyHours } from '../timeAndHours';
+import { businessDate, businessDateAfterHours, normalizeWeeklyHours, formatDateRange } from '../timeAndHours';
 import { optionLabel, readRequestValue } from './shared';
 import { useNavigationFormProtection } from '../NavigationProtection';
 
@@ -116,7 +116,7 @@ export function ApprovalForm({
           <h3>Requested conditions</h3>
           <dl className="request-queue-details">
             <div><dt>Resource profile</dt><dd>{conditions.resourceProfileName ?? 'Profile unavailable'}</dd></div>
-            <div><dt>Period</dt><dd>{conditions.startDate ?? '—'} to {conditions.endDate ?? '—'}</dd></div>
+            <div><dt>Period</dt><dd>{formatDateRange(conditions.startDate, conditions.endDate)}</dd></div>
             <div><dt>Weekly hours</dt><dd>{conditions.weeklyHours ?? '—'} hours per week</dd></div>
           </dl>
         </section>
@@ -124,7 +124,7 @@ export function ApprovalForm({
           <h3>Proposed conditions</h3>
           <dl className="request-queue-details">
             <div><dt>Resource profile</dt><dd>{selections.profiles.find((profile) => profile.id === selectedProfileId)?.name ?? conditions.resourceProfileName ?? 'Profile unavailable'}</dd></div>
-            <div><dt>Period</dt><dd>{selectedStartDate || '—'} to {selectedEndDate || '—'}</dd></div>
+            <div><dt>Period</dt><dd>{formatDateRange(selectedStartDate, selectedEndDate)}</dd></div>
             <div><dt>Weekly hours</dt><dd>{weeklyHours ?? (selectedWeeklyHours || '—')} hours per week</dd></div>
           </dl>
         </section>

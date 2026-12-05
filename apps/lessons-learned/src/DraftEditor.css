@@ -71,7 +71,7 @@
   color: var(--text);
 }
 
-.draft-editor-eyebrow {
+.draft-editor-meta {
   margin: 0;
   color: var(--muted);
   font-size: 13px;
@@ -362,6 +362,17 @@
 .draft-editor-primary:hover:not(:disabled) {
   background: var(--primary-hover);
   border-color: var(--primary-hover) !important;
+}
+
+.draft-editor-danger {
+  border-color: var(--danger-background) !important;
+  background: var(--danger-background);
+  color: var(--danger-text);
+}
+
+.draft-editor-danger:hover:not(:disabled) {
+  background: var(--danger-hover);
+  border-color: var(--danger-hover) !important;
 }
 
 .draft-editor-secondary {

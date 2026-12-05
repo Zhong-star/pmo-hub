@@ -1,5 +1,5 @@
 import { type RequestDecisionState, type ResourceRequestItem } from '../requestApi';
-import { formatBusinessTimestamp } from '../timeAndHours';
+import { formatBusinessTimestamp, formatDateRange } from '../timeAndHours';
 import { requestResponsibleLabel, revalidationImpedimentLabel, revalidationOriginLabel } from '../revalidation';
 import { enumLabel } from '../labels';
 
@@ -59,7 +59,7 @@ export function RequestOutcomeDetails({ item }: { item: ResourceRequestItem }) {
         <dl className="request-queue-details">
           <div><dt>Group</dt><dd>{conditions.groupName ?? 'Group unavailable'}</dd></div>
           <div><dt>Resource profile</dt><dd>{conditions.resourceProfileName ?? 'Profile unavailable'}</dd></div>
-          <div><dt>Period</dt><dd>{conditions.startDate ?? '—'} to {conditions.endDate ?? '—'}</dd></div>
+          <div><dt>Period</dt><dd>{formatDateRange(conditions.startDate, conditions.endDate)}</dd></div>
           <div><dt>Weekly hours</dt><dd>{conditions.weeklyHours ?? '—'} hours per week</dd></div>
           {conditions.comment?.trim() && <div className="request-conditions-comment"><dt>Comment</dt><dd>{conditions.comment}</dd></div>}
         </dl>
@@ -76,7 +76,7 @@ export function RequestOutcomeDetails({ item }: { item: ResourceRequestItem }) {
             <div><dt>{item.decisionState === 'REQUIRES_REVALIDATION' ? 'Proposed person' : 'Approved person'}</dt><dd>{item.approvedConditions.personName}</dd></div>
             <div><dt>{item.decisionState === 'REQUIRES_REVALIDATION' ? 'Proposed resource profile' : 'Approved resource profile'}</dt><dd>{item.approvedConditions.resourceProfileName}</dd></div>
             <div><dt>Group</dt><dd>{item.approvedConditions.groupName}</dd></div>
-            <div><dt>Period</dt><dd>{item.approvedConditions.startDate} to {item.approvedConditions.endDate}</dd></div>
+            <div><dt>Period</dt><dd>{formatDateRange(item.approvedConditions.startDate, item.approvedConditions.endDate)}</dd></div>
             <div><dt>Weekly hours</dt><dd>{item.approvedConditions.weeklyHours} hours per week</dd></div>
           </dl>
           {item.approvedConditions.explanation && <p className="request-queue-comment">Approval explanation: {item.approvedConditions.explanation}</p>}
@@ -90,7 +90,7 @@ export function RequestOutcomeDetails({ item }: { item: ResourceRequestItem }) {
             <div><dt>Allocated person</dt><dd>{item.allocation.person.displayName}</dd></div>
             <div><dt>Resource profile</dt><dd>{item.allocation.resourceProfile.name}</dd></div>
             <div><dt>Group</dt><dd>{item.allocation.group.name}</dd></div>
-            <div><dt>Period</dt><dd>{item.allocation.startDate} to {item.allocation.endDate}</dd></div>
+            <div><dt>Period</dt><dd>{formatDateRange(item.allocation.startDate, item.allocation.endDate)}</dd></div>
             <div><dt>Weekly hours</dt><dd>{item.allocation.weeklyHours} hours per week</dd></div>
             <div><dt>Allocation state</dt><dd>{enumLabel(item.allocation.state)}</dd></div>
             <div><dt>Approved</dt><dd>{formatBusinessTimestamp(item.allocation.approvedAt)}</dd></div>

@@ -87,6 +87,9 @@ export class LessonHistoryEventResponse {
   @ApiProperty({ type: String })
   actorId!: string;
 
+  @ApiPropertyOptional({ type: String, description: 'Display name of the person who caused the event, or the profile id when unknown.' })
+  actorName?: string;
+
   @ApiProperty({ type: String, enum: ['Created', 'Submitted', 'Cancelled', 'Returned', 'Approved', 'Rejected', 'Closed'] })
   eventType!: 'Created' | 'Submitted' | 'Cancelled' | 'Returned' | 'Approved' | 'Rejected' | 'Closed';
 
@@ -104,6 +107,9 @@ export class LessonHistoryEventResponse {
 }
 
 export class LessonDetailsResponse extends LessonDraftResponse {
+  @ApiPropertyOptional({ type: String, description: 'Display name of the last editor, or the profile id when unknown.' })
+  updatedByName?: string;
+
   @ApiProperty({ type: LessonHistoryEventResponse, isArray: true })
   history!: LessonHistoryEventResponse[];
 

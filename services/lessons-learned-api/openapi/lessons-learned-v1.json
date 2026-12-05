@@ -7851,6 +7851,10 @@
           "actorId": {
             "type": "string"
           },
+          "actorName": {
+            "type": "string",
+            "description": "Display name of the person who caused the event, or the profile id when unknown."
+          },
           "eventType": {
             "type": "string",
             "enum": [
@@ -8032,6 +8036,10 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "updatedByName": {
+            "type": "string",
+            "description": "Display name of the last editor, or the profile id when unknown."
           },
           "history": {
             "type": "array",

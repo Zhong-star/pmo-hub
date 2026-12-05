@@ -20,6 +20,8 @@ import type {
   PmoDashboardSort,
 } from './api';
 
+import { formatTimestamp } from '../../shared-ui/src/format';
+import { lessonStatusClass, lessonStatusLabel } from './labels';
 export type DashboardProjectFilter =
   | { kind: 'any' }
   | { kind: 'without-project' }
@@ -50,10 +52,10 @@ type PmoDashboardViewProps = {
 };
 
 const SUMMARY_CARDS: { key: PmoDashboardCard; label: string; subtitle: string; field: keyof PmoDashboardResponse['summary'] }[] = [
-  { key: 'awaiting-evaluation', label: 'Awaiting Evaluation', subtitle: 'Status: PMO Evaluation', field: 'awaitingEvaluation' },
-  { key: 'recently-approved', label: 'Recently Approved', subtitle: 'Last 30 days (UTC)', field: 'recentlyApproved' },
-  { key: 'recently-closed', label: 'Recently Closed', subtitle: 'Last 30 days (UTC)', field: 'recentlyClosed' },
-  { key: 'recently-returned', label: 'Recently Returned', subtitle: 'Last 30 days (UTC)', field: 'recentlyReturned' },
+  { key: 'awaiting-evaluation', label: 'Awaiting evaluation', subtitle: 'Status: PMO evaluation', field: 'awaitingEvaluation' },
+  { key: 'recently-approved', label: 'Recently approved', subtitle: 'Last 30 days', field: 'recentlyApproved' },
+  { key: 'recently-closed', label: 'Recently closed', subtitle: 'Last 30 days', field: 'recentlyClosed' },
+  { key: 'recently-returned', label: 'Recently returned', subtitle: 'Last 30 days', field: 'recentlyReturned' },
 ];
 
 const CARD_LABELS: Record<PmoDashboardCard, string> = {
@@ -89,24 +91,10 @@ function readProjectOptionValue(value: string): DashboardProjectFilter {
 }
 
 function formatUtcTimestamp(timestamp: string): string {
-  return `${new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(timestamp))} UTC`;
+  return formatTimestamp(timestamp);
 }
 
-function formatStatusLabel(status: LessonDraft['status']): string {
-  return status === 'PMOEvaluation' ? 'PMO Evaluation' : status;
-}
 
-function statusPillClass(status: LessonDraft['status']): string {
-  if (status === 'Approved') return 'lesson-status-pill lesson-status-pill--approved';
-  if (status === 'PMOEvaluation') return 'lesson-status-pill lesson-status-pill--evaluation';
-  if (status === 'Closed') return 'lesson-status-pill lesson-status-pill--closed';
-  if (status === 'Archived') return 'lesson-status-pill lesson-status-pill--archived';
-  return 'lesson-status-pill lesson-status-pill--open';
-}
 
 function getSortCaption(sort: PmoDashboardSort): string {
   if (sort === 'oldest-activity') return 'PMO dashboard lessons, oldest activity first';
@@ -150,7 +138,7 @@ export function PmoDashboardView({
     activeFilterLabels.push(`Project: ${projectName}`);
   }
   if (lessonType) activeFilterLabels.push(`Type: ${lessonType}`);
-  if (status) activeFilterLabels.push(`Status: ${formatStatusLabel(status)}`);
+  if (status) activeFilterLabels.push(`Status: ${lessonStatusLabel(status)}`);
   if (activeCard) activeFilterLabels.push(`Card: ${CARD_LABELS[activeCard]}`);
 
   const summary = data?.summary;
@@ -291,7 +279,7 @@ export function PmoDashboardView({
               >
                 <option value="">Any status</option>
                 <option value="Open">Open</option>
-                <option value="PMOEvaluation">PMO Evaluation</option>
+                <option value="PMOEvaluation">PMO evaluation</option>
                 <option value="Approved">Approved</option>
                 <option value="Closed">Closed</option>
                 <option value="Archived">Archived</option>
@@ -371,7 +359,7 @@ export function PmoDashboardView({
                     <td>{lesson.authorName}</td>
                     <td>{lesson.projectName ?? 'No project'}</td>
                     <td>{lesson.lessonType ?? '—'}</td>
-                    <td><span className={statusPillClass(lesson.status)}>{formatStatusLabel(lesson.status)}</span></td>
+                    <td><span className={lessonStatusClass(lesson.status)}>{lessonStatusLabel(lesson.status)}</span></td>
                     <td className="tabular-cell">{formatUtcTimestamp(lesson.lastActivityAt)}</td>
                     <td>
                       <button

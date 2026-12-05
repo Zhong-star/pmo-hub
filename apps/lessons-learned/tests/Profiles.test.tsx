@@ -383,10 +383,10 @@ describe('Profile Search and Contributor Profile screens', () => {
 
     await user.click(await screen.findByRole('button', { name: 'View Published Release Guide' }));
     const details = await screen.findByRole('dialog', { name: 'Lesson details' });
-    await user.click(within(details).getByRole('button', { name: 'Close lesson' }));
+    await user.click(within(details).getByRole('button', { name: 'Close this lesson…' }));
 
-    const confirm = await screen.findByRole('dialog', { name: 'Close lesson' });
-    await user.click(within(confirm).getByRole('button', { name: 'Confirm closure' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Close this lesson?' });
+    await user.click(within(confirm).getByRole('button', { name: 'Close lesson' }));
     expect(await within(confirm).findByRole('alert')).toHaveTextContent(/Reload the current version/);
 
     await user.click(within(confirm).getByRole('button', { name: 'Reload current version' }));
@@ -394,9 +394,9 @@ describe('Profile Search and Contributor Profile screens', () => {
     expect(vi.mocked(getLibraryLessonDetails)).toHaveBeenCalledTimes(2);
     expect(vi.mocked(getLessonDetails)).not.toHaveBeenCalled();
 
-    await user.click(within(details).getByRole('button', { name: 'Close lesson' }));
-    const confirmReloaded = await screen.findByRole('dialog', { name: 'Close lesson' });
-    await user.click(within(confirmReloaded).getByRole('button', { name: 'Confirm closure' }));
+    await user.click(within(details).getByRole('button', { name: 'Close this lesson…' }));
+    const confirmReloaded = await screen.findByRole('dialog', { name: 'Close this lesson?' });
+    await user.click(within(confirmReloaded).getByRole('button', { name: 'Close lesson' }));
 
     await waitFor(() => expect(closeLesson).toHaveBeenLastCalledWith('local-pmo', 10, { version: 3 }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

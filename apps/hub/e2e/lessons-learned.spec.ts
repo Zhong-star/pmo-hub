@@ -129,7 +129,7 @@ test('Contributor creates a title-only lesson and completes it from the edit mod
   await createLessonButton.click();
   await expect(page.getByRole('dialog', { name: 'Create lesson' })).toBeVisible();
   await page.getByRole('textbox', { name: 'Title' }).fill(title);
-  await page.getByRole('button', { name: 'Save Draft' }).click();
+  await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByText('Draft saved.', { exact: true })).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Edit lesson' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Close$/ })).toBeVisible();
@@ -141,7 +141,7 @@ test('Contributor creates a title-only lesson and completes it from the edit mod
   await page.getByRole('button', { name: `Reopen ${title}` }).click();
   await expect(page.getByRole('dialog', { name: 'Edit lesson' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(title);
-  await page.getByRole('button', { name: 'Submit for PMO Review' }).click();
+  await page.getByRole('button', { name: 'Submit for PMO review' }).click();
   await expect(page.getByRole('alert', { name: 'Submission errors' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Title' })).toBeEditable();
   await page.getByRole('combobox', { name: 'Project category' }).selectOption('Technology');
@@ -151,20 +151,20 @@ test('Contributor creates a title-only lesson and completes it from the edit mod
   await page.getByRole('textbox', { name: 'Impact' }).fill('Operators spent extra time locating the current procedure.');
   await page.getByRole('textbox', { name: 'Recommendation' }).fill('Review the runbook before each release.');
   await page.getByRole('textbox', { name: 'Applicability' }).fill('Apply to software releases with an on-call handover.');
-  await page.getByRole('button', { name: 'Submit for PMO Review' }).click();
+  await page.getByRole('button', { name: 'Submit for PMO review' }).click();
   const rootCause = page.getByRole('textbox', { name: 'Root cause' });
   await expect(rootCause).toHaveAttribute('aria-invalid', 'true');
   await expect(rootCause).toHaveAccessibleDescription(/Root cause is required for Future Prevention/);
   await rootCause.fill('The team had no shared release checklist.');
-  await page.getByRole('button', { name: 'Save Draft' }).click();
+  await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByText('Draft saved.', { exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Root cause' })).toHaveValue('The team had no shared release checklist.');
 
-  await page.getByRole('button', { name: 'Submit for PMO Review' }).click();
+  await page.getByRole('button', { name: 'Submit for PMO review' }).click();
   await expect(page.getByRole('status')).toContainText('Lesson submitted for PMO review.');
   await expect(page.getByRole('textbox', { name: 'Title' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Save Draft' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Submit for PMO Review' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save draft' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Submit for PMO review' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Close editor' }).click();
   const viewButton = page.getByRole('button', { name: `View ${title}` });
   await expect(viewButton).toBeFocused();
@@ -188,7 +188,7 @@ test('browser Back and Forward confirm dirty editor navigation and do not restor
   await page.getByRole('link', { name: 'My submissions' }).click();
   await page.getByRole('button', { name: 'Create lesson' }).click();
   await page.getByRole('textbox', { name: 'Title' }).fill(title);
-  await page.getByRole('button', { name: 'Save Draft' }).click();
+  await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByText('Draft saved.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /^Close$/ }).click();
   await page.getByRole('link', { name: 'PMO drafts' }).click();
@@ -237,7 +237,7 @@ test('FT-015, FT-028: Contributor cancels an Open lesson by keyboard and can reo
 
   await activateWithKeyboard(page, page.getByRole('button', { name: 'Create lesson' }));
   await fillWithKeyboard(page, page.getByRole('textbox', { name: 'Title' }), title);
-  await activateWithKeyboard(page, page.getByRole('button', { name: 'Save Draft' }));
+  await activateWithKeyboard(page, page.getByRole('button', { name: 'Save draft' }));
   await expect(page.getByText('Draft saved.', { exact: true })).toBeVisible();
   const draftRow = page.getByRole('listitem').filter({ hasText: title });
   const draftIdText = await draftRow.locator('.draft-meta').textContent();
@@ -371,7 +371,7 @@ test('PMO drafts lists, edits, and cancels Contributor lessons with their histor
   for (const title of [editedTitle, cancelledTitle]) {
     await page.getByRole('button', { name: 'Create lesson' }).click();
     await page.getByRole('textbox', { name: 'Title' }).fill(title);
-    await page.getByRole('button', { name: 'Save Draft' }).click();
+    await page.getByRole('button', { name: 'Save draft' }).click();
     await expect(page.getByText('Draft saved.', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: /^Close$/ }).click();
   }
@@ -400,9 +400,9 @@ test('PMO drafts lists, edits, and cancels Contributor lessons with their histor
 
   await page.getByRole('button', { name: `Edit ${editedTitle}` }).click();
   const editor = page.getByRole('dialog', { name: 'Edit lesson' });
-  await expect(editor.getByRole('button', { name: 'Submit for PMO Review' })).toHaveCount(0);
+  await expect(editor.getByRole('button', { name: 'Submit for PMO review' })).toHaveCount(0);
   await editor.getByRole('textbox', { name: 'Title' }).fill(assistedTitle);
-  await editor.getByRole('button', { name: 'Save Draft' }).click();
+  await editor.getByRole('button', { name: 'Save draft' }).click();
   await expect(editor.getByText('Draft saved.', { exact: true })).toBeVisible();
   await expect(page.getByRole('row', { name: new RegExp(assistedTitle) })).toBeVisible();
   await editor.getByRole('button', { name: /^Close$/ }).click();
@@ -449,7 +449,7 @@ test('a stale draft ETag preserves unsaved text until the author explicitly relo
   const otherEdit = await page.request.patch(path, { headers, data: { title: 'Saved in another tab', version: lesson.version } });
   expect(otherEdit.status()).toBe(200);
   const stale = page.waitForResponse((response) => response.url().endsWith(path) && response.request().method() === 'PATCH');
-  await editor.getByRole('button', { name: 'Save Draft' }).click();
+  await editor.getByRole('button', { name: 'Save draft' }).click();
   const response = await stale;
   expect(response.status()).toBe(412);
   expect(response.request().headers()['if-match']).toBeTruthy();
@@ -491,7 +491,7 @@ test('FT-009, FT-011–013, FT-016, FT-020–025, FT-028, FT-030: submits, retur
   await activateWithKeyboard(page, page.getByRole('link', { name: 'My submissions' }));
   await activateWithKeyboard(page, page.getByRole('button', { name: 'Create lesson' }));
   await fillWithKeyboard(page, page.getByRole('textbox', { name: 'Title' }), title);
-  await activateWithKeyboard(page, page.getByRole('button', { name: 'Save Draft' }));
+  await activateWithKeyboard(page, page.getByRole('button', { name: 'Save draft' }));
   const editor = page.getByRole('dialog', { name: 'Edit lesson' });
   await selectWithKeyboard(page, editor.getByRole('combobox', { name: 'Project category' }), 'Technology');
   await selectWithKeyboard(page, editor.getByRole('combobox', { name: 'Project phase' }), 'Execution');
@@ -500,7 +500,7 @@ test('FT-009, FT-011–013, FT-016, FT-020–025, FT-028, FT-030: submits, retur
   await fillWithKeyboard(page, editor.getByRole('textbox', { name: 'Impact' }), 'The handover had fewer omissions.');
   await fillWithKeyboard(page, editor.getByRole('textbox', { name: 'Recommendation' }), 'Repeat the release checklist.');
   await fillWithKeyboard(page, editor.getByRole('textbox', { name: 'Applicability' }), 'Use for software releases.');
-  await activateWithKeyboard(page, editor.getByRole('button', { name: 'Submit for PMO Review' }));
+  await activateWithKeyboard(page, editor.getByRole('button', { name: 'Submit for PMO review' }));
   await expect(page.getByRole('status')).toContainText('Lesson submitted for PMO review.');
   await activateWithKeyboard(page, page.getByRole('button', { name: 'Close editor' }));
 
@@ -523,10 +523,10 @@ test('FT-009, FT-011–013, FT-016, FT-020–025, FT-028, FT-030: submits, retur
   await activateWithKeyboard(page, page.getByRole('button', { name: `Reopen ${title}` }));
   await fillWithKeyboard(page, editor.getByRole('textbox', { name: 'Recommendation' }), 'Ask the next team to sign off on the checklist.');
   await page.route('**/lessons/*/submit', (route) => route.abort(), { times: 1 });
-  await activateWithKeyboard(page, editor.getByRole('button', { name: 'Submit for PMO Review' }));
+  await activateWithKeyboard(page, editor.getByRole('button', { name: 'Submit for PMO review' }));
   await expect(editor.getByRole('alert')).toContainText('The lesson could not be submitted.');
   await expect(editor.getByRole('textbox', { name: 'Recommendation' })).toHaveValue('Ask the next team to sign off on the checklist.');
-  await activateWithKeyboard(page, editor.getByRole('button', { name: 'Submit for PMO Review' }));
+  await activateWithKeyboard(page, editor.getByRole('button', { name: 'Submit for PMO review' }));
   await expect(page.getByRole('status')).toContainText('Lesson submitted for PMO review.');
   await activateWithKeyboard(page, page.getByRole('button', { name: 'Close editor' }));
 
@@ -534,7 +534,7 @@ test('FT-009, FT-011–013, FT-016, FT-020–025, FT-028, FT-030: submits, retur
   await openEvaluation();
   await activateWithKeyboard(page, details.getByRole('button', { name: 'Edit lesson', exact: true }));
   await fillWithKeyboard(page, editor.getByRole('textbox', { name: 'Impact' }), 'The checklist made handover steps explicit.');
-  await activateWithKeyboard(page, editor.getByRole('button', { name: 'Save Draft' }));
+  await activateWithKeyboard(page, editor.getByRole('button', { name: 'Save draft' }));
   await expect(page.getByText('Draft saved.', { exact: true })).toBeVisible();
   await activateWithKeyboard(page, editor.getByRole('button', { name: 'Close editor' }));
   await activateWithKeyboard(page, page.getByRole('button', { name: `View ${title}` }));
@@ -613,7 +613,7 @@ test('FT-009, FT-011–013, FT-016, FT-020–025, FT-028, FT-030: submits, retur
   await enterModule('local-pmo', 'Local Developer');
   await activateWithKeyboard(page, page.getByRole('link', { name: 'PMO dashboard' }));
   await expect(page.getByRole('heading', { name: 'PMO dashboard' })).toBeVisible();
-  await activateWithKeyboard(page, page.getByRole('button', { name: /Recently Approved/ }));
+  await activateWithKeyboard(page, page.getByRole('button', { name: /Recently approved/ }));
   await expect(page.getByRole('button', { name: `View ${title}` })).toBeVisible();
   await activateWithKeyboard(page, page.getByRole('link', { name: 'Lessons library' }));
   const libraryLesson = page.getByRole('link', { name: `View ${title}` });
@@ -629,8 +629,8 @@ test('FT-009, FT-011–013, FT-016, FT-020–025, FT-028, FT-030: submits, retur
   await expect(details.getByText(reply, { exact: true })).toBeVisible();
   await activateWithKeyboard(page, details.getByRole('checkbox', { name: 'Show hidden comments' }), 'Space');
   await expect(details.getByText('Keep discussion focused on the handover.')).toBeVisible();
-  await activateWithKeyboard(page, details.getByRole('button', { name: 'Close lesson', exact: true }));
-  await activateWithKeyboard(page, page.getByRole('button', { name: 'Confirm closure' }));
+  await activateWithKeyboard(page, details.getByRole('button', { name: 'Close this lesson…' }));
+  await activateWithKeyboard(page, page.getByRole('button', { name: 'Close lesson' }));
   await expect(page.getByRole('row').filter({ has: libraryLesson })).toContainText('Closed');
 
   await enterModule('local-contributor', 'Local PMO');
@@ -693,7 +693,7 @@ test('FT-027–028, FT-030: keyboard draft creation recovers from failure and re
   const titleField = dialog.getByRole('textbox', { name: 'Title' });
   await expect(titleField).toBeFocused();
   const close = dialog.getByRole('button', { name: 'Close editor' });
-  const save = dialog.getByRole('button', { name: 'Save Draft' });
+  const save = dialog.getByRole('button', { name: 'Save draft' });
   await page.keyboard.press('Shift+Tab');
   await expect(close).toBeFocused();
   const closeBounds = await close.boundingBox();
@@ -750,7 +750,7 @@ test('PMO edits a lesson during evaluation without changing its author or queue 
     await page.getByRole('button', { name: 'Create lesson' }).click();
     const createEditor = page.getByRole('dialog', { name: 'Create lesson' });
     await createEditor.getByRole('textbox', { name: 'Title' }).fill(title);
-    await createEditor.getByRole('button', { name: 'Save Draft' }).click();
+    await createEditor.getByRole('button', { name: 'Save draft' }).click();
     const editor = page.getByRole('dialog', { name: 'Edit lesson' });
     await expect(editor.getByText('Draft saved.', { exact: true })).toBeVisible();
     await editor.getByRole('combobox', { name: 'Project category' }).selectOption('Technology');
@@ -761,9 +761,9 @@ test('PMO edits a lesson during evaluation without changing its author or queue 
     await editor.getByRole('textbox', { name: 'Impact' }).fill('The release team repeated verification work.');
     await editor.getByRole('textbox', { name: 'Recommendation' }).fill('Assign an owner to review the checklist.');
     await editor.getByRole('textbox', { name: 'Applicability' }).fill('Use for releases with shared operational ownership.');
-    await editor.getByRole('button', { name: 'Save Draft' }).click();
+    await editor.getByRole('button', { name: 'Save draft' }).click();
     await expect(editor.getByText('Draft saved.', { exact: true })).toBeVisible();
-    await editor.getByRole('button', { name: 'Submit for PMO Review' }).click();
+    await editor.getByRole('button', { name: 'Submit for PMO review' }).click();
     const submittedLesson = page.getByRole('dialog', { name: 'Lesson submitted' });
     await expect(submittedLesson.getByRole('status')).toContainText('Lesson submitted for PMO review.');
     await submittedLesson.getByRole('button', { name: 'Close editor' }).click();
@@ -791,10 +791,10 @@ test('PMO edits a lesson during evaluation without changing its author or queue 
   await details.getByRole('button', { name: 'Edit lesson' }).click();
 
   const evaluationEditor = page.getByRole('dialog', { name: 'Edit lesson' });
-  await expect(evaluationEditor.getByRole('button', { name: 'Submit for PMO Review' })).toHaveCount(0);
+  await expect(evaluationEditor.getByRole('button', { name: 'Submit for PMO review' })).toHaveCount(0);
   await evaluationEditor.getByRole('textbox', { name: 'Title' }).fill(correctedTitle);
   await evaluationEditor.getByRole('textbox', { name: 'Impact' }).fill('PMO clarified the operational impact for review.');
-  await evaluationEditor.getByRole('button', { name: 'Save Draft' }).click();
+  await evaluationEditor.getByRole('button', { name: 'Save draft' }).click();
   await expect(evaluationEditor.getByText('Draft saved.', { exact: true })).toBeVisible();
   await evaluationEditor.getByRole('button', { name: /^Close$/ }).click();
 

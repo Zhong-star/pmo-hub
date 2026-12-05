@@ -879,6 +879,8 @@ export interface components {
         LessonHistoryEventResponse: {
             id: number;
             actorId: string;
+            /** @description Display name of the person who caused the event, or the profile id when unknown. */
+            actorName?: string;
             /** @enum {string} */
             eventType: "Created" | "Submitted" | "Cancelled" | "Returned" | "Approved" | "Rejected" | "Closed";
             /** @enum {string|null} */
@@ -930,6 +932,8 @@ export interface components {
             latestReviewGuidance: string | null;
             /** Format: date-time */
             approvedAt: string | null;
+            /** @description Display name of the last editor, or the profile id when unknown. */
+            updatedByName?: string;
             history: components["schemas"]["LessonHistoryEventResponse"][];
             /** @example 0 */
             votesCount: number;

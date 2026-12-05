@@ -87,6 +87,8 @@ import { getLibraryLessonHref, useLibraryNavigation } from './useLibraryNavigati
 import { useLessonViewTracking } from './useLessonViewTracking';
 import { useLocalProfileSelection, type InteractionEndReason } from './useLocalProfileSelection';
 
+import { formatTimestamp } from '../../shared-ui/src/format';
+import { lessonStatusClass, lessonStatusLabel } from './labels';
 const HISTORY_POSITION_KEY = '__pmoHubLessonsLearnedHistoryPosition';
 
 function getReadErrorLabel(error: unknown): string | undefined {
@@ -150,24 +152,10 @@ function withHistoryPosition(state: unknown, position: number): Record<string, u
 }
 
 function formatUpdatedAt(timestamp: string): string {
-  return `${new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(timestamp))} UTC`;
+  return formatTimestamp(timestamp);
 }
 
-function getLessonStatusClass(status: LessonDraft['status']): string {
-  if (status === 'Approved') return 'lesson-status-pill lesson-status-pill--approved';
-  if (status === 'PMOEvaluation') return 'lesson-status-pill lesson-status-pill--evaluation';
-  if (status === 'Closed') return 'lesson-status-pill lesson-status-pill--closed';
-  if (status === 'Archived') return 'lesson-status-pill lesson-status-pill--archived';
-  return 'lesson-status-pill lesson-status-pill--open';
-}
 
-function getLessonStatusLabel(status: LessonDraft['status']): string {
-  return status === 'PMOEvaluation' ? 'PMO Evaluation' : status;
-}
 
 type SubmissionProjectFilter =
   | { kind: 'any' }
@@ -739,7 +727,10 @@ export function LessonsLearnedScreen() {
     : isPmoEvaluationQueuePage
       ? getProjectFilterOptions(projectsQuery.data ?? [], (evaluationProjectsQuery.data ?? []).map(({ id, name }) => ({ projectId: id, projectName: name })))
       : getProjectFilterOptions(projectsQuery.data ?? [], projectOptionsQuery.data ?? []);
-  const authorFilterOptions = [...new Set((projectOptionsQuery.data ?? []).map(({ authorId }) => authorId))].sort();
+  const authorFilterOptions = [...new Map((projectOptionsQuery.data ?? [])
+    .map(({ authorId, authorName }) => [authorId, authorName ?? authorId] as const)).entries()]
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
   const currentSubmissionsQuery = isPmoDraftsPage
     ? pmoDraftsQuery
     : isPmoEvaluationQueuePage ? evaluationQueueQuery : isLibraryPage ? libraryQuery : submissionsQuery;
@@ -1601,7 +1592,7 @@ export function LessonsLearnedScreen() {
                             <select id="submission-status" value={submissionStatus} onChange={(event) => setSubmissionStatus(event.target.value as LessonDraft['status'] | '')}>
                               <option value="">Any status</option>
                               <option value="Open">Open</option>
-                              <option value="PMOEvaluation">PMO Evaluation</option>
+                              <option value="PMOEvaluation">PMO evaluation</option>
                               <option value="Approved">Approved</option>
                               <option value="Closed">Closed</option>
                               <option value="Archived">Archived</option>
@@ -1616,8 +1607,8 @@ export function LessonsLearnedScreen() {
                                 onChange={(event) => setSubmissionAuthorFilter(event.target.value)}
                               >
                                 <option value="">Any author</option>
-                                {authorFilterOptions.map((authorId) => (
-                                  <option key={authorId} value={authorId}>{authorId}</option>
+                                {authorFilterOptions.map((author) => (
+                                  <option key={author.id} value={author.id}>{author.name}</option>
                                 ))}
                               </select>
                             </div>
@@ -1744,11 +1735,11 @@ export function LessonsLearnedScreen() {
                                   >
                                     {draft.authorName ?? draft.authorId}
                                   </button>
-                                ) : isLibraryPage ? draft.authorName ?? draft.authorId : draft.authorId}
+                                ) : draft.authorName ?? draft.authorId}
                               </td>
                               <td>{draft.projectName ?? 'No project'}</td>
                               <td>{draft.lessonType ?? 'Not specified'}</td>
-                              <td><span className={getLessonStatusClass(draft.status)}>{getLessonStatusLabel(draft.status)}</span></td>
+                              <td><span className={lessonStatusClass(draft.status)}>{lessonStatusLabel(draft.status)}</span></td>
                               {isLibraryPage && <td className="tabular-cell">{draft.approvedAt
                                 ? <time dateTime={draft.approvedAt}>{formatUpdatedAt(draft.approvedAt)}</time>
                                 : 'Not available'}</td>}
@@ -1836,9 +1827,9 @@ export function LessonsLearnedScreen() {
                           <div className="draft-list__main">
                             <div className="draft-list__title-row">
                               <p className="draft-title">{draft.title}</p>
-                              <span className={getLessonStatusClass(draft.status)}>{getLessonStatusLabel(draft.status)}</span>
+                              <span className={lessonStatusClass(draft.status)}>{lessonStatusLabel(draft.status)}</span>
                             </div>
-                            <p className="draft-meta">{draft.status === 'Open' ? 'Draft' : 'Lesson'} #{draft.id} · {draft.status}</p>
+                            <p className="draft-meta">{draft.status === 'Open' ? 'Draft' : 'Lesson'} #{draft.id} · {lessonStatusLabel(draft.status)}</p>
                             {(draft.projectName || draft.lessonType) && (
                               <p className="draft-meta">{[draft.projectName, draft.lessonType].filter(Boolean).join(' · ')}</p>
                             )}

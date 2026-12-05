@@ -9,20 +9,13 @@ import {
 } from '../../shared-ui/src/Icons';
 import type { HomeLessonSummary, HomeResponse, HomeTargetPage } from './api';
 
+import { formatTimestamp } from '../../shared-ui/src/format';
 interface HomeViewProps {
   home: HomeResponse;
   showOverview: boolean;
   /** Opens Lesson Detail through the operational path that never records a view (D7). */
   onOpenLesson: (lessonId: number) => void;
   onNavigate: (targetPage: HomeTargetPage) => void;
-}
-
-function formatTimestamp(timestamp: string): string {
-  return `${new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(timestamp))} UTC`;
 }
 
 function formatFeedDate(timestamp: string): string {
@@ -173,7 +166,7 @@ export function HomeView({ home, showOverview, onOpenLesson, onNavigate }: HomeV
                   viewAllTarget="evaluation-queue"
                   emptyMessage="No lessons are awaiting PMO evaluation."
                   lessons={highlights.pendingEvaluationLessons}
-                  statusLabel="PMO Evaluation"
+                  statusLabel="PMO evaluation"
                   statusTone="evaluation"
                   showAuthor
                   icon={<InboxIcon size={16} />}

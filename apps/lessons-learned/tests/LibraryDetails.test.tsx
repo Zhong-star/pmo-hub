@@ -331,9 +331,9 @@ describe('published Library lesson details', () => {
     vi.mocked(getHome).mockResolvedValue(pmo);
     renderLibrary('/lessons-learned/?page=library&lesson=42', 'local-pmo');
 
-    expect(await screen.findByRole('button', { name: 'Close lesson' })).toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Close lesson' }));
-    expect(await screen.findByRole('dialog', { name: 'Close lesson' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Close this lesson…' })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Close this lesson…' }));
+    expect(await screen.findByRole('dialog', { name: 'Close this lesson?' })).toBeInTheDocument();
   });
 
   it('keeps the detail and confirmed view count available when recording needs a retry', async () => {

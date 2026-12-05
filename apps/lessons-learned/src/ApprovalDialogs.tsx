@@ -88,8 +88,8 @@ export function ApprovalDialog({ lesson, onConfirm, onReload, onClose }: Approva
       <div className="draft-editor-form">
         <div className="draft-editor-heading">
           <div className="draft-editor-heading__meta">
-            <p className="draft-editor-eyebrow">Lesson #{lesson.id} · version {lesson.version}</p>
             <h2 id="approve-lesson-title">Approve lesson</h2>
+            <p className="draft-editor-meta">Lesson #{lesson.id}</p>
           </div>
           <button
             ref={closeRef}

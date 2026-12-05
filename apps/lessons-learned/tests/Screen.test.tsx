@@ -365,10 +365,10 @@ describe('Lessons Learned access check', () => {
     await user.click(within(details).getByRole('button', { name: 'Edit lesson' }));
 
     const editor = await screen.findByRole('dialog', { name: 'Edit lesson' });
-    expect(within(editor).queryByRole('button', { name: 'Submit for PMO Review' })).not.toBeInTheDocument();
+    expect(within(editor).queryByRole('button', { name: 'Submit for PMO review' })).not.toBeInTheDocument();
     await user.clear(within(editor).getByRole('textbox', { name: 'Title' }));
     await user.type(within(editor).getByRole('textbox', { name: 'Title' }), 'Evaluation corrected by PMO');
-    await user.click(within(editor).getByRole('button', { name: 'Save Draft' }));
+    await user.click(within(editor).getByRole('button', { name: 'Save draft' }));
 
     expect(await within(editor).findByText('Draft saved.', { exact: true })).toBeInTheDocument();
     expect(updateLessonDraft).toHaveBeenCalledWith('local-pmo', evaluation.id, expect.objectContaining({
@@ -422,7 +422,7 @@ describe('Lessons Learned access check', () => {
     const situation = within(editor).getByRole('textbox', { name: 'Situation observed' });
     await user.clear(situation);
     await user.type(situation, 'The approved runbook was absent from the handover.');
-    await user.click(within(editor).getByRole('button', { name: 'Save Draft' }));
+    await user.click(within(editor).getByRole('button', { name: 'Save draft' }));
 
     expect(await within(editor).findByText('Correct the indicated fields before saving. Your changes are still here.'))
       .toBeInTheDocument();
@@ -855,11 +855,11 @@ describe('Lessons Learned access check', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit Author draft for PMO assistance' }));
 
     const editor = screen.getByRole('dialog', { name: 'Edit lesson' });
-    expect(within(editor).queryByRole('button', { name: 'Submit for PMO Review' })).not.toBeInTheDocument();
+    expect(within(editor).queryByRole('button', { name: 'Submit for PMO review' })).not.toBeInTheDocument();
     const title = within(editor).getByRole('textbox', { name: 'Title' });
     await user.clear(title);
     await user.type(title, 'PMO changes stay in the form');
-    await user.click(within(editor).getByRole('button', { name: 'Save Draft' }));
+    await user.click(within(editor).getByRole('button', { name: 'Save draft' }));
     expect(await within(editor).findByRole('alert')).toHaveTextContent('Your edits are still here');
     expect(title).toHaveValue('PMO changes stay in the form');
     expect(within(editor).getByRole('button', { name: 'Reload latest version' })).toBeInTheDocument();
@@ -868,7 +868,7 @@ describe('Lessons Learned access check', () => {
     await user.click(within(editor).getByRole('button', { name: 'Reload latest version' }));
     expect(confirm).toHaveBeenCalledWith('Reloading the latest version will discard your unsaved changes. Continue?');
     await waitFor(() => expect(title).toHaveValue('Author saved a newer version'));
-    expect(within(editor).queryByRole('button', { name: 'Submit for PMO Review' })).not.toBeInTheDocument();
+    expect(within(editor).queryByRole('button', { name: 'Submit for PMO review' })).not.toBeInTheDocument();
   });
 
   it('asks before internal navigation closes a dirty editor and keeps its text when navigation is cancelled', async () => {
@@ -916,12 +916,12 @@ describe('Lessons Learned access check', () => {
     const title = within(editor).getByRole('textbox', { name: 'Title' });
     await user.clear(title);
     await user.type(title, 'Unsaved title remains visible');
-    await user.click(within(editor).getByRole('button', { name: 'Save Draft' }));
+    await user.click(within(editor).getByRole('button', { name: 'Save draft' }));
 
     expect(await within(editor).findByRole('alert')).toHaveTextContent('no longer Open');
     await user.click(within(editor).getByRole('button', { name: 'View current lesson details and history' }));
     const details = screen.getByRole('dialog', { name: 'Lesson details' });
-    expect(await within(details).findByText('PMOEvaluation')).toBeInTheDocument();
+    expect(await within(details).findByText('PMO evaluation', { selector: 'dd' })).toBeInTheDocument();
     expect(within(details).getByText('Submitted')).toBeInTheDocument();
     expect(title).toHaveValue('Unsaved title remains visible');
     await user.click(within(details).getByRole('button', { name: 'Close lesson details' }));
@@ -1038,7 +1038,7 @@ describe('Lessons Learned access check', () => {
     await screen.findByRole('heading', { name: 'Home' });
     await user.click(screen.getByRole('link', { name: 'My submissions' }));
 
-    for (const row of rows) expect(await screen.findByText(`${row.status === 'Open' ? 'Draft' : 'Lesson'} #${row.id} · ${row.status}`)).toBeInTheDocument();
+    for (const row of rows) expect(await screen.findByText(`${row.status === 'Open' ? 'Draft' : 'Lesson'} #${row.id} · ${row.status === 'PMOEvaluation' ? 'PMO evaluation' : row.status}`)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: `Reopen ${open.title}` })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: `View ${submitted.title}` })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: `Reopen ${submitted.title}` })).not.toBeInTheDocument();
@@ -1074,7 +1074,7 @@ describe('Lessons Learned access check', () => {
     expect(within(details).getByText('Assign a checklist owner.')).toBeInTheDocument();
     expect(within(details).getByText('Use for releases with an operations handover.')).toBeInTheDocument();
     expect(within(details).getByText('Last updated')).toBeInTheDocument();
-    expect(within(details).getAllByText(/UTC$/).length).toBeGreaterThanOrEqual(4);
+    expect(within(details).getAllByText(/\d{4}, \d{1,2}:\d{2}\s[AP]M$/).length).toBeGreaterThanOrEqual(4);
     expect(within(details).getAllByText('local-contributor').length).toBeGreaterThan(1);
     expect(within(details).getAllByText('Created').length).toBeGreaterThan(1);
     expect(within(details).getByText('Cancelled')).toBeInTheDocument();
@@ -1092,7 +1092,7 @@ describe('Lessons Learned access check', () => {
     const submittedView = await screen.findByRole('button', { name: `View ${submitted.title}` });
     await user.click(submittedView);
     const submittedDetails = screen.getByRole('dialog', { name: 'Lesson details' });
-    expect(await within(submittedDetails).findByText('PMOEvaluation')).toBeInTheDocument();
+    expect(await within(submittedDetails).findByText('PMO evaluation', { selector: 'dd' })).toBeInTheDocument();
     expect(within(submittedDetails).getByText('Submitted')).toBeInTheDocument();
   });
 
@@ -1419,7 +1419,7 @@ describe('Lessons Learned access check', () => {
     await screen.findByRole('heading', { name: 'My submissions' });
     await user.click(screen.getByRole('button', { name: 'Create lesson' }));
     await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Improve release handover');
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be saved');
     expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Improve release handover');
@@ -1438,7 +1438,7 @@ describe('Lessons Learned access check', () => {
     await screen.findByRole('heading', { name: 'My submissions' });
     await user.click(screen.getByRole('button', { name: 'Create lesson' }));
     await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Improve release handover');
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Draft saved');
     expect(createLessonDraft).toHaveBeenCalledWith('local-contributor', {
@@ -1484,7 +1484,7 @@ describe('Lessons Learned access check', () => {
     expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Title-only while offline');
     await vi.waitFor(() => expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument());
 
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(await screen.findByText('Draft #23 · Open')).toBeInTheDocument();
     expect(createLessonDraft).toHaveBeenCalledWith('local-contributor', expect.objectContaining({
       title: 'Title-only while offline',
@@ -1513,7 +1513,7 @@ describe('Lessons Learned access check', () => {
     expect(within(dialog).getByRole('combobox', { name: 'Project' })).toHaveValue(JSON.stringify([
       'LEGACY-PROJECT-001', 'Removed fictional project',
     ]));
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByText('Draft saved.')).toBeInTheDocument();
     expect(updateLessonDraft).toHaveBeenCalledWith('local-contributor', 7, expect.objectContaining({
@@ -1544,7 +1544,7 @@ describe('Lessons Learned access check', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Project category' }), 'Technology');
     await user.type(screen.getByRole('textbox', { name: 'Situation observed' }),
       'The current handover was missing the runbook.');
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByText('Draft saved.')).toBeInTheDocument();
     expect(createLessonDraft).toHaveBeenCalledWith('local-contributor', {
@@ -1573,7 +1573,7 @@ describe('Lessons Learned access check', () => {
     await user.click(await screen.findByRole('button', { name: 'Reopen Improve release handover' }));
     await user.type(screen.getByRole('textbox', { name: 'Situation observed' }), 'The release note was missing.');
     await user.selectOptions(screen.getByRole('combobox', { name: 'Project phase' }), 'Execution');
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByText('Draft saved.')).toBeInTheDocument();
     expect(updateLessonDraft).toHaveBeenCalledWith('local-contributor', 7, expect.objectContaining({
@@ -1603,11 +1603,11 @@ describe('Lessons Learned access check', () => {
     const form = titleInput.closest('form');
     expect(form).not.toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled();
     expect(titleInput).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Create lesson' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
     fireEvent.submit(form!);
     expect(createLessonDraft).toHaveBeenCalledTimes(1);
 
@@ -1754,7 +1754,7 @@ describe('Lessons Learned access check', () => {
     await screen.findByRole('heading', { name: 'My submissions' });
     await user.click(screen.getByRole('button', { name: 'Create lesson' }));
     await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Pending contributor title');
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     act(() => {
       window.localStorage.setItem('pmo-hub.local-user-id', 'local-pmo');
@@ -2006,7 +2006,7 @@ describe('Lessons Learned access check', () => {
     await user.click(await screen.findByRole('button', { name: 'Create lesson' }));
     const title = screen.getByRole('textbox', { name: 'Title' });
     await user.type(title, 'Saved draft');
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(await screen.findByText('Draft #19 · Open')).toBeInTheDocument();
     await user.type(screen.getByRole('textbox', { name: 'Situation observed' }), 'Unsaved editor text');
 

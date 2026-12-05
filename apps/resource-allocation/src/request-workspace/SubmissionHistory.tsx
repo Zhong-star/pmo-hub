@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { RefreshCwIcon } from '../../../shared-ui/src/Icons';
-import { formatBusinessTimestamp } from '../timeAndHours';
+import { formatBusinessTimestamp, formatDateRange } from '../timeAndHours';
 import {
   getSubmission,
   getSubmissionCollection,
@@ -141,7 +141,7 @@ function SubmissionResults({
                   </span>
                 </div>
                 <p className="submission-result-conditions">
-                  <strong>{groupName}</strong> · {profileName} · {line.submittedConditions.startDate} to {line.submittedConditions.endDate}
+                  <strong>{groupName}</strong> · {profileName} · {formatDateRange(line.submittedConditions.startDate, line.submittedConditions.endDate)}
                   · {displayedHours} hours per week
                 </p>
                 {line.submittedConditions.comment && <p className="submission-result-comment">{line.submittedConditions.comment}</p>}

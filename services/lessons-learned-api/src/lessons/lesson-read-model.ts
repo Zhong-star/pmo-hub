@@ -118,10 +118,19 @@ export function toLessonLibraryResponse(
   };
 }
 
+/** Resolves a profile id to the person's display name, or null when the profile is unknown. */
+export type DisplayNameLookup = (profileId: string) => string | null;
+
+/** Adds the author's display name to a list item so screens never show a raw profile id. */
+export function withAuthorName<T extends LessonDraftResponse>(response: T, displayName: DisplayNameLookup): T {
+  return { ...response, authorName: displayName(response.authorId) ?? response.authorId };
+}
+
 export async function readDetailsRepresentation(
   lesson: Lesson,
   profile: LocalProfile,
   manager: EntityManager,
+  displayName: DisplayNameLookup,
 ): Promise<LessonDetailsResponse> {
   const history = profile.role === 'LESSONS_MODERATOR' || lesson.authorId === profile.id
     ? await manager.getRepository(LessonHistory).find({
@@ -131,7 +140,7 @@ export async function readDetailsRepresentation(
     : [];
   const voteSummary = await getVoteSummary(lesson.id, profile.id, manager);
   const commentCount = await getPublicCommentCount(lesson.id, manager);
-  return toDetailsResponse(lesson, history, voteSummary, commentCount);
+  return toDetailsResponse(lesson, history, displayName, voteSummary, commentCount);
 }
 
 export function withLibraryAuthor(details: LessonDetailsResponse, localAccess: LocalAccessService): LessonDetailsResponse {
@@ -144,12 +153,14 @@ export function withLibraryAuthor(details: LessonDetailsResponse, localAccess: L
 function toDetailsResponse(
   lesson: Lesson,
   history: LessonHistory[],
+  displayName: DisplayNameLookup,
   voteSummary: { votesCount: number; hasVoted: boolean } = { votesCount: 0, hasVoted: false },
   commentCount = 0,
 ): LessonDetailsResponse {
   const historyResponse: LessonHistoryEventResponse[] = history.map((event) => ({
     id: event.id,
     actorId: event.actorId,
+    actorName: displayName(event.actorId) ?? event.actorId,
     eventType: event.eventType,
     previousStatus: event.previousStatus,
     newStatus: event.newStatus,
@@ -162,6 +173,8 @@ function toDetailsResponse(
     : null;
   return {
     ...toLessonDraftResponse(lesson),
+    authorName: displayName(lesson.authorId) ?? lesson.authorId,
+    updatedByName: displayName(lesson.updatedBy) ?? lesson.updatedBy,
     latestReviewGuidance,
     history: historyResponse,
     votesCount: voteSummary.votesCount,

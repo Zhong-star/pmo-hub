@@ -7,7 +7,7 @@ import { NOTIFICATIONS_QUERY_ROOT } from '../notificationsApi';
 import { REQUESTS_QUERY_ROOT } from '../requestApi';
 import { REQUEST_QUEUES_QUERY_ROOT } from '../requestQueueApi';
 import { useNavigationFormProtection, useNavigationProtection } from '../NavigationProtection';
-import { businessDate, normalizeWeeklyHours } from '../timeAndHours';
+import { businessDate, normalizeWeeklyHours, formatDateRange } from '../timeAndHours';
 import {
   createSubmission,
   SUBMISSIONS_QUERY_ROOT,
@@ -650,7 +650,7 @@ function NewRequestDrawerContent({
                           </div>
                           <p className="submission-result-conditions">
                             {groups.find((group) => group.id === field.groupId)?.name ?? field.groupId}
-                            {' · '}{field.startDate} to {field.endDate}
+                            {' · '}{formatDateRange(field.startDate, field.endDate)}
                             {' · '}{normalizeWeeklyHours(field.weeklyHours).value?.toFixed(1)} hours per week
                           </p>
                           {field.comment.trim() && <p className="submission-result-comment">{field.comment.trim()}</p>}
@@ -677,7 +677,7 @@ function NewRequestDrawerContent({
                             <tr key={`${line.groupId}:${line.startDate}:${index}`}>
                               <td>{index + 1}</td>
                               <td>{group?.name} · {profile?.name}</td>
-                              <td>{line.startDate} to {line.endDate}</td>
+                              <td>{formatDateRange(line.startDate, line.endDate)}</td>
                               <td>{weeklyHours?.toFixed(1)} hours per week</td>
                               <td>{line.comment.trim() || '—'}</td>
                             </tr>

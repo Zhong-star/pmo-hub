@@ -11,6 +11,7 @@ import { REQUESTS_QUERY_ROOT, getRequestCollection, type RequestDecisionState, t
 import type { ResourceAllocationRole } from '../accessApi';
 import { useRequestSelectionQuery, rowsFromPages, hasAccessError } from './shared';
 
+import { formatDateRange } from '../timeAndHours';
 const decisionStates: Array<{ value: RequestDecisionState; label: string }> = [
   { value: 'WAITING_FOR_PRESENTATION', label: 'Waiting for presentation' },
   { value: 'PENDING_TEAM_DECISION', label: 'Pending team decision' },
@@ -240,7 +241,7 @@ export function RequestCollection({
                 >
                   <span className="request-list-heading"><strong>{item.requestedConditions.initiativeCode} · {item.requestedConditions.initiativeName}</strong><small>{item.id}</small></span>
                   <span>{item.requestedConditions.groupName} · {item.requestedConditions.resourceProfileName}</span>
-                  <span className="tabular-cell">{item.requestedConditions.startDate} to {item.requestedConditions.endDate}</span>
+                  <span className="tabular-cell">{formatDateRange(item.requestedConditions.startDate, item.requestedConditions.endDate)}</span>
                   <span className={decisionStatusBadgeClass(item.decisionState)}>{decisionStates.find((state) => state.value === item.decisionState)?.label ?? item.decisionState}</span>
                 </button>
               ))}
