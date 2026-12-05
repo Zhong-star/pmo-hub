@@ -592,13 +592,24 @@ h1 + .api-status {
   border-bottom: 1px solid var(--rule);
 }
 
+.profile-card__stats > div,
+.profile-summary-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .profile-card__stats dt {
   font-size: 12px;
+  line-height: 1.3;
   color: var(--muted);
 }
 
+/* Labels can wrap to different line counts; margin-top: auto pushes each
+   value to the bottom of its column so the numbers share one baseline. */
 .profile-card__stats dd {
-  margin: 4px 0 0;
+  margin: auto 0 0;
+  padding-top: 4px;
   font-size: 16px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -635,7 +646,8 @@ h1 + .api-status {
 }
 
 .profile-summary-card dd {
-  margin: 6px 0 0;
+  margin: auto 0 0;
+  padding-top: 6px;
   font-size: 26px;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
