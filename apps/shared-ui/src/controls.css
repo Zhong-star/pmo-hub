@@ -1,0 +1,181 @@
+/* Shared page anatomy and controls for every module. */
+
+.page-header {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.page-header__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.page-header__text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.page-header h1 {
+  margin: 0;
+  color: var(--text-heading, var(--text));
+  font-size: var(--text-page-title);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.page-header h1:focus {
+  outline: none;
+}
+
+.page-header__description {
+  max-width: 72ch;
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-header__actions > * {
+  min-height: var(--control-height);
+}
+
+/* A plain link back to the parent page. */
+.back-link {
+  display: inline-flex;
+  min-height: var(--control-height);
+  align-items: center;
+  gap: 6px;
+  color: var(--link);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--link-hover);
+  text-decoration: underline;
+}
+
+button.back-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.back-link:focus-visible,
+.secondary-link-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* A link that looks like a secondary button. */
+.secondary-link-button {
+  display: inline-flex;
+  min-height: var(--control-height);
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong, var(--border));
+  border-radius: var(--button-radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.secondary-link-button:hover {
+  background: var(--surface-muted);
+}
+
+/* Destructive actions. The soft style opens a confirmation; the solid style confirms it. */
+.danger-button,
+.danger-solid-button {
+  display: inline-flex;
+  min-height: var(--control-height);
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 14px;
+  border: 1px solid var(--error-border);
+  border-radius: var(--button-radius);
+  background: var(--error-background);
+  color: var(--error-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.danger-button:hover:not(:disabled) {
+  border-color: var(--error-text);
+}
+
+.danger-solid-button {
+  border-color: var(--danger-background);
+  background: var(--danger-background);
+  color: var(--danger-text);
+}
+
+.danger-solid-button:hover:not(:disabled) {
+  border-color: var(--danger-hover);
+  background: var(--danger-hover);
+}
+
+.danger-button:disabled,
+.danger-solid-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.danger-button:focus-visible,
+.danger-solid-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* One empty state for every list: muted text where the list would be, no box. */
+.empty-state {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin: 0;
+  padding: 20px 16px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Status badges: neutral by default, semantic colors only for outcomes. */
+.ui-badge {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--neutral-background);
+  color: var(--neutral-text);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.ui-badge--success { background: var(--success-background); color: var(--success-text); }
+.ui-badge--warning { background: var(--warning-background); color: var(--warning-text); }
+.ui-badge--danger { background: var(--error-background); color: var(--error-text); }

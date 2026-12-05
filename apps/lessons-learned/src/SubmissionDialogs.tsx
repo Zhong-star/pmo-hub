@@ -169,7 +169,7 @@ export function CancelLessonDialog({ draft, onClose, onReload, onConfirm, onRegi
           </button>
         </div>
         <div className="draft-editor-body">
-          <p id="cancel-lesson-explanation">This will archive “{currentDraft.title}”. The lesson will stay in My Submissions as read-only.</p>
+          <p id="cancel-lesson-explanation">This will archive “{currentDraft.title}”. The lesson will stay in My submissions as read-only.</p>
           <div className="draft-editor-field">
             <div className="draft-editor-field-header">
               <label htmlFor="lesson-cancellation-reason">Reason for cancellation</label>
@@ -344,7 +344,7 @@ export function RejectLessonDialog({ draft, onClose, onReload, onConfirm, onRegi
           </button>
         </div>
         <div className="draft-editor-body">
-          <p id="reject-lesson-explanation">This will archive “{currentDraft.title}”. The author can read the reason in My Submissions.</p>
+          <p id="reject-lesson-explanation">This will archive “{currentDraft.title}”. The author can read the reason in My submissions.</p>
           <div className="draft-editor-field">
             <div className="draft-editor-field-header">
               <label htmlFor="lesson-rejection-reason">Reason for rejection</label>

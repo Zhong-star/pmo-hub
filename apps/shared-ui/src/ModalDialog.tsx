@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { XIcon } from '../../shared-ui/src/Icons';
+import { XIcon } from './Icons';
+import './ModalDialog.css';
 
 export interface ModalDialogProps {
   /** Visible heading; it also names the dialog for assistive technology. */
@@ -46,7 +47,7 @@ function restoreFocus(target: HTMLElement | null) {
 const FIELD_SELECTOR = 'form input:not([type="hidden"]):not(:disabled), form select:not(:disabled), form textarea:not(:disabled)';
 
 /**
- * Modal shell for every Tech Resource Allocation operation.
+ * Modal shell shared by every module.
  *
  * It uses the native <dialog> element with showModal(), so the rest of the page is inert and
  * the dialog sits in the top layer. It stays in the React tree where it is rendered, so the
@@ -135,13 +136,12 @@ export function ModalDialog({
         </div>
         <button
           type="button"
-          className="icon-button ui-inline-btn modal-dialog__close"
+          className="modal-dialog__close"
           aria-label={closeLabel}
           onClick={requestClose}
           disabled={closeDisabled}
         >
-          <XIcon size={15} />
-          <span aria-hidden="true">Close</span>
+          <XIcon size={18} />
         </button>
       </header>
       <div className="modal-dialog__body">{children}</div>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { PageHeader } from '../../../shared-ui/src/PageHeader';
 import {
   ChevronDownIcon,
   PlusIcon,
@@ -106,14 +107,13 @@ export function RequestCollection({
 
   return (
     <div className="request-panel">
-      <div className="request-panel-heading">
-        <div>
-          <h2 id="my-requests-title">{scopeTitle}</h2>
-          <p>{effectiveRequestScope === 'visible'
-            ? 'Consult operational requests in the groups currently visible to your role. Other requesters’ records are read-only.'
-            : 'Review your requests, update a request that is waiting for presentation, or withdraw it with a reason.'}</p>
-        </div>
-
+      <PageHeader
+        titleId="my-requests-title"
+        title={scopeTitle}
+        description={effectiveRequestScope === 'visible'
+          ? 'Consult operational requests in the groups currently visible to your role. Other requesters’ records are read-only.'
+          : 'Review your requests, update a request that is waiting for presentation, or withdraw it with a reason.'}
+        actions={(
         <div className="request-panel-heading__actions">
           {canSwitchRequestScope && (
             <label className="form-field request-scope-control">
@@ -137,7 +137,8 @@ export function RequestCollection({
             <span>New request</span>
           </button>
         </div>
-      </div>
+        )}
+      />
 
       {notice && <p className="inline-success" role="status">{notice}</p>}
 

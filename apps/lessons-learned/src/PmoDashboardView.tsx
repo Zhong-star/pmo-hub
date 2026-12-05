@@ -1,4 +1,5 @@
 import { useState, type MouseEvent } from 'react';
+import { PageHeader } from '../../shared-ui/src/PageHeader';
 import {
   ArrowRightIcon,
   CheckCircleIcon,
@@ -108,12 +109,12 @@ function statusPillClass(status: LessonDraft['status']): string {
 }
 
 function getSortCaption(sort: PmoDashboardSort): string {
-  if (sort === 'oldest-activity') return 'PMO Dashboard lessons, oldest activity first';
-  if (sort === 'title') return 'PMO Dashboard lessons, title order';
-  if (sort === 'status') return 'PMO Dashboard lessons, status order';
-  if (sort === 'project') return 'PMO Dashboard lessons, project order';
-  if (sort === 'type') return 'PMO Dashboard lessons, type order';
-  return 'PMO Dashboard lessons, most recent activity first';
+  if (sort === 'oldest-activity') return 'PMO dashboard lessons, oldest activity first';
+  if (sort === 'title') return 'PMO dashboard lessons, title order';
+  if (sort === 'status') return 'PMO dashboard lessons, status order';
+  if (sort === 'project') return 'PMO dashboard lessons, project order';
+  if (sort === 'type') return 'PMO dashboard lessons, type order';
+  return 'PMO dashboard lessons, most recent activity first';
 }
 
 export function PmoDashboardView({
@@ -157,20 +158,20 @@ export function PmoDashboardView({
 
   return (
     <>
-      <div className="submissions-header">
-        <div>
-          <h1 id="page-title" tabIndex={-1}>PMO Dashboard</h1>
-          <p className="intro">Operational overview with a 30-day UTC window.</p>
-        </div>
-        <a
-          className="primary-link ui-inline-btn"
-          href="/lessons-learned/?page=evaluation-queue"
-          onClick={onOpenReviewQueue}
-        >
-          <span>PMO Review Queue</span>
-          <ArrowRightIcon size={15} />
-        </a>
-      </div>
+      <PageHeader
+        title="PMO dashboard"
+        description="What happened to lessons in the last 30 days."
+        actions={(
+          <a
+            className="secondary-link-button ui-inline-btn"
+            href="/lessons-learned/?page=evaluation-queue"
+            onClick={onOpenReviewQueue}
+          >
+            <span>Open evaluation queue</span>
+            <ArrowRightIcon size={15} />
+          </a>
+        )}
+      />
 
       <div
         className="pmo-dashboard-summary-grid"
@@ -235,7 +236,7 @@ export function PmoDashboardView({
             id="dashboard-filter-controls"
             className="collection-toolbar__controls"
             role="group"
-            aria-label="Search, filter, and sort PMO Dashboard"
+            aria-label="Search, filter, and sort PMO dashboard"
             hidden={!filtersOpen}
           >
             <div className="collection-filter-field collection-filter-field--search">
@@ -318,13 +319,13 @@ export function PmoDashboardView({
           )}
         </div>
 
-        {isLoading && <p className="collection-surface__body-note" role="status">Loading PMO Dashboard…</p>}
+        {isLoading && <p className="collection-surface__body-note" role="status">Loading PMO dashboard…</p>}
 
         {isError && (
           <div className="draft-error collection-surface__error" role="alert">
             <p>{errorMessage ?? (data
               ? 'Could not refresh. Showing the last loaded results.'
-              : 'The PMO Dashboard could not be loaded.')}</p>
+              : 'The PMO dashboard could not be loaded.')}</p>
             <button className="draft-cancel" type="button" onClick={onRetry}>Retry</button>
           </div>
         )}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { useNavigationFormProtection } from './NavigationProtection';
-import { ModalDialog } from './ModalDialog';
+import { ModalDialog } from '../../shared-ui/src/ModalDialog';
 import { businessDate, formatCalendarDate, normalizeWeeklyHours } from './timeAndHours';
 import {
   ALLOCATIONS_QUERY_ROOT,
@@ -389,8 +389,8 @@ export function AllocationCreation({ localUserId, personId, role, groupId, onAcc
           </div>
           {errorMessage && step === 'edit' && <div className="form-error" role="alert"><p>{errorMessage}</p></div>}
           <div className="allocation-form-actions">
-            <button type="submit" className="primary-button" disabled={target === 'self' && !groupId}>Review allocation</button>
             <button type="button" className="secondary-button" onClick={() => guardClose(onClose)}>Cancel</button>
+            <button type="submit" className="primary-button" disabled={target === 'self' && !groupId}>Review allocation</button>
           </div>
         </form>
       )}
@@ -420,10 +420,10 @@ export function AllocationCreation({ localUserId, personId, role, groupId, onAcc
             </div>
           )}
           <div className="allocation-form-actions">
+            <button type="button" className="secondary-button" onClick={() => setStep('edit')} disabled={createMutation.isPending}>Edit details</button>
             <button type="button" className="primary-button" onClick={() => void confirm()} disabled={createMutation.isPending}>
               {createMutation.isPending ? 'Recording…' : attempt && createMutation.isError ? 'Retry recording' : 'Record allocation'}
             </button>
-            <button type="button" className="secondary-button" onClick={() => setStep('edit')} disabled={createMutation.isPending}>Edit details</button>
           </div>
         </div>
       )}

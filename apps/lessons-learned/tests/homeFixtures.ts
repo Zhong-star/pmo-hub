@@ -15,7 +15,7 @@ export const emptyHomeSections: Omit<HomeResponse, 'profile' | 'navigation'> = {
   },
   primaryAction: {
     kind: 'explore-library',
-    label: 'Explore Lessons Library',
+    label: 'Explore lessons library',
     description: 'Browse published lessons from across the organization.',
     targetPage: 'library',
     lessonId: null,

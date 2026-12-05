@@ -24,13 +24,13 @@ const CONTRIBUTOR_SHORTCUTS: HomeShortcut[] = [
   },
   {
     id: 'my-submissions',
-    label: 'My Submissions',
+    label: 'My submissions',
     description: 'Continue drafts, review returned lessons, and track status.',
     targetPage: 'my-submissions',
   },
   {
     id: 'library',
-    label: 'Lessons Library',
+    label: 'Lessons library',
     description: 'Search and explore published lessons.',
     targetPage: 'library',
   },
@@ -45,19 +45,19 @@ const CONTRIBUTOR_SHORTCUTS: HomeShortcut[] = [
 const PMO_SHORTCUTS: HomeShortcut[] = [
   {
     id: 'evaluation-queue',
-    label: 'PMO Review Queue',
+    label: 'Evaluation queue',
     description: 'Evaluate submitted lessons in FIFO order.',
     targetPage: 'evaluation-queue',
   },
   {
     id: 'pmo-dashboard',
-    label: 'PMO Dashboard',
+    label: 'PMO dashboard',
     description: 'Monitor 30-day operational metrics and exceptions.',
     targetPage: 'pmo-dashboard',
   },
   {
     id: 'library',
-    label: 'Lessons Library',
+    label: 'Lessons library',
     description: 'Browse, vote on, and close published lessons.',
     targetPage: 'library',
   },
@@ -69,13 +69,13 @@ const PMO_SHORTCUTS: HomeShortcut[] = [
   },
   {
     id: 'pmo-drafts',
-    label: 'PMO Drafts',
+    label: 'PMO drafts',
     description: 'Manage open drafts authored by PMO moderators.',
     targetPage: 'pmo-drafts',
   },
   {
     id: 'my-submissions',
-    label: 'My Submissions',
+    label: 'My submissions',
     description: 'Track lessons you authored.',
     targetPage: 'my-submissions',
   },
@@ -141,8 +141,8 @@ function buildPrimaryAction(params: {
 
     return {
       kind: 'explore-library',
-      label: 'Explore Lessons Library',
-      description: 'No lessons are awaiting evaluation. Browse published lessons or review the PMO Dashboard.',
+      label: 'Explore lessons library',
+      description: 'No lessons are awaiting evaluation. Browse published lessons or review the PMO dashboard.',
       targetPage: 'library',
       lessonId: null,
     };
@@ -185,7 +185,7 @@ function buildPrimaryAction(params: {
 
   return {
     kind: 'explore-library',
-    label: 'Explore Lessons Library',
+    label: 'Explore lessons library',
     description: 'Browse published lessons from across the organization.',
     targetPage: 'library',
     lessonId: null,

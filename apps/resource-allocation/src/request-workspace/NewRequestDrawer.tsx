@@ -86,7 +86,7 @@ function requestErrorMessage(error: unknown) {
       return error.message || 'The batch could not be accepted. Review the fields and try again.';
     }
     if (error.status === 409) {
-      return 'This send key already has a different result. Keep this batch unchanged and refresh My submissions before trying again.';
+      return 'This send key already has a different result. Keep this batch unchanged and refresh Request batches before trying again.';
     }
   }
   return 'The receipt could not be confirmed. Keep this page open or recover the same submission after reloading.';
@@ -603,7 +603,7 @@ function NewRequestDrawerContent({
                               {editingIndex === null ? 'Discard draft' : 'Cancel'}
                             </button>
                           )}
-                          <button type="submit" className="primary-button ui-inline-btn" disabled={lineSubmitting || (editingIndex === null && fields.length >= 100)}>
+                          <button type="submit" className="secondary-button ui-inline-btn" disabled={lineSubmitting || (editingIndex === null && fields.length >= 100)}>
                             {editingIndex === null && <PlusIcon size={15} />}
                             <span>{editingIndex === null ? 'Add request line' : 'Save changes'}</span>
                           </button>
@@ -662,7 +662,6 @@ function NewRequestDrawerContent({
               ) : (
                 <form id="request-batch-send" className="submission-review" aria-labelledby="submission-review-heading" onSubmit={onSend} noValidate>
                   <div>
-                    <p className="eyebrow">Final check</p>
                     <h3 id="submission-review-heading">Review your requests</h3>
                     <p>{selectedInitiative?.code} — {selectedInitiative?.name} · {selectedCategoryLabel}</p>
                   </div>
@@ -704,7 +703,7 @@ function NewRequestDrawerContent({
                 </div>
                 <div className="request-drawer__footer-actions">
                   <button type="button" className="secondary-button" onClick={handleRequestClose} disabled={isSubmitting || createMutation.isPending}>
-                    Close
+                    Cancel
                   </button>
                   <button form="request-batch-review" type="submit" className="primary-button" disabled={isSubmitting || lineSubmitting || linePending || fields.length === 0}>
                     Review submission

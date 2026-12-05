@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { PageHeader } from '../../shared-ui/src/PageHeader';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import {
@@ -10,7 +11,7 @@ import {
   XIcon,
 } from '../../shared-ui/src/Icons';
 import { useNavigationFormProtection, useNavigationProtection } from './NavigationProtection';
-import { ModalDialog } from './ModalDialog';
+import { ModalDialog } from '../../shared-ui/src/ModalDialog';
 import { AllocationCreation, type AllocationCreatorRole } from './AllocationCreation';
 import { AllocationMaintenance } from './AllocationMaintenance';
 import { NOTIFICATIONS_QUERY_ROOT } from './notificationsApi';
@@ -444,11 +445,11 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
 
   return (
     <section className="allocation-workspace" aria-labelledby="allocations-heading">
-      <div className="allocation-workspace-heading">
-        <div>
-          <h2 id="allocations-heading">Allocations and capacity</h2>
-          <p className="supporting-copy">Review commitments in your authorized scope, check weekly hours by state, record operational time or vacation, and change an allocation's state.</p>
-        </div>
+      <PageHeader
+        titleId="allocations-heading"
+        title="Allocations"
+        description="Review commitments in your authorized scope, check weekly hours by state, record operational time or vacation, and change an allocation's state."
+        actions={(
         <div className="allocation-heading-actions">
           {!isCreating && (
             <button ref={createButtonRef} type="button" className="primary-button ui-inline-btn" aria-haspopup="dialog" onClick={openCreation}>
@@ -461,7 +462,8 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
             <span>{allocationQuery.isFetching ? 'Refreshing…' : 'Refresh allocations'}</span>
           </button>
         </div>
-      </div>
+        )}
+      />
       {creationMessage && <p className="allocation-action-message" role="status">{creationMessage}</p>}
       {isCreating && (
         <AllocationCreation
@@ -693,7 +695,6 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
             <>
               <div className="allocation-detail-heading">
                 <div>
-                  <p className="eyebrow">Allocation details</p>
                   <h3>{allocationTitle(allocation)}</h3>
                   <p>{allocation.person.displayName} · {allocation.group.name}</p>
                 </div>
@@ -805,15 +806,15 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
                     </div>
                   )}
                   <div className="allocation-form-actions">
+                    <button type="button" className="secondary-button" onClick={() => guardActionClose(resetAllocationAction)}>
+                      Cancel
+                    </button>
                     <button
                       type="submit"
                       className="primary-button"
                       disabled={actionForm.formState.isSubmitting || isStale || currentAllocationRefreshFailed || !allocation.availableActions.includes(selectedAction)}
                     >
                       {actionForm.formState.isSubmitting ? 'Saving…' : 'Save change'}
-                    </button>
-                      <button type="button" className="secondary-button" onClick={() => guardActionClose(resetAllocationAction)}>
-                      Close
                     </button>
                   </div>
                 </form>

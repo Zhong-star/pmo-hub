@@ -97,7 +97,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List module lessons for PMO Drafts, optionally filtered by author, project, type, status, and search */
+        /** List module lessons for PMO drafts, optionally filtered by author, project, type, status, and search */
         get: operations["LessonsController_getPmoDrafts"];
         put?: never;
         post?: never;
@@ -165,7 +165,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List project snapshots used by published Lessons Library entries */
+        /** List project snapshots used by published Lessons library entries */
         get: operations["LessonsController_getLibraryProjectSnapshots"];
         put?: never;
         post?: never;
@@ -669,7 +669,7 @@ export interface components {
              * @enum {string}
              */
             id: "home" | "my-submissions" | "pmo-drafts" | "evaluation-queue" | "pmo-dashboard" | "library" | "profiles" | "create-lesson";
-            /** @example Lessons Library */
+            /** @example Lessons library */
             label: string;
             /** @example Search and explore published lessons. */
             description: string;
@@ -3691,7 +3691,7 @@ export interface operations {
                 status?: "Open" | "PMOEvaluation" | "Approved" | "Closed" | "Archived";
                 /** @description Optional quick-filter matching one of the four summary cards. */
                 card?: "awaiting-evaluation" | "recently-approved" | "recently-closed" | "recently-returned";
-                /** @description Sort order for the PMO Dashboard list. */
+                /** @description Sort order for the PMO dashboard list. */
                 sort?: "activity" | "oldest-activity" | "title" | "status" | "project" | "type";
                 cursor?: string;
                 limit?: number;
@@ -3710,7 +3710,7 @@ export interface operations {
                     "application/json": components["schemas"]["PmoDashboardResponse"];
                 };
             };
-            /** @description Invalid PMO Dashboard query parameter. */
+            /** @description Invalid PMO dashboard query parameter. */
             400: {
                 headers: {
                     [name: string]: unknown;

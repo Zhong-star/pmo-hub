@@ -103,7 +103,7 @@ export function ClosureDialog({ lesson, onConfirm, onReload, onClose }: ClosureD
         </div>
         <div className="draft-editor-body">
           <p id="close-lesson-explanation">
-            You are closing version {lesson.version} of “{lesson.title}”. It will remain in the Lessons Library with its original approval date.
+            You are closing version {lesson.version} of “{lesson.title}”. It will remain in the Lessons library with its original approval date.
           </p>
           {requestError && <p className="draft-editor-error" role="alert">{requestError}</p>}
           {hasVersionConflict && (

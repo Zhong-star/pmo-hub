@@ -159,7 +159,7 @@ test('shows changed weekly figures after an allocation change made in the Alloca
   });
   await expect(page.getByRole('row', { name: /Cloud Engineering \(inactive profile\) · Internal/ })).toContainText('50.0%');
 
-  await page.getByRole('link', { name: 'Allocations and capacity' }).click();
+  await page.getByRole('link', { name: 'Allocations' }).click();
   await page.getByRole('button', { name: /View allocation Training/ }).click();
   await page.getByRole('button', { name: 'Change allocation' }).click();
   const form = page.getByRole('form', { name: 'Change allocation' });

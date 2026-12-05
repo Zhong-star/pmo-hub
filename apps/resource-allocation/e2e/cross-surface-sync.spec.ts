@@ -6,7 +6,7 @@ const emptyPage = { nextCursor: null, limit: 50 };
 const areaLabels = {
   requests: 'Requests',
   'request-queues': 'Request queues',
-  allocations: 'Allocations and capacity',
+  allocations: 'Allocations',
   administration: 'Administration',
 } as const;
 
@@ -429,7 +429,7 @@ test('updates Allocations, capacity load, Requests, and Notifications immediatel
   });
 
   await page.goto('/resource-allocation/?page=allocations');
-  const allocationsRegion = page.getByRole('region', { name: 'Allocations and capacity' });
+  const allocationsRegion = page.getByRole('region', { name: 'Allocations' });
 
   await expect(allocationsRegion.getByText('No allocations match these filters in your authorized scope.')).toBeVisible();
   const notificationsRegion = await openNotificationsMenu(page);
@@ -604,7 +604,7 @@ test('updates Allocations, capacity load, Request queues, and Notifications imme
   await navigateToArea(page, 'requests');
   await page.getByRole('button', { name: new RegExp(requestId) }).click();
   const detail = page.getByRole('region', { name: 'ITDM-10' });
-  const allocationsRegion = page.getByRole('region', { name: 'Allocations and capacity' });
+  const allocationsRegion = page.getByRole('region', { name: 'Allocations' });
 
   await expect(detail.getByRole('button', { name: 'Accept proposed conditions' })).toBeVisible();
   await detail.getByRole('button', { name: 'Accept proposed conditions' }).click();
@@ -766,7 +766,7 @@ test('updates Presentation queue and Submission results immediately without relo
   await expect(detail.getByRole('region', { name: 'Requested conditions' })).toContainText('12 hours per week');
 
   const queuesRegion = page.getByRole('region', { name: 'Request queues' });
-  const submissionsPanel = page.getByRole('region', { name: 'My submissions' });
+  const submissionsPanel = page.getByRole('region', { name: 'Request batches' });
   await navigateToArea(page, 'request-queues');
   await expect(queuesRegion.getByRole('article', { name: /ITDM-10/ })).toContainText('12');
   await navigateToArea(page, 'requests');
@@ -940,7 +940,7 @@ test('updates Exceptions, Revalidation queues, Submissions, and Notifications im
   await page.goto('/resource-allocation/?page=requests');
   const queuesRegion = page.getByRole('region', { name: 'Request queues' });
   const requestsRegion = page.getByRole('region', { name: 'My requests' });
-  const submissionsPanel = page.getByRole('region', { name: 'My submissions' });
+  const submissionsPanel = page.getByRole('region', { name: 'Request batches' });
 
   // 1) Contest denial -> appears immediately in Admin exceptions queue + Notifications + Submissions
   await requestsRegion.getByRole('button', { name: new RegExp(deniedId) }).click();
@@ -1083,7 +1083,7 @@ test('updates Requests and Notifications immediately without reload when an allo
 
   await page.goto(`/resource-allocation/?page=requests&requestId=${requestId}`);
   const requestDetail = page.getByRole('region', { name: 'ITDM-10' });
-  const allocationsRegion = page.getByRole('region', { name: 'Allocations and capacity' });
+  const allocationsRegion = page.getByRole('region', { name: 'Allocations' });
 
   await expect(requestDetail.getByRole('region', { name: 'Approved allocation' })).toContainText('In progress');
   await navigateToArea(page, 'allocations');
@@ -1247,7 +1247,7 @@ test('updates selections, Requests, Request queues, Allocations, capacity load, 
   const adminRegion = page.getByRole('region', { name: 'Administration' });
   const queuesRegion = page.getByRole('region', { name: 'Request queues' });
   const requestsRegion = page.getByRole('region', { name: 'My requests' });
-  const allocationsRegion = page.getByRole('region', { name: 'Allocations and capacity' });
+  const allocationsRegion = page.getByRole('region', { name: 'Allocations' });
 
   await queuesRegion.getByRole('tab', { name: 'Revalidation queue' }).click();
   await expect(queuesRegion.getByText('There are no requests in this queue.')).toBeVisible();

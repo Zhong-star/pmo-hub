@@ -228,7 +228,7 @@ test('keeps all workspace areas and notifications menu readable in both themes a
   const areas = [
     { page: 'requests', label: 'Requests', heading: 'My requests' },
     { page: 'request-queues', label: 'Request queues', heading: 'Request queues' },
-    { page: 'allocations', label: 'Allocations and capacity', heading: 'Allocations and capacity' },
+    { page: 'allocations', label: 'Allocations', heading: 'Allocations' },
     { page: 'administration', label: 'Administration', heading: 'Administration' },
   ];
 

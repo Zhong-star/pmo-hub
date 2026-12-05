@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PageHeader } from '../../shared-ui/src/PageHeader';
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -90,12 +91,7 @@ export function ProfileSearchView({
 
   return (
     <>
-      <div className="submissions-header">
-        <div>
-          <h1 id="page-title" tabIndex={-1}>Profiles</h1>
-          <p className="intro">Search authorized module members and inspect their public contributions.</p>
-        </div>
-      </div>
+      <PageHeader title="Profiles" description="Find people in Lessons Learned and see what they have published." />
 
       <div className="profiles-search-bar" role="group" aria-label="Search profiles">
         <div className="collection-filter-field collection-filter-field--search">
@@ -231,7 +227,7 @@ export function ContributorProfileView({
   return (
     <>
       <div className="profile-back-bar">
-        <button type="button" className="draft-cancel ui-inline-btn" onClick={onBack}>
+        <button type="button" className="back-link back-link--button" onClick={onBack}>
           <ArrowLeftIcon size={15} />
           <span>{backLabel}</span>
         </button>

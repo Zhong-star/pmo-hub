@@ -108,9 +108,11 @@ export function RequestDetail({
     <section className="request-detail" aria-labelledby="request-detail-title">
       <div className="request-detail-heading">
         <div>
-          <p className="eyebrow">Request detail</p>
-          <h3 id="request-detail-title">{currentConditions?.initiativeCode ?? summaryItem?.requestedConditions.initiativeCode ?? 'Selected request'}</h3>
-          <p>{requestId}</p>
+          <h3 id="request-detail-title">{(() => {
+            const conditions = currentConditions ?? summaryItem?.requestedConditions;
+            if (!conditions) return 'Selected request';
+            return conditions.initiativeName ? `${conditions.initiativeCode} · ${conditions.initiativeName}` : conditions.initiativeCode;
+          })()}</h3>
         </div>
         <button type="button" className="secondary-button" onClick={onClose}>Close detail</button>
       </div>

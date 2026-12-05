@@ -373,7 +373,7 @@ describe('lessons learned HTTP client', () => {
     }));
   });
 
-  it('serializes combined My Submissions filters and retrieves detail history through the protected lesson route', async () => {
+  it('serializes combined My submissions filters and retrieves detail history through the protected lesson route', async () => {
     const filters = {
       search: 'Improve',
       projectId: 'none',
@@ -430,7 +430,7 @@ describe('lessons learned HTTP client', () => {
     }));
   });
 
-  it('requests PMO Drafts with its combined filters and moderator profile', async () => {
+  it('requests PMO drafts with its combined filters and moderator profile', async () => {
     const filters = {
       search: 'Deploy',
       authorId: 'local-contributor',

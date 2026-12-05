@@ -301,7 +301,7 @@ describe('Rankings Podium (FT-024, D5, D7)', () => {
     });
   });
 
-  it('opens Contributor Profile with ranking position and returns to Lessons Library when selecting a contributor from Top Contributors', async () => {
+  it('opens Contributor Profile with ranking position and returns to Lessons library when selecting a contributor from Top Contributors', async () => {
     const user = userEvent.setup();
     renderLibrary();
 
@@ -312,8 +312,8 @@ describe('Rankings Podium (FT-024, D5, D7)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Ana Costa' })).toBeInTheDocument();
     expect(screen.getByText(/Rank #1/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Back to Lessons Library/i }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Lessons Library' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Back to Lessons library/i }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lessons library' })).toBeInTheDocument();
   });
 
   it('omits ranking position on Contributor Profile when rankingPosition is null', async () => {

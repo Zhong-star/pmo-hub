@@ -108,7 +108,7 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-describe('PMO closure from the Lessons Library', () => {
+describe('PMO closure from the Lessons library', () => {
   it('requires explicit confirmation and refreshes the Library with the original approval date', async () => {
     const approved = libraryLesson();
     const closed = libraryLesson({ status: 'Closed', version: 7 });

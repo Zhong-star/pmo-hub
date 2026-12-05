@@ -2,7 +2,7 @@ import { hasNonBlankText } from './formValidation';
 import { useForm } from 'react-hook-form';
 import type { RequestQueueItem } from './requestQueueApi';
 import { useNavigationFormProtection } from './NavigationProtection';
-import { ModalDialog } from './ModalDialog';
+import { ModalDialog } from '../../shared-ui/src/ModalDialog';
 
 interface DenialActionProps {
   item: RequestQueueItem;

@@ -163,8 +163,8 @@ const contributorHome: HomeResponse = {
   },
   shortcuts: [
     { id: 'create-lesson', label: 'Create lesson', description: 'Draft a new lesson learned for PMO review.', targetPage: 'create-lesson' },
-    { id: 'my-submissions', label: 'My Submissions', description: 'Continue drafts, review returned lessons, and track status.', targetPage: 'my-submissions' },
-    { id: 'library', label: 'Lessons Library', description: 'Search and explore published lessons.', targetPage: 'library' },
+    { id: 'my-submissions', label: 'My submissions', description: 'Continue drafts, review returned lessons, and track status.', targetPage: 'my-submissions' },
+    { id: 'library', label: 'Lessons library', description: 'Search and explore published lessons.', targetPage: 'library' },
     { id: 'profiles', label: 'Profiles', description: 'Find contributors and review published contributions.', targetPage: 'profiles' },
   ],
 };
@@ -247,9 +247,9 @@ const pmoHome: HomeResponse = {
     lessonId: 21,
   },
   shortcuts: [
-    { id: 'evaluation-queue', label: 'PMO Review Queue', description: 'Evaluate submitted lessons in FIFO order.', targetPage: 'evaluation-queue' },
-    { id: 'pmo-dashboard', label: 'PMO Dashboard', description: 'Monitor 30-day operational metrics and exceptions.', targetPage: 'pmo-dashboard' },
-    { id: 'library', label: 'Lessons Library', description: 'Browse, vote on, and close published lessons.', targetPage: 'library' },
+    { id: 'evaluation-queue', label: 'Evaluation queue', description: 'Evaluate submitted lessons in FIFO order.', targetPage: 'evaluation-queue' },
+    { id: 'pmo-dashboard', label: 'PMO dashboard', description: 'Monitor 30-day operational metrics and exceptions.', targetPage: 'pmo-dashboard' },
+    { id: 'library', label: 'Lessons library', description: 'Browse, vote on, and close published lessons.', targetPage: 'library' },
     { id: 'create-lesson', label: 'Create lesson', description: 'Register a new lesson learned directly.', targetPage: 'create-lesson' },
   ],
 };
@@ -320,7 +320,7 @@ describe('Role-aware Home screen integration (#52)', () => {
     cleanup();
   });
 
-  it('opens Lessons Library from Home when the API still serves the previous Home contract', async () => {
+  it('opens Lessons library from Home when the API still serves the previous Home contract', async () => {
     window.localStorage.setItem('pmo-hub.local-user-id', 'local-contributor');
     vi.mocked(getHome).mockResolvedValue({
       profile: contributorHome.profile,
@@ -335,8 +335,8 @@ describe('Role-aware Home screen integration (#52)', () => {
     expect(screen.queryByText(/Active role/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Notifications/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Profiles' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: 'Lessons Library' }));
-    expect(await screen.findByRole('heading', { name: 'Lessons Library' })).toBeVisible();
+    await user.click(screen.getByRole('link', { name: 'Lessons library' }));
+    expect(await screen.findByRole('heading', { name: 'Lessons library' })).toBeVisible();
   });
 
   it('renders Contributor Home without Active role badge, shows pending activities and PMO-approved feed, and opens approved lessons without incrementing views (D7)', async () => {
@@ -372,11 +372,11 @@ describe('Role-aware Home screen integration (#52)', () => {
     expect(recordLibraryView).not.toHaveBeenCalled();
 
     await user.keyboard('{Escape}');
-    await user.click(within(feedRegion).getByRole('button', { name: 'View Lessons Library' }));
-    expect(await screen.findByRole('heading', { name: 'Lessons Library' })).toBeInTheDocument();
+    await user.click(within(feedRegion).getByRole('button', { name: 'View Lessons library' }));
+    expect(await screen.findByRole('heading', { name: 'Lessons library' })).toBeInTheDocument();
   });
 
-  it('opens the Create lesson editor on My Submissions from the Home Create lesson button', async () => {
+  it('opens the Create lesson editor on My submissions from the Home Create lesson button', async () => {
     window.localStorage.setItem('pmo-hub.local-user-id', 'local-contributor');
     vi.mocked(getHome).mockResolvedValue(contributorHome);
     vi.mocked(getMySubmissions).mockResolvedValue([]);
@@ -387,7 +387,7 @@ describe('Role-aware Home screen integration (#52)', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Create lesson' }));
 
-    expect(await screen.findByRole('heading', { name: 'My Submissions' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My submissions' })).toBeInTheDocument();
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     expect(window.location.search).toBe('?page=my-submissions');
   });
@@ -421,7 +421,7 @@ describe('Role-aware Home screen integration (#52)', () => {
     expect(getPmoDrafts).toHaveBeenCalled();
   });
 
-  it('does not show a Create lesson link in the sidebar; creation starts from My Submissions', async () => {
+  it('does not show a Create lesson link in the sidebar; creation starts from My submissions', async () => {
     window.localStorage.setItem('pmo-hub.local-user-id', 'local-contributor');
     vi.mocked(getHome).mockResolvedValue(contributorHome);
     vi.mocked(getMySubmissions).mockResolvedValue([]);
@@ -432,8 +432,8 @@ describe('Role-aware Home screen integration (#52)', () => {
     expect(within(navigation).queryByRole('link', { name: 'Create lesson' })).not.toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.click(within(navigation).getByRole('link', { name: 'My Submissions' }));
-    expect(await screen.findByRole('heading', { name: 'My Submissions' })).toBeInTheDocument();
+    await user.click(within(navigation).getByRole('link', { name: 'My submissions' }));
+    expect(await screen.findByRole('heading', { name: 'My submissions' })).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Create lesson' }));
     expect(await screen.findByRole('dialog', { name: 'Create lesson' })).toBeInTheDocument();
   });
@@ -461,7 +461,7 @@ describe('Role-aware Home screen integration (#52)', () => {
       ],
       primaryAction: {
         kind: 'explore-library',
-        label: 'Explore Lessons Library',
+        label: 'Explore lessons library',
         description: 'Browse published lessons from across the organization.',
         targetPage: 'library',
         lessonId: null,

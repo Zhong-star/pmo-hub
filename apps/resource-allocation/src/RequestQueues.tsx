@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { PageHeader } from '../../shared-ui/src/PageHeader';
 import {
   AlertTriangleIcon,
   InboxIcon,
@@ -90,12 +91,7 @@ export function RequestQueues({ localUserId, personId, role, groupId, onAccessDe
 
   return (
     <section className="request-queues-panel" aria-labelledby="request-queues-title">
-      <header className="request-queues-heading">
-        <div>
-          <h2 id="request-queues-title">Request queues</h2>
-          <p className="supporting-copy">Requests are shown only when your current role and group scope allow you to act on them.</p>
-        </div>
-      </header>
+      <PageHeader titleId="request-queues-title" title="Request queues" description="Requests are shown only when your current role and group scope allow you to act on them." />
 
       <div className="request-queue-tabs" role="tablist" aria-label="Request queues">
         {queues.map((queue) => (

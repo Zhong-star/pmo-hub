@@ -206,7 +206,7 @@ h1 + .api-status {
 .submissions-header .intro { margin: 6px 0 0; }
 
 .draft-action, .draft-cancel {
-  min-height: 40px;
+  min-height: var(--control-height);
   padding: 8px 14px;
   border: 1px solid var(--surface-border);
   border-radius: var(--control-radius);
@@ -224,7 +224,6 @@ h1 + .api-status {
 }
 
 .draft-action {
-  min-height: 42px;
   border-color: var(--primary-background);
   background: var(--primary-background);
   color: var(--primary-text);
@@ -1171,17 +1170,6 @@ h1 + .api-status {
 }
 
 /* Home's return link is navigation, not the page's main action. */
-.home-back-link {
-  justify-self: start;
-  min-height: 44px;
-  padding: 0;
-  background: none;
-  color: var(--link);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.home-back-link:hover { background: none; color: var(--link-hover); }
 
 @media (max-width: 1020px) {
   .home-layout {

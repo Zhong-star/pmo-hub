@@ -219,9 +219,8 @@ export function SubmissionHistory({
     <section className="submission-panel submission-history-panel" aria-labelledby="my-submissions-heading">
       <div className="submission-panel-heading">
         <div>
-          <p className="eyebrow">Saved sends</p>
-          <h2 id="my-submissions-heading">My submissions</h2>
-          <p className="supporting-copy">Review line results and continue processing after closing this page.</p>
+          <h2 id="my-submissions-heading">Request batches</h2>
+          <p className="supporting-copy">Each batch you send is saved here. Review line results and retry failed lines.</p>
         </div>
         <button type="button" className="secondary-button" onClick={() => void submissionsQuery.refetch()} disabled={submissionsQuery.isFetching}>
           Refresh submissions

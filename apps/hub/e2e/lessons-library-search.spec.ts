@@ -28,7 +28,7 @@ test('FT-017–019, FT-026: Contributor searches and filters the Library without
   await page.getByRole('combobox', { name: 'Local profile' }).selectOption('local-contributor');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('link', { name: 'Open Lessons Learned' }).click();
-  await page.getByRole('link', { name: 'Lessons Library' }).click();
+  await page.getByRole('link', { name: 'Lessons library' }).click();
   const table = page.getByRole('table', { name: 'Published lessons, newest approval first' });
   await expect(table.getByRole('row', { name: new RegExp(targetTitle) })).toBeVisible();
 

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
+import { PageHeader } from '../../shared-ui/src/PageHeader';
 import {
   AlertTriangleIcon,
-  ArrowLeftIcon,
   ArrowRightIcon,
   FileTextIcon,
   InboxIcon,
@@ -147,12 +147,10 @@ export function HomeView({ home, showOverview, onOpenLesson, onNavigate }: HomeV
   return (
     <div className={showOverview ? 'home-view home-layout' : 'home-view'}>
       <div className="home-main">
-        <div className="home-header">
-          <div>
-            <h1 id="page-title" tabIndex={-1}>Home</h1>
-            <p className="intro">Welcome, {home.profile.displayName}</p>
-          </div>
-          {showOverview && (
+        <PageHeader
+          title="Home"
+          description={`Welcome, ${home.profile.displayName}`}
+          actions={showOverview ? (
             <button
               className="draft-action home-primary-button ui-inline-btn"
               type="button"
@@ -161,8 +159,8 @@ export function HomeView({ home, showOverview, onOpenLesson, onNavigate }: HomeV
               <PlusIcon size={15} />
               <span>Create lesson</span>
             </button>
-          )}
-        </div>
+          ) : undefined}
+        />
 
         {showOverview && highlights && (
           <div className="home-activities">
@@ -244,10 +242,6 @@ export function HomeView({ home, showOverview, onOpenLesson, onNavigate }: HomeV
           </div>
         )}
 
-        <a className="primary-link home-back-link ui-inline-btn" href="/">
-          <ArrowLeftIcon size={15} />
-          <span>Back to PMO Hub</span>
-        </a>
       </div>
 
       {showOverview && (
@@ -301,7 +295,7 @@ export function HomeView({ home, showOverview, onOpenLesson, onNavigate }: HomeV
               type="button"
               onClick={() => onNavigate('library')}
             >
-              <span>View Lessons Library</span>
+              <span>View Lessons library</span>
               <ArrowRightIcon size={14} />
             </button>
           </section>

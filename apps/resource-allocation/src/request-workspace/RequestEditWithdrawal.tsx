@@ -6,7 +6,7 @@ import { type RequestCategory } from '../submissionApi';
 import { normalizeWeeklyHours } from '../timeAndHours';
 import { invalidateRequestSurfaces } from '../requestSurfaces';
 import { useNavigationFormProtection } from '../NavigationProtection';
-import { ModalDialog } from '../ModalDialog';
+import { ModalDialog } from '../../../shared-ui/src/ModalDialog';
 import { formValues, hasAccessError, issueMutationError, rowsFromPages, useRequestSelectionQuery, type RequestFormValues } from './shared';
 
 interface WithdrawalFormValues { reason: string; }

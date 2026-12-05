@@ -85,9 +85,9 @@ test('opens with the selected Hub profile and links back to the catalog', async 
 
   await openWithProfile(page, 'profile-user');
 
-  await expect(page.getByRole('heading', { name: 'Tech Resource Allocation' })).toBeVisible();
+  await expect(page.locator('.hub-header__module-name')).toHaveText('Tech Resource Allocation');
   await expect(page.getByText('Taylor User')).toBeVisible();
-  await expect(page.locator('.module-role')).toHaveText('User');
+  await expect(page.locator('.hub-header__role')).toHaveText('User');
   await expect(page.getByRole('link', { name: 'PMO Hub' })).toHaveAttribute('href', '/');
   expect(sentProfile).toBe('profile-user');
 });
@@ -188,7 +188,7 @@ test('uses the shared theme preference already saved in this tab', async ({ page
 
   await openWithProfile(page, 'profile-user', '/resource-allocation/?page=requests');
 
-  await expect(page.getByRole('heading', { name: 'Tech Resource Allocation' })).toBeVisible();
+  await expect(page.locator('.hub-header__module-name')).toHaveText('Tech Resource Allocation');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(16, 18, 20)');
   await expect(page.getByLabel('ITDM')).toBeVisible();
@@ -237,7 +237,7 @@ test('keeps the page within desktop widths used at 200 percent zoom', async ({ p
     await route.fulfill({ json: { person: people['profile-user'] } });
   });
   await openWithProfile(page, 'profile-user');
-  await expect(page.getByRole('heading', { name: 'Tech Resource Allocation' })).toBeVisible();
+  await expect(page.locator('.hub-header__module-name')).toHaveText('Tech Resource Allocation');
 
   for (const width of [640, 700]) {
     await page.setViewportSize({ width, height: 960 });

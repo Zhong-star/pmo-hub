@@ -133,7 +133,7 @@ export class LessonsService {
   ): Promise<PmoDashboardResponse> {
     const profile = this.localAccess.getProfile(localUserId);
     if (profile.role !== 'LESSONS_MODERATOR') {
-      throw new ForbiddenException('PMO moderator access is required to view the PMO Dashboard.');
+      throw new ForbiddenException('PMO moderator access is required to view the PMO dashboard.');
     }
 
     const windowDays = 30;

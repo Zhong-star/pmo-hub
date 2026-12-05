@@ -145,29 +145,29 @@ afterEach(() => {
   cleanup();
 });
 
-describe('PMO Dashboard screen', () => {
-  it('hides PMO Dashboard from Contributor navigation and shows Access denied on direct URL without calling the API', async () => {
+describe('PMO dashboard screen', () => {
+  it('hides PMO dashboard from Contributor navigation and shows Access denied on direct URL without calling the API', async () => {
     vi.mocked(getHome).mockResolvedValue(contributor);
 
     renderScreen('local-contributor', 'pmo-dashboard');
 
     expect(await screen.findByRole('heading', { name: 'Access denied' })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(/restricted to PMO/i);
-    expect(screen.queryByRole('link', { name: 'PMO Dashboard' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'PMO dashboard' })).not.toBeInTheDocument();
     expect(getPmoDashboard).not.toHaveBeenCalled();
   });
 
-  it('shows the 4 summary cards, toggles card quick filters, combines search/filters/sort, and links directly to PMO Review Queue', async () => {
+  it('shows the 4 summary cards, toggles card quick filters, combines search/filters/sort, and links directly to Evaluation queue', async () => {
     const user = userEvent.setup();
     vi.mocked(getHome).mockResolvedValue(pmo);
     vi.mocked(getPmoDashboard).mockResolvedValue(dashboardResponse());
 
     renderScreen('local-pmo', 'home');
 
-    const dashboardLink = await screen.findByRole('link', { name: 'PMO Dashboard' });
+    const dashboardLink = await screen.findByRole('link', { name: 'PMO dashboard' });
     await user.click(dashboardLink);
 
-    expect(await screen.findByRole('heading', { name: 'PMO Dashboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'PMO dashboard' })).toBeInTheDocument();
 
     // 4 summary cards with exact counts
     const summaryGroup = screen.getByRole('group', { name: /Operational summary/i });
@@ -213,13 +213,13 @@ describe('PMO Dashboard screen', () => {
     });
     expect(closedCard).toHaveAttribute('aria-pressed', 'false');
 
-    // Shortcut to PMO Review Queue navigates to Evaluation Queue
-    const queueShortcut = screen.getByRole('link', { name: /PMO Review Queue/i });
+    // Shortcut to Evaluation queue navigates to Evaluation queue
+    const queueShortcut = screen.getByRole('link', { name: 'Open evaluation queue' });
     await user.click(queueShortcut);
-    expect(await screen.findByRole('heading', { name: 'Evaluation Queue' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Evaluation queue' })).toBeInTheDocument();
   });
 
-  it('opens Lesson Detail from PMO Dashboard without incrementing views (D7)', async () => {
+  it('opens Lesson Detail from PMO dashboard without incrementing views (D7)', async () => {
     const user = userEvent.setup();
     vi.mocked(getHome).mockResolvedValue(pmo);
     const lesson = dashboardLesson();

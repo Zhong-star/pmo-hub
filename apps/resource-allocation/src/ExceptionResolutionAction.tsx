@@ -1,7 +1,7 @@
 import { hasNonBlankText } from './formValidation';
 import { useForm, useWatch } from 'react-hook-form';
 import { useNavigationFormProtection } from './NavigationProtection';
-import { ModalDialog } from './ModalDialog';
+import { ModalDialog } from '../../shared-ui/src/ModalDialog';
 import type { ApprovedRequestConditions } from './requestApi';
 import type { ExceptionResolutionStrategy, ExceptionResolutionInput, ExceptionStrategyInput, QueueSelections, RequestQueueItem } from './requestQueueApi';
 import { businessDate, normalizeWeeklyHours } from './timeAndHours';

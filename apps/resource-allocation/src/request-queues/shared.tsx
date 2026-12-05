@@ -17,7 +17,7 @@ import { invalidateRequestSurfaces } from '../requestSurfaces';
 import { businessDate, formatBusinessTimestamp } from '../timeAndHours';
 import { requestResponsibleLabel } from '../revalidation';
 import { useNavigationFormProtection, useNavigationProtection } from '../NavigationProtection';
-import { ModalDialog } from '../ModalDialog';
+import { ModalDialog } from '../../../shared-ui/src/ModalDialog';
 import { enumLabel } from '../labels';
 
 export type QueueFilterValues = Omit<RequestQueueFilters, 'decisionState'>;

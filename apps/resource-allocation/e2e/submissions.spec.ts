@@ -178,7 +178,7 @@ test('blocks area changes until the submission receipt and does not resend accep
   releasePost();
   await expect(page.getByText(/Submission submission-pending was received/i)).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'New request batch' })).toHaveCount(0);
-  await page.getByRole('navigation', { name: 'Tech Resource Allocation' }).getByRole('link', { name: 'Allocations and capacity' }).click();
+  await page.getByRole('navigation', { name: 'Tech Resource Allocation' }).getByRole('link', { name: 'Allocations' }).click();
   await expect(page).toHaveURL(/\?page=allocations$/);
   releaseRefresh();
   expect(postCount).toBe(1);
@@ -232,7 +232,7 @@ test('recovers a durable submission after reload and offers correction only for 
   });
 
   await openAsUser(page, false);
-  await expect(page.getByRole('heading', { name: 'My submissions' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Request batches' })).toBeVisible();
   await expect(page.getByText('Succeeded', { exact: true })).toBeVisible();
   await expect(page.getByText(/1\.3 hours per week/)).toBeVisible();
   await expect(page.getByText('Pending', { exact: true })).toBeVisible();
@@ -337,7 +337,7 @@ test('recovers a submitted request that later expired and opens its retained aud
   } }));
 
   await openAsUser(page, false);
-  await expect(page.getByRole('heading', { name: 'My submissions' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Request batches' })).toBeVisible();
   await expect(page.getByText('Request created:', { exact: false })).toContainText(requestId);
   await expect(page.getByText('Current outcome: Removed from operation · expired')).toBeVisible();
   await expect(page.getByRole('button', { name: /Correct and retry/ })).toHaveCount(0);

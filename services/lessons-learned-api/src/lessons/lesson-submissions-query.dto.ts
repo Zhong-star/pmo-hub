@@ -91,7 +91,7 @@ export class PmoDashboardQuery extends LessonSubmissionsQuery {
   @ApiPropertyOptional({
     enum: PMO_DASHBOARD_SORTS,
     default: 'activity',
-    description: 'Sort order for the PMO Dashboard list.',
+    description: 'Sort order for the PMO dashboard list.',
   })
   @IsOptional()
   @IsIn(PMO_DASHBOARD_SORTS)

@@ -104,7 +104,7 @@ export function ApprovalDialog({ lesson, onConfirm, onReload, onClose }: Approva
         </div>
         <div className="draft-editor-body">
           <p id="approve-lesson-explanation">
-            You are approving version {lesson.version} of “{lesson.title}”. Approval publishes it in the Lessons Library.
+            You are approving version {lesson.version} of “{lesson.title}”. Approval publishes it in the Lessons library.
           </p>
           {requestError && <p className="draft-editor-error" role="alert">{requestError}</p>}
           {hasVersionConflict && (

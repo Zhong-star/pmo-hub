@@ -143,7 +143,7 @@ afterEach(() => {
 });
 
 describe('Lessons Learned voting', () => {
-  it('votes and removes a vote from Lessons Library and keeps state synchronized with Lesson Detail while preventing rapid duplicate requests', async () => {
+  it('votes and removes a vote from Lessons library and keeps state synchronized with Lesson Detail while preventing rapid duplicate requests', async () => {
     const user = userEvent.setup();
     const lesson = libraryLesson({ id: 42, title: 'Improve release handover', votesCount: 1, hasVoted: false });
     vi.mocked(getLibrary).mockResolvedValue({ items: [lesson], page: { limit: 50, nextCursor: null } });
@@ -294,7 +294,7 @@ describe('Lessons Learned voting', () => {
     }));
   });
 
-  it('sorts Lessons Library by Most voted while preserving active filters and Load more pagination', async () => {
+  it('sorts Lessons library by Most voted while preserving active filters and Load more pagination', async () => {
     const user = userEvent.setup();
     const firstPageItem = libraryLesson({ id: 70, title: 'Alpha most voted', votesCount: 5, hasVoted: true });
     const secondPageItem = libraryLesson({ id: 71, title: 'Alpha second voted', votesCount: 2, hasVoted: false });

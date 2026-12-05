@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import type { RequestQueueItem } from './requestQueueApi';
 import { useNavigationFormProtection } from './NavigationProtection';
 import { enumLabel } from './labels';
-import { ModalDialog } from './ModalDialog';
+import { ModalDialog } from '../../shared-ui/src/ModalDialog';
 
 interface ExceptionStageActionProps {
   item: RequestQueueItem;

@@ -146,7 +146,7 @@ test('approves with changes, takes the contest to Pre N3, and resolves it into t
   await expect(allocated).toContainText('12 hours per week');
 
   await requesterPage.goto('/resource-allocation/?page=allocations');
-  await expect(requesterPage.getByRole('heading', { name: 'Allocations and capacity' })).toBeVisible();
+  await expect(requesterPage.getByRole('heading', { name: 'Allocations' })).toBeVisible();
   const allocation = requesterPage.getByRole('button', { name: `View allocation ${initiativeCode} · ${initiativeName} for ${requester.displayName}` });
   await expect(allocation).toBeVisible({ timeout: 30_000 });
   await allocation.click();

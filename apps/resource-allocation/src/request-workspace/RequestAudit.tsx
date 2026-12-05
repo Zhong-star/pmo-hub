@@ -32,9 +32,8 @@ export function RequestAudit({
     <section className="request-audit" aria-labelledby="request-audit-title">
       <div className="request-detail-heading">
         <div>
-          <p className="eyebrow">Immutable record</p>
           <h3 id="request-audit-title">Request audit</h3>
-          <p>{requestId}</p>
+          <p>A read-only record of this request.</p>
         </div>
         <button type="button" className="secondary-button" onClick={onClose}>Close audit</button>
       </div>

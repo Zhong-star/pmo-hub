@@ -165,7 +165,7 @@ test('keeps loaded selection options without a top-level banner on next-page fai
   await expect(initiativeSelect).toContainText('ITDM-2 — Beta');
 });
 
-test('gates My submissions Load more and Try again buttons during active fetches and background refresh failures', async ({ page }) => {
+test('gates Request batches Load more and Try again buttons during active fetches and background refresh failures', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-21T12:00:00.000Z') });
   await installBaselineRoutes(page);
 
@@ -215,7 +215,7 @@ test('gates My submissions Load more and Try again buttons during active fetches
   });
 
   await page.goto('/resource-allocation/?page=requests');
-  const panel = page.getByRole('region', { name: 'My submissions' });
+  const panel = page.getByRole('region', { name: 'Request batches' });
   const loadMoreButton = panel.locator('.load-submissions-button');
 
   await expect(panel.getByText('sub-1', { exact: false }).first()).toBeVisible();

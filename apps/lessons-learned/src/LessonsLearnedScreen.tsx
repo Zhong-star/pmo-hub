@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { PageHeader } from '../../shared-ui/src/PageHeader';
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { WorkspaceSidebar } from '../../shared-ui/src/WorkspaceSidebar';
 import { HubHeader } from '../../shared-ui/src/HubHeader';
@@ -106,11 +107,11 @@ function readContributorProfileId(): string | null {
 }
 
 function getOriginLabelForPage(page: ModulePage): string {
-  if (page === 'library') return 'Back to Lessons Library';
-  if (page === 'my-submissions') return 'Back to My Submissions';
-  if (page === 'pmo-drafts') return 'Back to PMO Drafts';
-  if (page === 'evaluation-queue') return 'Back to Evaluation Queue';
-  if (page === 'pmo-dashboard') return 'Back to PMO Dashboard';
+  if (page === 'library') return 'Back to Lessons library';
+  if (page === 'my-submissions') return 'Back to My submissions';
+  if (page === 'pmo-drafts') return 'Back to PMO drafts';
+  if (page === 'evaluation-queue') return 'Back to Evaluation queue';
+  if (page === 'pmo-dashboard') return 'Back to PMO dashboard';
   if (page === 'home') return 'Back to Home';
   return 'Back to Profiles';
 }
@@ -1092,6 +1093,8 @@ export function LessonsLearnedScreen() {
         onChangeProfile={selectedProfileId ? changeProfile : undefined}
         theme={theme}
         onThemeChange={selectTheme}
+        moduleName="Lessons Learned"
+        roleName={isHomePage && home ? (isPmo ? 'PMO' : 'Contributor') : undefined}
         actions={isHomePage && selectedProfileId && hasHomeOverview ? (
           <NotificationsMenu
             profileId={selectedProfileId}
@@ -1129,7 +1132,7 @@ export function LessonsLearnedScreen() {
               onClick={(event) => navigateTo('my-submissions', event)}
             >
               <FileTextIcon size={17} />
-              <span>My Submissions</span>
+              <span>My submissions</span>
             </a>
             <a
               href="/lessons-learned/?page=library"
@@ -1137,7 +1140,7 @@ export function LessonsLearnedScreen() {
               onClick={(event) => navigateTo('library', event)}
             >
               <BookOpenIcon size={17} />
-              <span>Lessons Library</span>
+              <span>Lessons library</span>
             </a>
             {hasHomeOverview && (
               <a
@@ -1156,7 +1159,7 @@ export function LessonsLearnedScreen() {
                 onClick={(event) => navigateTo('pmo-drafts', event)}
               >
                 <EditIcon size={17} />
-                <span>PMO Drafts</span>
+                <span>PMO drafts</span>
               </a>
             )}
             {isPmo && (
@@ -1166,7 +1169,7 @@ export function LessonsLearnedScreen() {
                 onClick={(event) => navigateTo('evaluation-queue', event)}
               >
                 <InboxIcon size={17} />
-                <span>Evaluation Queue</span>
+                <span>Evaluation queue</span>
               </a>
             )}
             {isPmo && hasHomeOverview && (
@@ -1176,7 +1179,7 @@ export function LessonsLearnedScreen() {
                 onClick={(event) => navigateTo('pmo-dashboard', event)}
               >
                 <BarChartIcon size={17} />
-                <span>PMO Dashboard</span>
+                <span>PMO dashboard</span>
               </a>
             )}
           </WorkspaceSidebar>
@@ -1268,7 +1271,7 @@ export function LessonsLearnedScreen() {
                   <span className="status-indicator is-unavailable" aria-hidden="true" />
                   <div>
                     <h1 id="page-title">Access denied</h1>
-                    <p>The {modulePage === 'pmo-dashboard' ? 'PMO Dashboard' : 'PMO Review Queue'} is restricted to PMO moderators.</p>
+                    <p>The {modulePage === 'pmo-dashboard' ? 'PMO dashboard' : 'Evaluation queue'} is restricted to PMO moderators.</p>
                     <a
                       className="primary-link"
                       href="/lessons-learned/"
@@ -1372,21 +1375,19 @@ export function LessonsLearnedScreen() {
                     />
                   ) : (
                     <>
-                  <div className="submissions-header">
-                    <div>
-                      <h1 id="page-title" tabIndex={-1}>{isLibraryPage
-                        ? 'Lessons Library'
-                        : isPmoEvaluationQueuePage ? 'Evaluation Queue'
-                          : isPmoDraftsPage ? 'PMO Drafts' : 'My Submissions'}</h1>
-                      {!isLibraryPage && (
-                        <p className="intro">{isPmoEvaluationQueuePage
-                          ? 'Oldest submission first.'
-                          : isPmoDraftsPage
-                            ? 'Only Open lessons can be edited or cancelled.'
-                            : 'Open drafts can be edited or cancelled.'}</p>
-                      )}
-                    </div>
-                    {!isPmoReviewListPage && (
+                  <PageHeader
+                    title={isLibraryPage
+                      ? 'Lessons library'
+                      : isPmoEvaluationQueuePage ? 'Evaluation queue'
+                        : isPmoDraftsPage ? 'PMO drafts' : 'My submissions'}
+                    description={isLibraryPage
+                      ? 'Approved lessons from every project.'
+                      : isPmoEvaluationQueuePage
+                        ? 'Submitted lessons waiting for PMO evaluation, oldest first.'
+                        : isPmoDraftsPage
+                          ? 'Only Open lessons can be edited or cancelled.'
+                          : 'Open drafts can be edited or cancelled.'}
+                    actions={!isPmoReviewListPage ? (
                       <button className="draft-action ui-inline-btn" type="button" disabled={isSavingCurrentDraft} onClick={() => {
                         setSelectedDraft(null);
                         setIsCreateFormOpen(true);
@@ -1394,8 +1395,8 @@ export function LessonsLearnedScreen() {
                         <PlusIcon size={16} />
                         <span>Create lesson</span>
                       </button>
-                    )}
-                  </div>
+                    ) : undefined}
+                  />
 
                   {isLibraryPage && !isLegacyLibrary && hasHomeOverview && (
                     <RankingsSection
@@ -1404,7 +1405,7 @@ export function LessonsLearnedScreen() {
                       isError={rankingsQuery.isError}
                       onRetry={() => void rankingsQuery.refetch()}
                       onOpenLesson={openLibraryLessonFromList}
-                      onOpenContributor={(userId) => openContributorProfile(userId, { page: 'library', label: 'Back to Lessons Library' })}
+                      onOpenContributor={(userId) => openContributorProfile(userId, { page: 'library', label: 'Back to Lessons library' })}
                     />
                   )}
 
@@ -1444,7 +1445,7 @@ export function LessonsLearnedScreen() {
                           </button>
                         </div>
                       </div>
-                      <div id="library-filter-controls" className="collection-toolbar__controls" role="group" aria-label="Search, filter, and sort Lessons Library" hidden={!filtersOpen}>
+                      <div id="library-filter-controls" className="collection-toolbar__controls" role="group" aria-label="Search, filter, and sort Lessons library" hidden={!filtersOpen}>
                         <div className="collection-filter-field collection-filter-field--search">
                           <label htmlFor="library-search">Search title or ID</label>
                           <div className="search-field-wrap">
@@ -1554,8 +1555,8 @@ export function LessonsLearnedScreen() {
                           </div>
                         </div>
                         <div id="submission-filter-controls" className="collection-toolbar__controls" role="group" aria-label={isPmoEvaluationQueuePage
-                          ? 'Filter Evaluation Queue'
-                          : isPmoDraftsPage ? 'Filter PMO Drafts' : 'Filter My Submissions'} hidden={!filtersOpen}>
+                          ? 'Filter Evaluation queue'
+                          : isPmoDraftsPage ? 'Filter PMO drafts' : 'Filter My submissions'} hidden={!filtersOpen}>
                           <div className="collection-filter-field collection-filter-field--search">
                             <label htmlFor="submission-search">Search title or ID</label>
                             <div className="search-field-wrap">
@@ -1644,16 +1645,16 @@ export function LessonsLearnedScreen() {
                     ? 'Loading published lessons…'
                     : isPmoEvaluationQueuePage
                       ? 'Loading the evaluation queue…'
-                      : isPmoDraftsPage ? 'Loading PMO Drafts…' : 'Loading your submissions…'}</p>}
+                      : isPmoDraftsPage ? 'Loading PMO drafts…' : 'Loading your submissions…'}</p>}
                   {currentSubmissionsQuery.isError && !pagedQuery?.isFetchNextPageError && (
                     <div className="draft-error collection-surface__error" role="alert">
                       <p>{submissionsReadError ?? (currentSubmissionsQuery.data
                         ? 'Could not refresh. Showing the last loaded results.'
                         : isLibraryPage
-                        ? 'The Lessons Library could not be loaded.'
+                        ? 'The Lessons library could not be loaded.'
                         : isPmoEvaluationQueuePage
                           ? 'The evaluation queue could not be loaded.'
-                          : isPmoDraftsPage ? 'PMO Drafts could not be loaded.' : 'Your submissions could not be loaded.')}</p>
+                          : isPmoDraftsPage ? 'PMO drafts could not be loaded.' : 'Your submissions could not be loaded.')}</p>
                       <button className="draft-cancel" type="button" onClick={() => void currentSubmissionsQuery.refetch()}>Retry</button>
                     </div>
                   )}
@@ -1739,7 +1740,7 @@ export function LessonsLearnedScreen() {
                                     type="button"
                                     className="author-profile-link"
                                     aria-label={`View profile of ${draft.authorName ?? draft.authorId}`}
-                                    onClick={() => openContributorProfile(draft.authorId, { page: 'library', label: 'Back to Lessons Library' })}
+                                    onClick={() => openContributorProfile(draft.authorId, { page: 'library', label: 'Back to Lessons library' })}
                                   >
                                     {draft.authorName ?? draft.authorId}
                                   </button>

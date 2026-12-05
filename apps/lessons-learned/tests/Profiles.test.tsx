@@ -303,7 +303,7 @@ describe('Profile Search and Contributor Profile screens', () => {
     expect(vi.mocked(recordLibraryView)).not.toHaveBeenCalled();
   });
 
-  it('opens Contributor Profile from author link in Lessons Library and Lesson Detail and returns to Library', async () => {
+  it('opens Contributor Profile from author link in Lessons library and Lesson Detail and returns to Library', async () => {
     const user = userEvent.setup();
     renderScreen('local-contributor', '/lessons-learned/?page=library');
 
@@ -311,10 +311,10 @@ describe('Profile Search and Contributor Profile screens', () => {
     await user.click(authorLink);
 
     expect(await screen.findByRole('heading', { name: 'Ana Costa' })).toBeInTheDocument();
-    const backButton = screen.getByRole('button', { name: /Back to Lessons Library/i });
+    const backButton = screen.getByRole('button', { name: /Back to Lessons library/i });
     await user.click(backButton);
 
-    expect(await screen.findByRole('heading', { name: 'Lessons Library' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Lessons library' })).toBeInTheDocument();
 
     // Open Lesson Detail and click author link inside dialog
     await user.click(screen.getByRole('link', { name: 'View Published Release Guide' }));
