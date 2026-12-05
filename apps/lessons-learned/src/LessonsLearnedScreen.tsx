@@ -11,7 +11,6 @@ import {
   FileTextIcon,
   HomeIcon,
   InboxIcon,
-  PlusCircleIcon,
   PlusIcon,
   SearchIcon,
   SlidersIcon,
@@ -1150,16 +1149,6 @@ export function LessonsLearnedScreen() {
                 <span>Profiles</span>
               </a>
             )}
-            <a
-              href="/lessons-learned/?page=my-submissions#create-lesson"
-              onClick={(event) => {
-                event.preventDefault();
-                if (!isSavingCurrentDraft) navigateFromHome('create-lesson');
-              }}
-            >
-              <PlusCircleIcon size={17} />
-              <span>Create lesson</span>
-            </a>
             {isPmo && (
               <a
                 href="/lessons-learned/?page=pmo-drafts"
