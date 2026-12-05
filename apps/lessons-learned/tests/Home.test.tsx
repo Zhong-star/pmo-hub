@@ -421,7 +421,7 @@ describe('Role-aware Home screen integration (#52)', () => {
     expect(getPmoDrafts).toHaveBeenCalled();
   });
 
-  it('opens the Create lesson editor from the sidebar Create lesson link', async () => {
+  it('does not show a Create lesson link in the sidebar; creation starts from My Submissions', async () => {
     window.localStorage.setItem('pmo-hub.local-user-id', 'local-contributor');
     vi.mocked(getHome).mockResolvedValue(contributorHome);
     vi.mocked(getMySubmissions).mockResolvedValue([]);
@@ -429,12 +429,13 @@ describe('Role-aware Home screen integration (#52)', () => {
     renderScreen();
 
     const navigation = await screen.findByRole('navigation', { name: 'Lessons Learned' });
-    const user = userEvent.setup();
-    await user.click(within(navigation).getByRole('link', { name: 'Create lesson' }));
+    expect(within(navigation).queryByRole('link', { name: 'Create lesson' })).not.toBeInTheDocument();
 
+    const user = userEvent.setup();
+    await user.click(within(navigation).getByRole('link', { name: 'My Submissions' }));
     expect(await screen.findByRole('heading', { name: 'My Submissions' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Create lesson' }));
     expect(await screen.findByRole('dialog', { name: 'Create lesson' })).toBeInTheDocument();
-    expect(window.location.search).toBe('?page=my-submissions');
   });
 
   it('refreshes Home after mutating a lesson opened from Pending PMO evaluation', async () => {
