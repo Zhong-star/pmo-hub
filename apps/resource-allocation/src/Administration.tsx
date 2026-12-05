@@ -8,8 +8,8 @@ import {
   PlusIcon,
   TargetIcon,
   UsersIcon,
-  XIcon,
 } from '../../shared-ui/src/Icons';
+import { ModalDialog } from './ModalDialog';
 import { useNavigationFormProtection, useNavigationProtection } from './NavigationProtection';
 import { handleTabListKeyDown } from './tabNavigation';
 import { ALLOCATIONS_QUERY_ROOT } from './allocationApi';
@@ -248,6 +248,7 @@ function Administration({ localUserId, onAccessDenied }: AdministrationProps) {
   const [selectedCollection, setSelectedCollection] = useState<AdminCollection>('people');
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [notice, setNotice] = useState('');
+  const editorTriggerRef = useRef<{ element: HTMLElement | null; label: string | null }>({ element: null, label: null });
 
   const people = useMemo(() => getRows<AdminPerson>(peopleQuery.data), [peopleQuery.data]);
   const groups = useMemo(() => getRows<AdminGroup>(groupsQuery.data), [groupsQuery.data]);
@@ -281,12 +282,22 @@ function Administration({ localUserId, onAccessDenied }: AdministrationProps) {
   const currentRecords = recordsByCollection[selectedCollection];
   const hasInitialError = currentQuery.isError && !currentQuery.isFetchNextPageError;
 
-  function openEditor(nextEditor: EditorState) {
+  function openEditor(nextEditor: EditorState, trigger?: HTMLElement | null) {
     guardNavigation(() => {
+      const element = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+      editorTriggerRef.current = { element, label: element?.getAttribute('aria-label') ?? null };
       setNotice('');
       setEditor(nextEditor);
     });
   }
+
+  function findEditorTrigger(): HTMLElement | null {
+    const { element, label } = editorTriggerRef.current;
+    if (element?.isConnected) return element;
+    // Saving refreshes the table, so find the row's Edit button again if the original node was replaced.
+    return label ? document.querySelector<HTMLElement>(`button[aria-label="${CSS.escape(label)}"]`) : null;
+  }
+
 
   function closeEditor() {
     setEditor(null);
@@ -338,7 +349,7 @@ function Administration({ localUserId, onAccessDenied }: AdministrationProps) {
           <button
             className="primary-button ui-inline-btn"
             type="button"
-            onClick={() => openEditor({ collection: selectedCollection, mode: 'create' })}
+            onClick={(event) => openEditor({ collection: selectedCollection, mode: 'create' }, event.currentTarget)}
           >
             <PlusIcon size={15} />
             <span>Add {collectionSingularLabels[selectedCollection]}</span>
@@ -368,7 +379,7 @@ function Administration({ localUserId, onAccessDenied }: AdministrationProps) {
             records={currentRecords}
             peopleById={peopleById}
             groupsById={groupsById}
-            onEdit={(record) => openEditor({ collection: selectedCollection, mode: 'edit', id: record.id })}
+            onEdit={(record, trigger) => openEditor({ collection: selectedCollection, mode: 'edit', id: record.id }, trigger)}
           />
         )}
 
@@ -396,6 +407,7 @@ function Administration({ localUserId, onAccessDenied }: AdministrationProps) {
             people={people}
             groups={groups}
             onClose={closeEditor}
+            findTrigger={findEditorTrigger}
             onAccessDenied={onAccessDenied}
             onSaved={async (message) => {
               await Promise.all([
@@ -448,7 +460,7 @@ function RecordTable({
   records: AdminRecord[];
   peopleById: Map<string, AdminPerson>;
   groupsById: Map<string, AdminGroup>;
-  onEdit: (record: AdminRecord & { id: string }) => void;
+  onEdit: (record: AdminRecord & { id: string }, trigger: HTMLElement) => void;
 }) {
   const headings: Record<AdminCollection, string[]> = {
     people: ['Person', 'Role', 'Classification', 'Primary group and coverage', 'Status', 'Actions'],
@@ -459,7 +471,7 @@ function RecordTable({
 
   function editButton(record: AdminRecord & { id: string }) {
     return (
-      <button className="text-button ui-inline-btn" type="button" aria-label={`Edit ${collectionSingularLabels[collection]} ${recordLabel(collection, record)}`} onClick={() => onEdit(record)}>
+      <button className="text-button ui-inline-btn" type="button" aria-label={`Edit ${collectionSingularLabels[collection]} ${recordLabel(collection, record)}`} onClick={(event) => onEdit(record, event.currentTarget)}>
         <EditIcon size={14} />
         <span>Edit</span>
       </button>
@@ -544,6 +556,7 @@ function RecordEditor({
   people,
   groups,
   onClose,
+  findTrigger,
   onAccessDenied,
   onSaved,
   onLoadMorePeople,
@@ -558,6 +571,7 @@ function RecordEditor({
   people: AdminPerson[];
   groups: AdminGroup[];
   onClose: () => void;
+  findTrigger: () => HTMLElement | null;
   onAccessDenied: () => void;
   onSaved: (message: string) => Promise<void>;
   onLoadMorePeople: () => void;
@@ -629,17 +643,8 @@ function RecordEditor({
   const managers = people.filter((person) => person.active && person.role === 'ALLOCATION_MANAGER');
   const heading = `${editor.mode === 'create' ? 'Add' : 'Edit'} ${collectionSingularLabels[editor.collection]}`;
 
-  if (editor.mode === 'edit' && detailQuery.isPending) {
-    return <div className="editor-panel" role="status">Loading record details…</div>;
-  }
-  if (editor.mode === 'edit' && detailQuery.isError) {
-    return (
-      <div className="editor-panel" role="alert">
-        <p>{getErrorMessage(detailQuery.error)}</p>
-        <button type="button" className="secondary-button" onClick={onClose}>Close</button>
-      </div>
-    );
-  }
+  const detailPending = editor.mode === 'edit' && detailQuery.isPending;
+  const detailFailed = editor.mode === 'edit' && detailQuery.isError;
 
   const registerField = (field: keyof FormValues, label: string, type = 'text', required = false) => (
     <label className="form-field" htmlFor={`admin-${field}`}>
@@ -710,20 +715,26 @@ function RecordEditor({
   }
 
   return (
-    <section className="editor-panel" aria-labelledby="editor-title">
-      <div className="editor-heading">
-        <div>
-          <h4 id="editor-title">{heading}</h4>
-          <p>Fields marked with an asterisk are required.</p>
+    <ModalDialog
+      title={heading}
+      description={detailPending || detailFailed ? undefined : 'Fields marked with an asterisk are required.'}
+      closeLabel="Close form"
+      size="lg"
+      focusFirstField={!detailPending && !detailFailed}
+      returnFocus={findTrigger}
+      onRequestClose={requestEditorClose}
+    >
+      {detailPending && <p className="supporting-copy" role="status">Loading record details…</p>}
+      {detailFailed && (
+        <div className="form-error" role="alert">
+          <p>{getErrorMessage(detailQuery.error)}</p>
+          <button type="button" className="secondary-button" onClick={onClose}>Close</button>
         </div>
-        <button className="icon-button ui-inline-btn" type="button" aria-label="Close form" onClick={requestEditorClose}>
-          <XIcon size={15} />
-          <span>Close</span>
-        </button>
-      </div>
+      )}
 
       {submissionError && <p className="form-error" role="alert">{submissionError}</p>}
 
+      {!detailPending && !detailFailed && (
       <form className="admin-form" onSubmit={(event) => void onSubmit(event)} noValidate>
         {editor.collection === 'people' && (
           <>
@@ -821,7 +832,8 @@ function RecordEditor({
           </button>
         </div>
       </form>
-    </section>
+      )}
+    </ModalDialog>
   );
 }
 

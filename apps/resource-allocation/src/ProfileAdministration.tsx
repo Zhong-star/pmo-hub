@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
-import { EditIcon, PlusIcon, XIcon } from '../../shared-ui/src/Icons';
+import { EditIcon, PlusIcon } from '../../shared-ui/src/Icons';
+import { ModalDialog } from './ModalDialog';
 import {
   AdministrationRequestError,
   createAdminResource,
@@ -64,6 +65,7 @@ export function ProfileAdministration({ localUserId, role, onAccessDenied }: Pro
   const queryClient = useQueryClient();
   const { guardNavigation } = useNavigationProtection();
   const [editor, setEditor] = useState<ProfileEditor | null>(null);
+  const editorOpenerLabel = useRef<string | null>(null);
   const [notice, setNotice] = useState('');
   const profilesQuery = useInfiniteQuery({
     queryKey: [...profileQueryKey(localUserId), 'profiles'],
@@ -96,6 +98,8 @@ export function ProfileAdministration({ localUserId, role, onAccessDenied }: Pro
 
   function openEditor(nextEditor: ProfileEditor) {
     guardNavigation(() => {
+      const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      editorOpenerLabel.current = opener?.getAttribute('aria-label') ?? opener?.textContent?.trim() ?? null;
       setNotice('');
       setEditor(nextEditor);
     });
@@ -103,6 +107,14 @@ export function ProfileAdministration({ localUserId, role, onAccessDenied }: Pro
 
   function closeEditor() {
     setEditor(null);
+  }
+
+  function findEditorOpener(): HTMLElement | null {
+    const label = editorOpenerLabel.current;
+    if (!label) return null;
+    // Saving reloads the table, so look the row's Edit button (or Add) up again by its name.
+    return document.querySelector<HTMLElement>(`button[aria-label="${CSS.escape(label)}"]`)
+      ?? [...document.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent?.trim() === label) ?? null;
   }
 
   const hasProfileError = profilesQuery.isError && !profilesQuery.isFetchNextPageError;
@@ -223,6 +235,15 @@ export function ProfileAdministration({ localUserId, role, onAccessDenied }: Pro
       </section>
 
       {editor && (
+        <ModalDialog
+          title={`${editor.mode === 'create' ? 'Add' : 'Edit'} resource profile`}
+          titleId="resource-profile-editor-title"
+          description="Only profile name, group, and active status are available here."
+          closeLabel="Close form"
+          size="lg"
+          returnFocus={findEditorOpener}
+          onRequestClose={() => guardNavigation(closeEditor)}
+        >
         <ResourceProfileEditor
           key={`${editor.mode}:${editor.mode === 'edit' ? editor.id : 'new'}`}
           editor={editor}
@@ -245,6 +266,7 @@ export function ProfileAdministration({ localUserId, role, onAccessDenied }: Pro
             setNotice(`Resource profile ${mode === 'create' ? 'created' : 'updated'}.`);
           }}
         />
+        </ModalDialog>
       )}
     </section>
   );
@@ -384,21 +406,9 @@ function ResourceProfileEditorForm({
   });
 
   const close = () => guardEditorClose(onClose);
-  const editorHeading = `${editor.mode === 'create' ? 'Add' : 'Edit'} resource profile`;
 
   return (
     <section className="editor-panel" aria-labelledby="resource-profile-editor-title">
-      <div className="editor-heading">
-        <div>
-          <h3 id="resource-profile-editor-title">{editorHeading}</h3>
-          <p>Only profile name, group, and active status are available here.</p>
-        </div>
-        <button className="icon-button ui-inline-btn" type="button" onClick={close}>
-          <XIcon size={15} />
-          <span>Close form</span>
-        </button>
-      </div>
-
       {editId && detailRefreshError && (
         <p className="form-error" role="alert">The latest profile version could not be checked. Your current values are still here. Close and reopen the profile to try again.</p>
       )}

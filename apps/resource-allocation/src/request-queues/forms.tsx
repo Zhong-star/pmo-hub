@@ -99,7 +99,6 @@ export function ApprovalForm({
         ...(values.explanation.trim() ? { explanation: values.explanation.trim() } : {}),
       }))}
     >
-      <h4>Approve request</h4>
       {requestedStartDatePassed && (
         <p className="request-queue-guidance" role="status">
           The requested start date has already passed. Propose a valid future period starting on or after {startDates.afterAcceptanceWindow} (the 72-hour acceptance deadline) and provide an explanation.
@@ -114,7 +113,7 @@ export function ApprovalForm({
       ) : null}
       <div className="request-approval-comparison">
         <section aria-label="Requested conditions">
-          <h5>Requested conditions</h5>
+          <h3>Requested conditions</h3>
           <dl className="request-queue-details">
             <div><dt>Resource profile</dt><dd>{conditions.resourceProfileName ?? 'Profile unavailable'}</dd></div>
             <div><dt>Period</dt><dd>{conditions.startDate ?? '—'} to {conditions.endDate ?? '—'}</dd></div>
@@ -122,7 +121,7 @@ export function ApprovalForm({
           </dl>
         </section>
         <section aria-label="Proposed conditions">
-          <h5>Proposed conditions</h5>
+          <h3>Proposed conditions</h3>
           <dl className="request-queue-details">
             <div><dt>Resource profile</dt><dd>{selections.profiles.find((profile) => profile.id === selectedProfileId)?.name ?? conditions.resourceProfileName ?? 'Profile unavailable'}</dd></div>
             <div><dt>Period</dt><dd>{selectedStartDate || '—'} to {selectedEndDate || '—'}</dd></div>
@@ -264,7 +263,6 @@ export function ReferenceCorrectionForm({
       ...(values.personId ? { personId: values.personId } : {}),
       reason: values.reason.trim(),
     }))}>
-      <h4>Correct request references</h4>
       <p>{correctionHelp}</p>
       <label className="form-field">
         <span>ITDM</span>
@@ -319,7 +317,6 @@ export function AdministrativeRemovalForm({ disabled: actionDisabled, onSubmit }
   const disabled = actionDisabled || isSubmitting;
   return (
     <form className="request-queue-action-form" aria-label="Administrative request removal" onSubmit={handleSubmit((values) => onSubmit(values.reason.trim()))}>
-      <h4>Remove request from the active queue</h4>
       <p>The requester will be notified. The request and its submission reference remain available in the audit.</p>
       <label className="form-field request-queue-reason-field">
         <span>Reason</span>

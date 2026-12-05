@@ -521,8 +521,8 @@ h1 {
   outline-offset: 0;
   box-shadow: 0 0 0 2px var(--focus-ring);
 }
-.request-edit-form select, .request-edit-form input, .request-edit-form textarea, .request-modal textarea { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid var(--control-border); border-radius: var(--control-radius); background: var(--surface); color: var(--text); font: inherit; font-weight: 450; }
-.request-edit-form textarea, .request-modal textarea { min-height: 96px; resize: vertical; }
+.request-edit-form select, .request-edit-form input, .request-edit-form textarea { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid var(--control-border); border-radius: var(--control-radius); background: var(--surface); color: var(--text); font: inherit; font-weight: 450; }
+.request-edit-form textarea { min-height: 96px; resize: vertical; }
 .request-list-header { grid-template-columns: minmax(190px, 1.4fr) minmax(160px, 1fr) minmax(175px, 1fr) 190px; gap: 12px; }
 .request-list { display: grid; gap: 8px; }
 .request-list--flush { gap: 0; }
@@ -569,12 +569,6 @@ h1 {
 .request-audit-event p { margin: 7px 0; }
 .request-audit-conditions { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
 .request-audit-conditions p { color: var(--muted); }
-.request-modal-backdrop { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; overflow: auto; padding: 24px; background: rgb(15 28 37 / 58%); }
-.request-modal { width: min(100%, 580px); max-height: calc(100vh - 48px); overflow: auto; padding: clamp(22px, 4vw, 34px); border: 1px solid var(--border); border-radius: var(--card-radius); background: var(--surface); box-shadow: 0 24px 80px rgb(11 28 38 / 30%); }
-.request-modal h3 { margin: 0; color: var(--text); font-size: 24px; }
-.request-modal > p { margin: 12px 0 22px; color: var(--muted); line-height: 1.55; }
-.request-modal form { display: grid; gap: 16px; }
-.request-modal textarea { min-height: 120px; }
 
 @media (max-width: 960px) {
   .submission-composer { grid-template-columns: 1fr; }
@@ -610,8 +604,6 @@ h1 {
   .request-metadata { grid-template-columns: 1fr 1fr; }
   .request-actions { flex-direction: column; }
   .request-actions button { width: 100%; }
-  .request-modal-backdrop { padding: 12px; }
-  .request-modal { max-height: calc(100vh - 24px); padding: 20px 16px; }
 }
 
 .page-footer {
@@ -680,6 +672,7 @@ h1 {
 .request-queue-requester { margin: 7px 0 0; color: var(--muted); font-size: 14px; }
 .request-queue-details { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 20px; margin: 16px 0 0; }
 .request-queue-details div { min-width: 0; }
+.request-conditions-comment { grid-column: 1 / -1; }
 .request-queue-details dt { color: var(--muted); font-size: 12px; font-weight: 500; }
 .request-queue-details dd { margin: 5px 0 0; color: var(--text-body); font-size: 14px; overflow-wrap: anywhere; }
 .request-queue-comment { margin: 18px 0 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--surface); color: var(--text-body); line-height: 1.5; white-space: pre-wrap; }
@@ -880,8 +873,7 @@ h1 {
 }
 
 .allocation-heading-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.allocation-create { display: grid; gap: 16px; padding: 20px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface-subtle); }
-.allocation-create .allocation-detail-heading h3 { font-size: 20px; }
+.allocation-create { display: grid; gap: 16px; }
 .allocation-create-form, .allocation-create-review { display: grid; gap: 16px; }
 .allocation-create-review h4 { margin: 0; color: var(--text-heading); font-size: 16px; }
 .allocation-create-review h4:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
@@ -1160,4 +1152,74 @@ h1 {
   .allocation-capacity input {
     transition: none;
   }
+}
+
+/* Modal dialog shared by every operation (native <dialog>, top layer). See ModalDialog.tsx. */
+.modal-dialog {
+  width: min(640px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 16px 48px rgb(9 30 66 / 24%);
+  overflow: hidden;
+}
+
+.modal-dialog--lg { width: min(880px, calc(100vw - 32px)); }
+
+.modal-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-dialog::backdrop { background: rgb(9 30 66 / 48%); }
+
+:root[data-theme='dark'] .modal-dialog { box-shadow: 0 16px 48px rgb(0 0 0 / 55%); }
+:root[data-theme='dark'] .modal-dialog::backdrop { background: rgb(0 0 0 / 66%); }
+
+.modal-dialog__header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-dialog__title h2 { margin: 0; color: var(--text); font-size: 19px; line-height: 1.3; }
+.modal-dialog__title p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+.modal-dialog__close { flex: 0 0 auto; min-height: 44px; }
+
+.modal-dialog__body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 20px 24px 24px;
+}
+
+.modal-dialog__body > .form-error,
+.modal-dialog__body > .supporting-copy { margin: 0 0 16px; }
+
+/* Forms that used to sit inline in a card drop their card chrome inside a dialog. */
+.modal-dialog__body > form,
+.modal-dialog__body > section,
+.modal-dialog__body > .editor-panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+@media (max-width: 640px) {
+  .modal-dialog,
+  .modal-dialog--lg { width: 100vw; max-height: 100dvh; border-radius: 0; }
+  .modal-dialog__header,
+  .modal-dialog__body { padding-inline: 16px; }
+  .modal-dialog .admin-form { grid-template-columns: 1fr; }
 }

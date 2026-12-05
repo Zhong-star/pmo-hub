@@ -1,6 +1,7 @@
 import { hasNonBlankText } from './formValidation';
 import { useForm, useWatch } from 'react-hook-form';
 import { useNavigationFormProtection } from './NavigationProtection';
+import { ModalDialog } from './ModalDialog';
 import type { ApprovedRequestConditions } from './requestApi';
 import type { ExceptionResolutionStrategy, ExceptionResolutionInput, ExceptionStrategyInput, QueueSelections, RequestQueueItem } from './requestQueueApi';
 import { businessDate, normalizeWeeklyHours } from './timeAndHours';
@@ -15,6 +16,8 @@ interface ExceptionResolutionActionProps {
   onToggle: () => void;
   onRecord: (input: ExceptionStrategyInput) => Promise<void>;
   onResolve: (input: ExceptionResolutionInput) => Promise<void>;
+  /** Error from the last attempt, shown inside the dialog. */
+  error?: string | null;
 }
 
 interface ResolutionValues {
@@ -53,6 +56,7 @@ export function ExceptionResolutionAction({
   onToggle,
   onRecord,
   onResolve,
+  error,
 }: ExceptionResolutionActionProps) {
   const today = businessDate();
   const initialAction = canResolve && !canRecord ? 'resolve' : 'record';
@@ -117,19 +121,23 @@ export function ExceptionResolutionAction({
 
   return (
     <div className="request-exception-resolution">
-      {!open && (
-        <button type="button" className="secondary-button" aria-expanded="false" onClick={toggleAction} disabled={disabled}>
-          {canRecord ? 'Record strategy' : 'Resolve exception'}
-        </button>
-      )}
+      <button type="button" className="secondary-button" aria-haspopup="dialog" aria-expanded={open} onClick={toggleAction} disabled={disabled}>
+        {canRecord ? 'Record strategy' : 'Resolve exception'}
+      </button>
       {open && (
+        <ModalDialog
+          title="Choose how to resolve this exception"
+          size="lg"
+          onRequestClose={toggleAction}
+          closeDisabled={disabled || form.formState.isSubmitting}
+        >
+        {error && <p className="form-error" role="alert">{error}</p>}
         <form
           className="request-queue-action-form"
           aria-label={`Resolve exception ${item.id}`}
           noValidate
           onSubmit={form.handleSubmit(submit)}
         >
-          <h4>Choose how to resolve this exception</h4>
           <p>{resolutionAction === 'resolve'
             ? 'This is a final Admin approval. It creates the allocation now without asking the requester to accept.'
             : 'Recording a strategy adds it to the history and keeps the request in its current resolution stage. No allocation is created.'}</p>
@@ -280,6 +288,7 @@ export function ExceptionResolutionAction({
             )}
           </div>
         </form>
+        </ModalDialog>
       )}
     </div>
   );

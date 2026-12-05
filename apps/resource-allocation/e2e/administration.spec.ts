@@ -103,31 +103,42 @@ test('moves through administrative collections with the tablist arrow keys', asy
   await expect(page.getByRole('heading', { name: 'People' })).toBeVisible();
 });
 
-test('asks before closing an unsaved editor or changing administrative collections', async ({ page }) => {
+test('opens the editor in a modal and asks before closing it with unsaved changes', async ({ page }) => {
   await installAdminAccess(page);
   await installEmptyAdminCollections(page);
   await openWithProfile(page, 'profile-admin');
 
-  await page.getByRole('button', { name: 'Add person' }).click();
-  const displayName = page.getByLabel('Display name');
+  const addPerson = page.getByRole('button', { name: 'Add person' });
+  await addPerson.click();
+  const dialog = page.getByRole('dialog', { name: 'Add person' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel('Local user ID')).toBeFocused();
+  // The editor is a true modal: the page behind it is inert while it is open.
+  expect(await dialog.evaluate((element) => element.matches(':modal'))).toBe(true);
+
+  const displayName = dialog.getByLabel('Display name');
   await displayName.fill('Unsaved administrator');
 
   const closePrompt = page.waitForEvent('dialog');
-  const closeClick = page.getByRole('button', { name: 'Close form' }).click();
+  const closeClick = dialog.getByRole('button', { name: 'Close form' }).click();
   const closeDialog = await closePrompt;
   expect(closeDialog.message()).toMatch(/unsaved changes/i);
   await closeDialog.dismiss();
   await closeClick;
   await expect(displayName).toHaveValue('Unsaved administrator');
-  await expect(page.getByRole('button', { name: 'Close form' })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Close form' })).toBeFocused();
 
-  const tabPrompt = page.waitForEvent('dialog');
-  const tabClick = page.getByRole('tab', { name: 'Groups' }).click();
-  const tabDialog = await tabPrompt;
-  await tabDialog.accept();
-  await tabClick;
+  const escapePrompt = page.waitForEvent('dialog');
+  const escapePress = page.keyboard.press('Escape');
+  const escapeDialog = await escapePrompt;
+  expect(escapeDialog.message()).toMatch(/unsaved changes/i);
+  await escapeDialog.accept();
+  await escapePress;
+  await expect(dialog).toHaveCount(0);
+  await expect(addPerson).toBeFocused();
+
+  await page.getByRole('tab', { name: 'Groups' }).click();
   await expect(page.getByRole('heading', { name: 'Groups' })).toBeVisible();
-  await expect(page.getByLabel('Display name')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add group' })).toBeVisible();
 });
 

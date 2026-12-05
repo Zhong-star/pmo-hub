@@ -61,6 +61,7 @@ export function RequestOutcomeDetails({ item }: { item: ResourceRequestItem }) {
           <div><dt>Resource profile</dt><dd>{conditions.resourceProfileName ?? 'Profile unavailable'}</dd></div>
           <div><dt>Period</dt><dd>{conditions.startDate ?? '—'} to {conditions.endDate ?? '—'}</dd></div>
           <div><dt>Weekly hours</dt><dd>{conditions.weeklyHours ?? '—'} hours per week</dd></div>
+          {conditions.comment?.trim() && <div className="request-conditions-comment"><dt>Comment</dt><dd>{conditions.comment}</dd></div>}
         </dl>
       </section>
 

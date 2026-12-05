@@ -763,7 +763,7 @@ test('updates Presentation queue and Submission results immediately without relo
 
   await page.goto(`/resource-allocation/?page=requests&requestId=${requestId}`);
   const detail = page.getByRole('region', { name: 'ITDM-10' });
-  await expect(detail.getByLabel('Weekly hours')).toHaveValue('12');
+  await expect(detail.getByRole('region', { name: 'Requested conditions' })).toContainText('12 hours per week');
 
   const queuesRegion = page.getByRole('region', { name: 'Request queues' });
   const submissionsPanel = page.getByRole('region', { name: 'My submissions' });
@@ -773,6 +773,7 @@ test('updates Presentation queue and Submission results immediately without relo
   await expect(submissionsPanel).toContainText('12 hours per week');
 
   await page.getByRole('button', { name: new RegExp(requestId) }).click();
+  await detail.getByRole('button', { name: 'Edit request' }).click();
   await detail.getByLabel('Weekly hours').fill('18');
   await detail.getByRole('button', { name: 'Save request changes' }).click();
 

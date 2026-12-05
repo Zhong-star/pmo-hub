@@ -183,9 +183,9 @@ test('keeps removal history visible and guards navigation with unsaved capacity 
     dialogMessage = dialog.message();
     await dialog.dismiss();
   });
-  await page.getByRole('link', { name: 'Allocations and capacity' }).click();
-  expect(dialogMessage).toContain('unsaved changes');
-  await expect(page.getByRole('region', { name: /Application Engineering · Internal/ })).toContainText('Edit capacity entry');
+  await page.keyboard.press('Escape');
+  await expect.poll(() => dialogMessage).toContain('unsaved changes');
+  await expect(page.getByRole('dialog', { name: /Application Engineering · Internal/ })).toContainText('Edit capacity entry');
   await expect(page.getByLabel('Capacity FTE')).toHaveValue('3');
 
   page.once('dialog', (dialog) => dialog.accept());
@@ -222,17 +222,25 @@ test('captures capacity in both themes, desktop and narrow, with keyboard focus 
   } }));
   await page.route(`${apiRoot}/capacities**`, (route) => route.fulfill({ json: { items: [capacity()], page: emptyPage } }));
   await page.goto('/resource-allocation/?page=capacity');
-  await page.getByRole('button', { name: 'Add capacity' }).first().click();
-  await expect(page.getByLabel('Group Required')).toBeFocused();
-  await page.getByLabel('Group Required').selectOption(groupId);
-  await page.getByLabel('Group Required').focus();
-  await page.keyboard.press('Tab');
-  await expect(page.getByLabel('Resource profile Required')).toBeFocused();
+  page.on('dialog', (discard) => void discard.accept());
 
   for (const theme of ['Light', 'Dark'] as const) {
+    // The theme switch sits behind the modal, so change it with the editor closed.
+    if (await page.getByRole('dialog').count()) {
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Add capacity' }).first()).toBeFocused();
+    }
     const themeToggle = page.getByRole('button', { name: 'Dark theme' });
     if ((await themeToggle.getAttribute('aria-pressed')) !== String(theme === 'Dark')) await themeToggle.click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme.toLowerCase());
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.getByRole('button', { name: 'Add capacity' }).first().click();
+    await expect(page.getByLabel('Group Required')).toBeFocused();
+    await page.getByLabel('Group Required').selectOption(groupId);
+    await page.getByLabel('Group Required').focus();
+    await page.keyboard.press('Tab');
+    await expect(page.getByLabel('Resource profile Required')).toBeFocused();
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.screenshot({ path: testInfo.outputPath(`capacity-${theme.toLowerCase()}-desktop.png`), fullPage: true });
     await page.setViewportSize({ width: 375, height: 812 });

@@ -4,7 +4,7 @@ import { denyRequest } from '../requestDecisionApi';
 import { DenialAction } from '../DenialAction';
 import { ApprovalForm, ReferenceCorrectionForm, type ApprovalDecision, type ReferenceCorrectionValues } from './forms';
 import { RequestAdministrativeRemoval, RequestReferralActions } from './ReferralRemovalActions';
-import { RequestQueueCard, RequestQueueResults, readRequestValue, useQueueAccessGuard, useQueueActionRunner, useQueueDeepLink, useQueueSelections, useRequestQueueQuery, type QueueVerticalProps } from './shared';
+import { QueueActionDialog, RequestQueueCard, RequestQueueResults, readRequestValue, useQueueAccessGuard, useQueueActionRunner, useQueueDeepLink, useQueueSelections, useRequestQueueQuery, type QueueVerticalProps } from './shared';
 
 type PresentationAction = 'approval' | 'denial' | 'removal' | 'correction';
 
@@ -18,6 +18,7 @@ export function PresentationQueue(props: QueueVerticalProps) {
   const [openDenialId, setOpenDenialId] = useState<string | null>(null);
   const [openRemovalId, setOpenRemovalId] = useState<string | null>(null);
   const [openCorrectionId, setOpenCorrectionId] = useState<string | null>(null);
+  const anyActionOpen = openApprovalId !== null || openDenialId !== null || openRemovalId !== null || openCorrectionId !== null;
   const activeFormRequestId = openApprovalId ?? (role === 'ALLOCATION_ADMIN' ? openCorrectionId : null);
   const activeItem = activeFormRequestId ? items.find((item) => item.id === activeFormRequestId) : undefined;
   const groupId = activeItem ? readRequestValue(activeItem, 'groupId') : null;
@@ -68,7 +69,7 @@ export function PresentationQueue(props: QueueVerticalProps) {
       label="Presentation queue"
       selectedRequestId={selectedRequestId}
       deepLinkMissing={missing}
-      actionError={runner.actionError}
+      actionError={anyActionOpen ? null : runner.actionError}
       renderItem={(item) => {
         const busy = runner.pendingRequestIds.has(item.id);
         const disabled = busy || actionsBlocked;
@@ -86,30 +87,38 @@ export function PresentationQueue(props: QueueVerticalProps) {
             />
             {item.availableActions.includes('REFERENCE_CORRECTION') && (
               <div className="request-queue-actions">
-                <button type="button" className="secondary-button" aria-expanded={openCorrectionId === item.id} onClick={() => toggle(item.id, 'correction')} disabled={disabled}>Correct references</button>
+                <button type="button" className="secondary-button" aria-haspopup="dialog" aria-expanded={openCorrectionId === item.id} onClick={() => toggle(item.id, 'correction')} disabled={disabled}>Correct references</button>
               </div>
             )}
             {item.availableActions.includes('DENY') && (
-              <DenialAction item={item} disabled={disabled} open={openDenialId === item.id} onToggle={() => toggle(item.id, 'denial')} onSubmit={(explanation) => run(item, 'denial', { explanation }, (key) => denyRequest(localUserId, item.id, item.version, key, explanation))} />
+              <DenialAction error={runner.actionError} item={item} disabled={disabled} open={openDenialId === item.id} onToggle={() => toggle(item.id, 'denial')} onSubmit={(explanation) => run(item, 'denial', { explanation }, (key) => denyRequest(localUserId, item.id, item.version, key, explanation))} />
             )}
             {item.availableActions.includes('APPROVE') && (
               <div className="request-queue-actions">
-                <button type="button" className="primary-button" aria-expanded={openApprovalId === item.id} onClick={() => toggle(item.id, 'approval')} disabled={disabled}>
+                <button type="button" className="primary-button" aria-haspopup="dialog" aria-expanded={openApprovalId === item.id} onClick={() => toggle(item.id, 'approval')} disabled={disabled}>
                   {busy ? 'Approving request…' : 'Approve request'}
                 </button>
               </div>
             )}
-            {openCorrectionId === item.id && selections.data && <ReferenceCorrectionForm item={item} selections={selections.data} disabled={disabled} onSubmit={(correction: ReferenceCorrectionValues) => run(item, 'reference-correction', { ...correction }, (key) => correctRequestReferences(localUserId, item.id, item.version, key, correction))} />}
-            {openCorrectionId === item.id && selections.isPending && <p className="supporting-copy" role="status">Loading active reference choices…</p>}
-            {openCorrectionId === item.id && selections.error != null && <p className="form-error" role="alert">Reference choices could not be loaded. Close this form and try again.</p>}
+            {openCorrectionId === item.id && (
+              <QueueActionDialog title="Correct request references" size="lg" error={runner.actionError} busy={busy} onClose={closeForms}>
+                {selections.data && <ReferenceCorrectionForm item={item} selections={selections.data} disabled={disabled} onSubmit={(correction: ReferenceCorrectionValues) => run(item, 'reference-correction', { ...correction }, (key) => correctRequestReferences(localUserId, item.id, item.version, key, correction))} />}
+                {selections.isPending && <p className="supporting-copy" role="status">Loading active reference choices…</p>}
+                {selections.error != null && <p className="form-error" role="alert">Reference choices could not be loaded. Close this form and try again.</p>}
+              </QueueActionDialog>
+            )}
             {openRemovalId === item.id && (
-              <RequestAdministrativeRemoval disabled={disabled} onSubmit={(reason) => run(item, 'administrative-removal', { reason }, (key) => removeRequestAdministratively(localUserId, item.id, item.version, key, reason))} />
+              <QueueActionDialog title="Remove request from the active queue" size="md" error={runner.actionError} busy={busy} onClose={closeForms}>
+                <RequestAdministrativeRemoval disabled={disabled} onSubmit={(reason) => run(item, 'administrative-removal', { reason }, (key) => removeRequestAdministratively(localUserId, item.id, item.version, key, reason))} />
+              </QueueActionDialog>
             )}
-            {openApprovalId === item.id && selections.data && (
-              <ApprovalForm item={item} selections={selections.data} disabled={disabled} onSubmit={(approval: ApprovalDecision) => run(item, 'approval', approval, (key) => approveRequest(localUserId, item.id, item.version, key, approval))} />
+            {openApprovalId === item.id && (
+              <QueueActionDialog title="Approve request" size="lg" error={runner.actionError} busy={busy} onClose={closeForms}>
+                {selections.data && <ApprovalForm item={item} selections={selections.data} disabled={disabled} onSubmit={(approval: ApprovalDecision) => run(item, 'approval', approval, (key) => approveRequest(localUserId, item.id, item.version, key, approval))} />}
+                {selections.isPending && <p className="supporting-copy" role="status">Loading eligible people and active profiles…</p>}
+                {selections.error != null && <p className="form-error" role="alert">Eligible people and profiles could not be loaded. Close this form and try again.</p>}
+              </QueueActionDialog>
             )}
-            {openApprovalId === item.id && selections.isPending && <p className="supporting-copy" role="status">Loading eligible people and active profiles…</p>}
-            {openApprovalId === item.id && selections.error != null && <p className="form-error" role="alert">Eligible people and profiles could not be loaded. Close this form and try again.</p>}
           </RequestQueueCard>
         );
       }}

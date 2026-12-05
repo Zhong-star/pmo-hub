@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import {
@@ -9,7 +9,8 @@ import {
   SlidersIcon,
   XIcon,
 } from '../../shared-ui/src/Icons';
-import { useNavigationFormProtection } from './NavigationProtection';
+import { useNavigationFormProtection, useNavigationProtection } from './NavigationProtection';
+import { ModalDialog } from './ModalDialog';
 import { AllocationCreation, type AllocationCreatorRole } from './AllocationCreation';
 import { AllocationMaintenance } from './AllocationMaintenance';
 import { NOTIFICATIONS_QUERY_ROOT } from './notificationsApi';
@@ -209,6 +210,10 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
   const [isStale, setIsStale] = useState(false);
   const [actionMessage, setActionMessage] = useState('');
   const [isCreating, setIsCreating] = useState(false);
+  const { guardNavigation } = useNavigationProtection();
+  const createButtonRef = useRef<HTMLButtonElement>(null);
+  const changeButtonRef = useRef<HTMLButtonElement>(null);
+  const reopenButtonRef = useRef<HTMLButtonElement>(null);
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [maintenanceMode, setMaintenanceMode] = useState<'edit' | 'reopen' | null>(null);
   const [creationMessage, setCreationMessage] = useState('');
@@ -446,7 +451,7 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
         </div>
         <div className="allocation-heading-actions">
           {!isCreating && (
-            <button type="button" className="primary-button ui-inline-btn" onClick={openCreation}>
+            <button ref={createButtonRef} type="button" className="primary-button ui-inline-btn" aria-haspopup="dialog" onClick={openCreation}>
               <PlusIcon size={16} />
               <span>Record allocation</span>
             </button>
@@ -467,6 +472,7 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
           onAccessDenied={onAccessDenied}
           onCreated={(created) => void handleCreated(created)}
           onClose={() => setIsCreating(false)}
+          returnFocus={() => createButtonRef.current}
         />
       )}
 
@@ -713,12 +719,19 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
               {!maintenanceMode && canEdit && (
                 <div className="allocation-actions" aria-label="Allocation maintenance">
                   <div className="allocation-action-buttons">
-                    {!closed && <button type="button" className="secondary-button" onClick={() => startMaintenance('edit')} disabled={currentAllocationRefreshFailed}>Change allocation</button>}
-                    {closed && role === 'ALLOCATION_ADMIN' && <button type="button" className="secondary-button" onClick={() => startMaintenance('reopen')} disabled={currentAllocationRefreshFailed}>Reopen allocation</button>}
+                    {!closed && <button ref={changeButtonRef} type="button" className="secondary-button" aria-haspopup="dialog" onClick={() => startMaintenance('edit')} disabled={currentAllocationRefreshFailed}>Change allocation</button>}
+                    {closed && role === 'ALLOCATION_ADMIN' && <button ref={reopenButtonRef} type="button" className="secondary-button" aria-haspopup="dialog" onClick={() => startMaintenance('reopen')} disabled={currentAllocationRefreshFailed}>Reopen allocation</button>}
                   </div>
                 </div>
               )}
               {maintenanceMode && detailQuery.data && (
+                <ModalDialog
+                  title={maintenanceMode === 'edit' ? 'Change allocation' : 'Reopen allocation'}
+                  titleId="allocation-maintenance-title"
+                  size="lg"
+                  returnFocus={() => changeButtonRef.current ?? reopenButtonRef.current}
+                  onRequestClose={() => guardNavigation(() => setMaintenanceMode(null))}
+                >
                 <AllocationMaintenance
                   key={`${allocation.id}:${maintenanceMode}`}
                   localUserId={localUserId}
@@ -731,13 +744,14 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
                   onReload={async () => (await detailQuery.refetch()).data?.allocation}
                   onAccessDenied={onAccessDenied}
                 />
+                </ModalDialog>
               )}
               {allocation.availableActions.some(isAllocationAction) && (
                 <div className="allocation-actions" aria-label="Available allocation actions">
                   <h4>Available actions</h4>
                   <div className="allocation-action-buttons">
                     {allocation.availableActions.filter(isAllocationAction).map((action) => (
-                      <button key={action} type="button" className="secondary-button" onClick={() => startAction(action)} disabled={currentAllocationRefreshFailed}>
+                      <button key={action} type="button" className="secondary-button" aria-haspopup="dialog" aria-expanded={selectedAction === action} onClick={() => startAction(action)} disabled={currentAllocationRefreshFailed}>
                         {actionLabels[action]}
                       </button>
                     ))}
@@ -745,9 +759,14 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
                 </div>
               )}
               {selectedAction && (
-                <form className="allocation-action-form" onSubmit={actionForm.handleSubmit(submitAction)}>
-                  <h4>{actionLabels[selectedAction]} allocation</h4>
-                  <p>Record a reason in the allocation history.</p>
+                <ModalDialog
+                  title={`${actionLabels[selectedAction]} allocation`}
+                  titleId="allocation-action-title"
+                  description="Record a reason in the allocation history."
+                  onRequestClose={() => guardActionClose(resetAllocationAction)}
+                  closeDisabled={actionForm.formState.isSubmitting}
+                >
+                <form className="allocation-action-form" aria-labelledby="allocation-action-title" onSubmit={actionForm.handleSubmit(submitAction)}>
                   <label className="allocation-reason-field">
                     <span>Reason</span>
                     <textarea
@@ -798,6 +817,7 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
                     </button>
                   </div>
                 </form>
+                </ModalDialog>
               )}
 
               <div className="allocation-history">

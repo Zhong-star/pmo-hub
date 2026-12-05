@@ -219,25 +219,29 @@ test('protects a dirty allocation action before closing or switching actions', a
   const reason = actionForm.getByRole('textbox', { name: 'Reason' });
   await reason.fill('Wait until the maintenance window is approved.');
 
+  const actionDialog = (name: string) => page.getByRole('dialog', { name });
   const closeAction = actionForm.getByRole('button', { name: 'Close', exact: true });
   await closeAction.click();
   await expect(reason).toHaveValue('Wait until the maintenance window is approved.');
-  await expect(actionForm.getByRole('heading', { name: 'Resume allocation' })).toBeVisible();
+  await expect(actionDialog('Resume allocation')).toBeVisible();
   await expect(closeAction).toBeFocused();
   expect(dialogMessages).toEqual(['You have unsaved changes. Discard them and continue?']);
 
-  const switchAction = detail.getByRole('button', { name: 'Cancel', exact: true });
-  await switchAction.click();
+  // Escape goes through the same guard while the action dialog is open.
+  await page.keyboard.press('Escape');
   await expect(reason).toHaveValue('Wait until the maintenance window is approved.');
-  await expect(actionForm.getByRole('heading', { name: 'Resume allocation' })).toBeVisible();
-  await expect(switchAction).toBeFocused();
+  await expect(actionDialog('Resume allocation')).toBeVisible();
   expect(dialogMessages).toHaveLength(2);
 
   nextDialogAction = 'accept';
-  await switchAction.click();
-  await expect(actionForm.getByRole('heading', { name: 'Cancel allocation' })).toBeVisible();
-  await expect(actionForm.getByRole('textbox', { name: 'Reason' })).toHaveValue('');
+  await closeAction.click();
+  await expect(actionDialog('Resume allocation')).toHaveCount(0);
+  await expect(detail.getByRole('button', { name: 'Resume' })).toBeFocused();
   expect(dialogMessages).toHaveLength(3);
+
+  await detail.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(actionDialog('Cancel allocation')).toBeVisible();
+  await expect(actionForm.getByRole('textbox', { name: 'Reason' })).toHaveValue('');
 
   const newReason = actionForm.getByRole('textbox', { name: 'Reason' });
   await newReason.fill('Close the suspended allocation after approval.');
@@ -304,10 +308,10 @@ test('blocks closing or switching allocation actions while a save is pending', a
   await expect(actionForm.getByRole('button', { name: 'Saving…' })).toBeVisible();
 
   await actionForm.getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(actionForm.getByRole('heading', { name: 'Resume allocation' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Resume allocation' })).toBeVisible();
   await expect(reason).toHaveValue('Resume after maintenance approval.');
-  await detail.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await expect(actionForm.getByRole('heading', { name: 'Resume allocation' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Resume allocation' })).toBeVisible();
   await expect(reason).toHaveValue('Resume after maintenance approval.');
   expect(dialogMessages).toEqual([]);
 

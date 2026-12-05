@@ -142,14 +142,20 @@ test('opens a linked request, edits it, confirms withdrawal, and shows its retai
   await page.getByRole('button', { name: /ITDM-61 · Resource planning/ }).click();
   await expect(page).toHaveURL(new RegExp(`requestId=${requestId}`));
   const detail = page.getByRole('region', { name: 'ITDM-61' });
-  await expect(detail.getByLabel(/Resource profile/)).toHaveValue(profileId);
+  await expect(detail.getByRole('region', { name: 'Requested conditions' })).toContainText('Original scope.');
+  const editButton = detail.getByRole('button', { name: 'Edit request' });
+  await editButton.click();
+  const editDialog = page.getByRole('dialog', { name: 'Edit request' });
+  await expect(editDialog.getByLabel(/Resource profile/)).toHaveValue(profileId);
 
-  const comment = page.getByRole('textbox', { name: /Comment \(optional\)/ });
+  const comment = editDialog.getByRole('textbox', { name: /Comment \(optional\)/ });
   await expect(comment).toBeEnabled();
   await expect(comment).toHaveValue('Original scope.');
   await comment.fill('Updated scope before withdrawal.');
-  await page.getByRole('button', { name: 'Save request changes' }).click();
+  await editDialog.getByRole('button', { name: 'Save request changes' }).click();
   await expect(page.getByText(/original submission and expiry dates were preserved/i)).toBeVisible();
+  await expect(editDialog).toHaveCount(0);
+  await expect(editButton).toBeFocused();
   expect(patchHeaders?.['if-match']).toBe('"1"');
   expect(patchHeaders?.['content-type']).toContain('application/merge-patch+json');
   expect(patchBody).toEqual({ comment: 'Updated scope before withdrawal.' });
@@ -605,6 +611,7 @@ test('preserves edited text after temporary and version-conflict failures until 
   await page.goto(`/resource-allocation/?requestId=${requestId}`);
   const detail = page.getByRole('region', { name: 'ITDM-61' });
   await expect(detail).toBeVisible();
+  await detail.getByRole('button', { name: 'Edit request' }).click();
   await expect(detail.getByLabel(/Resource profile/)).toHaveValue(profileId);
   const comment = page.getByRole('textbox', { name: /Comment \(optional\)/ });
   await expect(comment).toBeEnabled();

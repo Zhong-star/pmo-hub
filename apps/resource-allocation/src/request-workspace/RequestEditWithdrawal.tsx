@@ -6,6 +6,7 @@ import { type RequestCategory } from '../submissionApi';
 import { normalizeWeeklyHours } from '../timeAndHours';
 import { invalidateRequestSurfaces } from '../requestSurfaces';
 import { useNavigationFormProtection } from '../NavigationProtection';
+import { ModalDialog } from '../ModalDialog';
 import { formValues, hasAccessError, issueMutationError, rowsFromPages, useRequestSelectionQuery, type RequestFormValues } from './shared';
 
 interface WithdrawalFormValues { reason: string; }
@@ -51,10 +52,12 @@ export function RequestEditWithdrawal({
 }) {
   const queryClient = useQueryClient();
   const [editError, setEditError] = useState('');
+  const [editOpen, setEditOpen] = useState(false);
   const [withdrawalOpen, setWithdrawalOpen] = useState(false);
   const [withdrawalError, setWithdrawalError] = useState('');
   const [withdrawalAttempt, setWithdrawalAttempt] = useState<{ requestId: string; version: number; reason: string; key: string } | null>(null);
   const withdrawButtonRef = useRef<HTMLButtonElement>(null);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
   const modalWasOpen = useRef(false);
   const editForm = useForm<RequestFormValues>({
     defaultValues: formValues(item),
@@ -85,9 +88,17 @@ export function RequestEditWithdrawal({
     withdrawalForm.formState.isDirty,
     withdrawalForm.formState.isSubmitting || withdrawMutation.isPending,
   );
-  useNavigationFormProtection('request edit', editForm.formState.isDirty, editForm.formState.isSubmitting || updateMutation.isPending);
+  const guardEditClose = useNavigationFormProtection('request edit', editForm.formState.isDirty, editForm.formState.isSubmitting || updateMutation.isPending);
 
   const canEdit = canEditCurrentRequest && formVersion !== null && !formVersionChanged;
+
+  function closeEdit() {
+    guardEditClose(() => {
+      editForm.reset(formValues(item));
+      setEditError('');
+      setEditOpen(false);
+    });
+  }
 
   function closeWithdrawal() {
     guardWithdrawalClose(() => {
@@ -140,6 +151,7 @@ export function RequestEditWithdrawal({
       const updatedDetail: ResourceRequestItem = { ...item, ...updated };
       queryClient.setQueryData<ResourceRequestItem>([...REQUESTS_QUERY_ROOT, localUserId, 'detail', item.id], updatedDetail);
       editForm.reset(formValues(updatedDetail));
+      setEditOpen(false);
       onVersionChange(updated.version);
       onNotice('Your request was updated. The original submission and expiry dates were preserved.');
       await invalidateRequestSurfaces(queryClient, { localUserId, requestId: item.id, preserveDetail: true });
@@ -197,15 +209,36 @@ export function RequestEditWithdrawal({
     }
   }
 
+  const versionNotice = formVersionChanged && (
+    <div className="form-error" role="alert">
+      <p>A newer version is available. Your form values are preserved; reload the latest version before editing or withdrawing.</p>
+      <button type="button" className="secondary-button" onClick={() => void reloadLatestRequest()} disabled={editForm.formState.isSubmitting}>Load current request</button>
+    </div>
+  );
+
   return (
     <>
-      {formVersionChanged && (
-        <div className="form-error" role="alert">
-          <p>A newer version is available. Your form values are preserved; reload the latest version before editing or withdrawing.</p>
-          <button type="button" className="secondary-button" onClick={() => void reloadLatestRequest()} disabled={editForm.formState.isSubmitting}>Load current request</button>
-        </div>
-      )}
+      {!editOpen && versionNotice}
       {listRefreshFailed && <p className="field-help">Actions are paused until your request list refreshes successfully.</p>}
+      <div className="form-actions request-actions">
+        <button ref={editButtonRef} type="button" className="primary-button" aria-haspopup="dialog" aria-expanded={editOpen} disabled={!canEditCurrentRequest} onClick={() => { setEditError(''); setEditOpen(true); }}>
+          Edit request
+        </button>
+        <button ref={withdrawButtonRef} type="button" className="secondary-button" aria-haspopup="dialog" aria-expanded={withdrawalOpen} disabled={!canEdit || withdrawalForm.formState.isSubmitting} onClick={() => { setWithdrawalError(''); setWithdrawalOpen(true); }}>
+          Withdraw request
+        </button>
+      </div>
+
+      {editOpen && (
+      <ModalDialog
+        title="Edit request"
+        description="Change the requested conditions. The original submission and expiry dates are preserved."
+        size="lg"
+        returnFocus={() => editButtonRef.current}
+        onRequestClose={closeEdit}
+        closeDisabled={editForm.formState.isSubmitting}
+      >
+      {versionNotice}
       <form className="request-edit-form" onSubmit={editForm.handleSubmit(onEdit)}>
         <div className="request-form-grid">
           <label className="form-field">
@@ -267,49 +300,26 @@ export function RequestEditWithdrawal({
         </div>
         {editError && <div className="form-error" role="alert"><p>{editError}</p></div>}
         <div className="form-actions request-actions">
+          <button type="button" className="secondary-button" onClick={closeEdit} disabled={editForm.formState.isSubmitting}>Cancel</button>
           <button type="submit" className="primary-button" disabled={!canEdit || editForm.formState.isSubmitting}>
             {editForm.formState.isSubmitting ? 'Saving…' : 'Save request changes'}
           </button>
-          <button ref={withdrawButtonRef} type="button" className="secondary-button" disabled={!canEdit || withdrawalForm.formState.isSubmitting} onClick={() => { setWithdrawalError(''); setWithdrawalOpen(true); }}>
-            Withdraw request
-          </button>
         </div>
       </form>
+      </ModalDialog>
+      )}
 
       {withdrawalOpen && (
-        <div className="request-modal-backdrop">
-          <section
-            className="request-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="withdraw-title"
-            aria-describedby="withdraw-description"
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') {
-                event.preventDefault();
-                if (!withdrawalForm.formState.isSubmitting) closeWithdrawal();
-                return;
-              }
-              if (event.key !== 'Tab') return;
-              const focusable = event.currentTarget.querySelectorAll<HTMLElement>('textarea:not([disabled]), button:not([disabled])');
-              const first = focusable[0];
-              const last = focusable[focusable.length - 1];
-              if (event.shiftKey && document.activeElement === first) {
-                event.preventDefault();
-                last?.focus();
-              } else if (!event.shiftKey && document.activeElement === last) {
-                event.preventDefault();
-                first?.focus();
-              }
-            }}
+          <ModalDialog
+            title="Withdraw this request?"
+            description="This removes the request from operational lists. Its conditions, requester, reason, and time are retained in the audit record."
+            onRequestClose={closeWithdrawal}
+            closeDisabled={withdrawalForm.formState.isSubmitting}
           >
-            <h3 id="withdraw-title">Withdraw this request?</h3>
-            <p id="withdraw-description">This removes the request from operational lists. Its conditions, requester, reason, and time are retained in the audit record.</p>
             <form onSubmit={withdrawalForm.handleSubmit(onWithdraw)}>
               <label className="form-field">
                 <span>Reason for withdrawal</span>
                 <textarea
-                  autoFocus
                   maxLength={2000}
                   aria-invalid={Boolean(withdrawalForm.formState.errors.reason)}
                   {...withdrawalForm.register('reason', { required: 'Enter a reason before confirming.', validate: (value) => value.trim().length > 0 || 'Enter a reason before confirming.' })}
@@ -325,8 +335,7 @@ export function RequestEditWithdrawal({
                 </button>
               </div>
             </form>
-          </section>
-        </div>
+          </ModalDialog>
       )}
     </>
   );

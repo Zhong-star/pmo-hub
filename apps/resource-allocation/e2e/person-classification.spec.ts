@@ -67,6 +67,9 @@ test('Admin can classify a legacy person and sees non-retroactive and access gui
   const row = page.getByRole('row', { name: /Legacy Person.*User.*Unclassified/ });
   await expect(row).toBeVisible();
   await row.getByRole('button', { name: 'Edit person Legacy Person' }).click();
+  const editDialog = page.getByRole('dialog', { name: 'Edit person' });
+  await expect(editDialog).toBeVisible();
+  await expect(editDialog.getByLabel('Local user ID')).toHaveValue('legacy-profile');
   await expect(page.getByLabel('Classification')).toHaveValue('');
   await expect(page.getByText('Classification is informational. It does not change access or roles, and it does not reclassify existing allocations.')).toBeVisible();
 
@@ -87,7 +90,9 @@ test('Admin can classify a legacy person and sees non-retroactive and access gui
   await page.getByLabel('Classification').selectOption('THIRD_PARTY');
   await page.getByRole('button', { name: 'Save person' }).click();
 
+  await expect(editDialog).toHaveCount(0);
   await expect(page.getByRole('row', { name: /Legacy Person.*User.*Third party/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit person Legacy Person' })).toBeFocused();
 
   await page.getByRole('button', { name: 'Dark theme' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
