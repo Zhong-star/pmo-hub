@@ -324,7 +324,7 @@ export function AdministrativeRemovalForm({ disabled: actionDisabled, onSubmit }
         {errors.reason && <span className="field-error">{errors.reason.message}</span>}
       </label>
       <div className="form-actions">
-        <button type="submit" className="secondary-button" disabled={disabled}>Confirm removal</button>
+        <button type="submit" className="danger-solid-button" disabled={disabled}>Confirm removal</button>
       </div>
     </form>
   );

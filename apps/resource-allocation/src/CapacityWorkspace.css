@@ -85,21 +85,6 @@
 .capacity-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px 20px; }
 .capacity-reason-field { grid-column: 1 / -1; }
 .capacity-form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
-.capacity-form-actions .danger-button,
-.capacity-form-actions .secondary-button { min-height: 42px; }
-.danger-button {
-  min-height: 38px;
-  padding: 6px 13px;
-  border: 1px solid var(--error-border);
-  border-radius: var(--button-radius);
-  background: var(--error-background);
-  color: var(--error-text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.danger-button:hover { border-color: var(--error-text); }
-.danger-button:disabled { cursor: wait; opacity: .65; }
 .capacity-readonly-details,
 .capacity-card-details,
 .capacity-history-change { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; font-variant-numeric: tabular-nums; }

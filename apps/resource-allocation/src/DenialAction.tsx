@@ -35,7 +35,7 @@ export function DenialAction({ item, disabled, open, onToggle, onSubmit, error }
 
   return (
     <div className="request-denial-action">
-      <button type="button" className="secondary-button" aria-haspopup="dialog" aria-expanded={open} onClick={toggleAction} disabled={isBlocked}>
+      <button type="button" className="danger-button" aria-haspopup="dialog" aria-expanded={open} onClick={toggleAction} disabled={isBlocked}>
         Deny request
       </button>
       {open && (
@@ -63,7 +63,7 @@ export function DenialAction({ item, disabled, open, onToggle, onSubmit, error }
           </label>
           <div className="form-actions request-queue-action-buttons">
             <button type="button" className="secondary-button" onClick={toggleAction} disabled={isBlocked}>Keep request in queue</button>
-            <button type="submit" className="primary-button" disabled={isBlocked}>
+            <button type="submit" className="danger-solid-button" disabled={isBlocked}>
               {form.formState.isSubmitting ? 'Denying…' : 'Confirm denial'}
             </button>
           </div>

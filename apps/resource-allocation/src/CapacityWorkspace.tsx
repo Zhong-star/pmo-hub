@@ -460,8 +460,8 @@ export function CapacityWorkspace({ localUserId, canCorrectPast, onAccessDenied 
                 {formState.errors.reason && <small id="capacity-reason-error" className="field-error">{formState.errors.reason.message}</small>}
               </label>
               <div className="capacity-form-actions">
-                <button className="danger-button" type="button" onClick={() => void confirmRemoval()} disabled={formBusy}>Remove capacity</button>
                 <button className="secondary-button" type="button" onClick={closeEditor} disabled={formBusy}>Keep capacity</button>
+                <button className="danger-solid-button" type="button" onClick={() => void confirmRemoval()} disabled={formBusy}>Remove capacity</button>
               </div>
             </div>
           ) : (

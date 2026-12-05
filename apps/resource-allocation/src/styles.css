@@ -594,6 +594,14 @@ h1 {
 .request-queue-details dd { margin: 5px 0 0; color: var(--text-body); font-size: 14px; overflow-wrap: anywhere; }
 .request-queue-comment { margin: 18px 0 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--surface); color: var(--text-body); line-height: 1.5; white-space: pre-wrap; }
 .request-queue-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+/* One action row per card: danger actions first, secondary next, the single primary action last on the right. */
+.request-queue-card__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+.request-queue-card__actions:empty { display: none; }
+.request-queue-card__actions > .request-queue-actions,
+.request-queue-card__actions > .request-denial-action { display: contents; }
+.request-queue-card__actions .danger-button { order: 1; }
+.request-queue-card__actions .secondary-button { order: 2; }
+.request-queue-card__actions .primary-button { order: 3; margin-left: auto; }
 .request-queue-action-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; margin-top: 20px; padding: clamp(16px, 3vw, 24px); border: 1px solid var(--border-strong); border-radius: var(--control-radius); background: var(--surface); }
 .request-queue-action-form h4, .request-queue-action-form > p { grid-column: 1 / -1; margin: 0; }
 .request-queue-action-form h4 { color: var(--text-heading); font-size: 17px; }
@@ -782,8 +790,11 @@ h1 {
   .request-queue-action-form { grid-template-columns: 1fr; }
   .request-approval-comparison { grid-template-columns: 1fr; }
   .request-queue-action-form h4, .request-queue-action-form > p, .request-queue-reason-field, .request-queue-action-form .form-actions { grid-column: 1; }
-  .request-queue-actions { align-items: stretch; flex-direction: column; }
-  .request-queue-actions button { width: 100%; }
+  .request-queue-actions,
+  .request-queue-card__actions { align-items: stretch; flex-direction: column; }
+  .request-queue-card__actions .primary-button { margin-left: 0; }
+  .request-queue-actions button,
+  .request-queue-card__actions button { width: 100%; }
   .request-exception-stage-tabs { flex-wrap: nowrap; overflow-x: auto; }
   .request-exception-stage-tabs button { flex: 0 0 auto; padding: 0 12px; }
   .request-exception-filters { grid-template-columns: 1fr; }

@@ -914,6 +914,7 @@ export function LessonsLearnedScreen() {
     if (!profileId) throw new Error('Select a profile before rejecting a lesson.');
     const rejected = await rejectLessonRequest(profileId, lessonId, input);
     await refreshSubmissionQueries(profileId, lessonId);
+    setSelectedSubmissionId(null);
     return rejected;
   }
 
@@ -1688,7 +1689,7 @@ export function LessonsLearnedScreen() {
                             {isLibraryPage && !isLegacyLibrary && hasHomeOverview && <th scope="col">Votes</th>}
                             {isLibraryPage && !isLegacyLibrary && hasHomeOverview && <th scope="col">Comments</th>}
                             {isPmoDraftsPage && <th scope="col">Updated</th>}
-                            {isPmoReviewListPage && <th scope="col">Actions</th>}
+                            {isPmoDraftsPage && <th scope="col">Actions</th>}
                           </tr>
                         </thead>
                         <tbody>
@@ -1766,7 +1767,7 @@ export function LessonsLearnedScreen() {
                               )}
                               {isLibraryPage && !isLegacyLibrary && hasHomeOverview && <td className="tabular-cell">{isLibraryLesson(draft) ? draft.commentCount : 0}</td>}
                               {isPmoDraftsPage && <td className="tabular-cell"><time dateTime={draft.updatedAt}>{formatUpdatedAt(draft.updatedAt)}</time></td>}
-                              {isPmoReviewListPage && <td>
+                              {isPmoDraftsPage && <td>
                                 <div className="submission-actions">
                                   {draft.status === 'Open' && (
                                     <>
@@ -1792,16 +1793,6 @@ export function LessonsLearnedScreen() {
                                         <span>Cancel</span>
                                       </button>
                                     </>
-                                  )}
-                                  {isPmoEvaluationQueuePage && draft.status === 'PMOEvaluation' && (
-                                    <button
-                                      className="draft-cancel table-action-btn"
-                                      type="button"
-                                      onClick={() => setSelectedRejectionDraft(draft)}
-                                      aria-label={`Reject ${draft.title}`}
-                                    >
-                                      Reject
-                                    </button>
                                   )}
                                 </div>
                               </td>}
@@ -2009,6 +2000,7 @@ export function LessonsLearnedScreen() {
                     else setSelectedSubmissionId(null);
                   }}
                   onReturn={isPmo && (isPmoEvaluationQueuePage || modulePage === 'home') ? setSelectedReturnLesson : undefined}
+                  onReject={isPmo && isPmoEvaluationQueuePage ? setSelectedRejectionDraft : undefined}
                   isLibrarySurface={isLibraryPage && libraryDetailId !== null}
                   onToggleVote={hasHomeOverview ? (lesson) => void toggleLessonVote(lesson) : undefined}
                   isVotePending={pendingVoteIds.has(isLibraryPage && libraryDetailId !== null

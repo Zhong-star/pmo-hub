@@ -437,6 +437,7 @@ describe('Lessons Learned access check', () => {
     let isRejected = false;
     vi.mocked(getHome).mockResolvedValue(pmo);
     vi.mocked(getPmoEvaluationQueue).mockImplementation(async () => isRejected ? [] : [submitted]);
+    vi.mocked(getLessonDetails).mockResolvedValue(lessonDetails({ ...submitted }));
     vi.mocked(rejectLesson).mockImplementation(async () => {
       isRejected = true;
       return archived;
@@ -446,9 +447,12 @@ describe('Lessons Learned access check', () => {
     renderScreen('local-pmo', 0, 'evaluation-queue');
     const table = await screen.findByRole('table', { name: 'Lessons awaiting PMO evaluation, oldest submission first' });
     const row = within(table).getByRole('row', { name: /Duplicate rollout guidance/ });
-    await user.click(within(row).getByRole('button', { name: 'Reject Duplicate rollout guidance' }));
+    expect(within(row).queryByRole('button', { name: /^Reject/ })).not.toBeInTheDocument();
+    await user.click(within(row).getByRole('button', { name: 'View Duplicate rollout guidance' }));
+    const details = await screen.findByRole('dialog', { name: 'Lesson details' });
+    await user.click(await within(details).findByRole('button', { name: 'Reject…' }));
 
-    const dialog = screen.getByRole('dialog', { name: 'Reject lesson' });
+    const dialog = await screen.findByRole('dialog', { name: 'Reject lesson' });
     const reason = within(dialog).getByRole('textbox', { name: 'Reason for rejection' });
     expect(reason).toHaveAttribute('maxLength', '1000');
     await user.click(within(dialog).getByRole('button', { name: 'Confirm rejection' }));

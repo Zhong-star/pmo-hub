@@ -652,7 +652,9 @@ test('FT-014, FT-028: PMO rejects by keyboard, and other Contributors cannot rea
   await page.addInitScript(() => localStorage.setItem('pmo-hub.local-user-id', 'local-pmo'));
   await page.goto('/lessons-learned/?page=evaluation-queue');
 
-  const reject = page.getByRole('button', { name: `Reject ${title}` });
+  await expect(page.getByRole('button', { name: `Reject ${title}` })).toHaveCount(0);
+  await activateWithKeyboard(page, page.getByRole('button', { name: `View ${title}` }));
+  const reject = page.getByRole('dialog', { name: 'Lesson details' }).getByRole('button', { name: 'Reject…' });
   await activateWithKeyboard(page, reject);
   const dialog = page.getByRole('dialog', { name: 'Reject lesson' });
   await expect(dialog).toBeVisible();
@@ -667,7 +669,7 @@ test('FT-014, FT-028: PMO rejects by keyboard, and other Contributors cannot rea
   await fillWithKeyboard(page, reasonField, reason);
   await activateWithKeyboard(page, confirm);
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole('button', { name: `Reject ${title}` })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: `View ${title}` })).toHaveCount(0);
 
   const path = `http://127.0.0.1:5199/api/lessons-learned/v1/lessons/${lesson.id}`;
   const denied = await request.get(path, { headers: { 'X-PMO-Local-User-ID': 'local-developer' } });

@@ -27,11 +27,11 @@ export function RequestReferralActions({
 
   return (
     <div className="request-queue-actions">
-      <button type="button" className="primary-button" onClick={onRefer} disabled={disabled}>
+      <button type="button" className={item.availableActions.includes('APPROVE') ? 'secondary-button' : 'primary-button'} onClick={onRefer} disabled={disabled}>
         {busy ? 'Updating request…' : 'Refer to group decision'}
       </button>
       {role === 'ALLOCATION_ADMIN' && !ownRequest && item.availableActions.includes('ADMINISTRATIVE_REMOVE') && (
-        <button type="button" className="secondary-button" aria-haspopup="dialog" aria-expanded={openRemoval} onClick={onRemovalToggle} disabled={disabled}>
+        <button type="button" className="danger-button" aria-haspopup="dialog" aria-expanded={openRemoval} onClick={onRemovalToggle} disabled={disabled}>
           Remove request
         </button>
       )}

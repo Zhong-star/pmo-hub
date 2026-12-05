@@ -238,7 +238,7 @@ export function RequestQueueCard({
         </p>
       )}
       {conditions.comment && <p className="request-queue-comment">{conditions.comment}</p>}
-      {children}
+      <div className="request-queue-card__actions">{children}</div>
     </article>
   );
 }

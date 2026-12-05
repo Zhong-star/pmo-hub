@@ -808,3 +808,15 @@
     justify-content: flex-start;
   }
 }
+
+/* Destructive action that opens a confirmation: soft danger, so the confirm keeps the solid style. */
+.draft-editor-secondary.draft-editor-danger-outline {
+  border-color: var(--error-border) !important;
+  background: var(--error-background);
+  color: var(--error-text);
+}
+
+.draft-editor-secondary.draft-editor-danger-outline:hover:not(:disabled) {
+  border-color: var(--error-text) !important;
+  background: var(--error-background);
+}

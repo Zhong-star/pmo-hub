@@ -398,6 +398,8 @@ type LessonSubmissionDetailsDialogProps = {
   onRetry: () => void;
   onClose: () => void;
   onReturn?: (lesson: LessonDetails) => void;
+  /** Opens the rejection confirmation. Only the evaluation queue passes it. */
+  onReject?: (lesson: LessonDetails) => void;
   canApprove?: boolean;
   onApprove?: (lesson: LessonDetails) => void;
   canClose?: boolean;
@@ -423,6 +425,7 @@ export function LessonSubmissionDetailsDialog({
   onRetry,
   onClose,
   onReturn,
+  onReject,
   canApprove = false,
   onApprove,
   canClose = false,
@@ -477,7 +480,7 @@ export function LessonSubmissionDetailsDialog({
   ] : [];
 
   const hasFooterActions = Boolean(
-    (lesson && lesson.status === 'PMOEvaluation' && onReturn)
+    (lesson && lesson.status === 'PMOEvaluation' && (onReturn || onReject))
     || (canApprove && lesson?.status === 'PMOEvaluation' && onApprove)
     || (canEdit && onEdit)
     || (canClose && lesson?.status === 'Approved' && onCloseLesson),
@@ -633,6 +636,11 @@ export function LessonSubmissionDetailsDialog({
             {canClose && lesson?.status === 'Approved' && onCloseLesson && (
               <button className="draft-editor-secondary draft-editor-actions__leading" type="button" onClick={() => onCloseLesson(lesson)}>
                 Close this lesson…
+              </button>
+            )}
+            {lesson && lesson.status === 'PMOEvaluation' && onReject && (
+              <button className="draft-editor-secondary draft-editor-danger-outline draft-editor-actions__leading" type="button" onClick={() => onReject(lesson)}>
+                Reject…
               </button>
             )}
             {lesson && lesson.status === 'PMOEvaluation' && onReturn && (
