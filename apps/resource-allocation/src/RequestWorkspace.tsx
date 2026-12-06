@@ -135,9 +135,8 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
 
   const canSwitchRequestScope = role !== 'ALLOCATION_USER';
   const effectiveRequestScope: RequestScope = canSwitchRequestScope ? requestScope : 'mine';
-  const scopeTitle = effectiveRequestScope === 'visible'
-    ? role === 'ALLOCATION_ADMIN' ? 'All requests' : 'Requests in my scope'
-    : 'My requests';
+  const visibleScopeLabel = role === 'ALLOCATION_ADMIN' ? 'All requests' : 'Requests in my scope';
+  const scopeTitle = effectiveRequestScope === 'visible' ? visibleScopeLabel : 'My requests';
   const pageTitle = activeTab === 'requests' ? scopeTitle : 'My requests';
 
   function selectTab(tab: RequestWorkspaceTab) {
@@ -171,8 +170,10 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
     });
   }
 
-  function clearSelection() {
+  function changeRequestScope(scope: RequestScope) {
+    if (scope === requestScope) return;
     guardNavigation(() => {
+      setRequestScope(scope);
       setSelectedRequestId(null);
       setSelectedSummaryItem(null);
       updateRequestUrl(null);
@@ -249,18 +250,6 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
             : 'Review your requests, update a request that is waiting for presentation, or withdraw it with a reason.'}
         actions={(
           <div className="request-panel-heading__actions">
-            {canSwitchRequestScope && activeTab === 'requests' && (
-              <label className="form-field request-scope-control">
-                <span>Request view</span>
-                <select aria-label="Request view" value={requestScope} onChange={(event) => {
-                  setRequestScope(event.target.value as RequestScope);
-                  clearSelection();
-                }}>
-                  <option value="mine">My requests</option>
-                  <option value="visible">{role === 'ALLOCATION_ADMIN' ? 'All requests' : 'Requests in my scope'}</option>
-                </select>
-              </label>
-            )}
             <button
               ref={newRequestButtonRef}
               type="button"
@@ -318,6 +307,11 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
                 localUserId={localUserId}
                 requestScope={effectiveRequestScope}
                 listLabel={scopeTitle}
+                scopeSwitch={canSwitchRequestScope ? {
+                  value: requestScope,
+                  visibleLabel: visibleScopeLabel,
+                  onChange: changeRequestScope,
+                } : undefined}
                 selectedRequestId={selectedRequestId}
                 notice={selectedRequestId ? '' : notice}
                 onOpenRequest={openRequest}

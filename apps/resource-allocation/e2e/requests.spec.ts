@@ -765,10 +765,17 @@ test('lets leadership switch to visible requests and consult denied or changed d
 
   await page.goto('/resource-allocation/');
   await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible();
-  const requestView = page.getByRole('combobox', { name: 'Request view' });
-  await expect(requestView).toBeVisible();
-  await requestView.selectOption('visible');
+  await expect(page.getByRole('combobox', { name: 'Request view' })).toHaveCount(0);
+  const scopeSwitch = page.getByRole('group', { name: 'Request scope' });
+  const mineOption = scopeSwitch.getByRole('button', { name: 'My requests' });
+  const visibleOption = scopeSwitch.getByRole('button', { name: 'Requests in my scope' });
+  await expect(mineOption).toHaveAttribute('aria-pressed', 'true');
+  await expect(visibleOption).toHaveAttribute('aria-pressed', 'false');
+  expect((await visibleOption.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await visibleOption.click();
   await expect(page.getByRole('heading', { name: 'Requests in my scope' })).toBeVisible();
+  await expect(visibleOption).toHaveAttribute('aria-pressed', 'true');
+  await expect(mineOption).toHaveAttribute('aria-pressed', 'false');
   await page.getByRole('button', { name: /ITDM-61.*Denied/s }).click();
   const deniedDetail = page.getByRole('dialog', { name: 'ITDM-61' });
   await expect(deniedDetail.getByText('Consultation only.')).toBeVisible();
@@ -780,4 +787,63 @@ test('lets leadership switch to visible requests and consult denied or changed d
   await expect(changedDetail.getByText('Consultation only.')).toBeVisible();
   await expect(changedDetail).toContainText('The start date was moved.');
   await expect(changedDetail.getByRole('button', { name: /Accept proposed conditions|Contest proposed changes|Cancel request|Save request changes|Withdraw request/ })).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`requestId=${changedId}`));
+
+  // Switching the scope clears the open request.
+  await mineOption.click();
+  await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible();
+  await expect(mineOption).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('region', { name: 'ITDM-61' })).toHaveCount(0);
+  await expect(page).not.toHaveURL(/requestId=/);
+  await expect(page.getByRole('button', { name: /ITDM-61/ })).toHaveCount(0);
+
+  // The scope switch belongs to the Requests tab only.
+  await page.getByRole('tab', { name: /Batches/ }).click();
+  await expect(scopeSwitch).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Requests' }).click();
+  await expect(scopeSwitch).toBeVisible();
+});
+
+test('keeps filters collapsed by default, counts active filters, and offers no scope switch to requesters', async ({ page }) => {
+  await installAccessAndSelections(page);
+  const requestQueries: URLSearchParams[] = [];
+  await page.route(`${apiRoot}/requests**`, async (route: Route) => {
+    const url = new URL(route.request().url());
+    if (route.request().method() === 'GET' && url.pathname.endsWith('/requests')) {
+      requestQueries.push(url.searchParams);
+      await route.fulfill({ json: { items: [record()], page: { nextCursor: null, limit: 50 } } });
+      return;
+    }
+    await route.fallback();
+  });
+
+  await page.goto('/resource-allocation/?page=requests');
+  await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /ITDM-61/ })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Request scope' })).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Request view' })).toHaveCount(0);
+
+  const filtersButton = page.getByRole('button', { name: /^Filters/ });
+  await expect(filtersButton).toHaveAccessibleName('Filters');
+  await expect(filtersButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByLabel('Decision')).toBeHidden();
+  expect((await filtersButton.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+
+  await filtersButton.click();
+  await expect(filtersButton).toHaveAttribute('aria-expanded', 'true');
+  await page.getByLabel('Decision').selectOption('DENIED');
+  await expect(filtersButton).toHaveAccessibleName('Filters, 1 active');
+  await page.getByLabel('Group').selectOption(groupId);
+  await expect(filtersButton).toHaveAccessibleName('Filters, 2 active');
+  await expect(filtersButton.locator('.collection-filter-badge')).toHaveText('2');
+  await expect.poll(() => requestQueries.some((query) => query.get('decisionState') === 'DENIED' && query.get('groupId') === groupId)).toBe(true);
+
+  await filtersButton.click();
+  await expect(filtersButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByLabel('Decision')).toBeHidden();
+  await expect(filtersButton).toHaveAccessibleName('Filters, 2 active');
+
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(filtersButton).toHaveAccessibleName('Filters');
+  await expect(filtersButton.locator('.collection-filter-badge')).toHaveCount(0);
 });
