@@ -1165,6 +1165,12 @@ h1 {
 .batch-line-outcome .submission-result-detail strong { color: var(--text-heading); font-weight: 650; }
 .batch-line-request-link { display: inline-flex; align-items: center; min-height: var(--control-height); padding: 0 4px; color: var(--link); font-size: 14px; font-weight: 650; text-underline-offset: 3px; }
 .detail-drawer .submission-failure-detail .secondary-button { flex: 0 0 auto; }
+.submission-failure-detail--closed { border-color: var(--border); background: var(--surface-subtle); color: var(--text-body); }
+.batch-line-failure-text { display: grid; gap: 6px; min-width: 0; }
+.batch-line-closure { color: var(--text-heading); font-size: 13px; }
+.batch-line-failure-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 8px; }
+.submission-list-item--open-failures { border-inline-start: 4px solid var(--error-border); }
+.submission-open-failures { justify-self: start; width: fit-content; }
 @media (max-width: 560px) {
   .detail-drawer { width: 100vw; border-inline-start: 0; }
   .detail-drawer__header, .detail-drawer__body { padding-inline: 16px; }

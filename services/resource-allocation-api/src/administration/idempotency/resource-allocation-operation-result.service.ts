@@ -8,6 +8,7 @@ import { ResourceAllocationRole } from '../../people/resource-allocation-role';
 import { ResourcePerson } from '../../people/resource-person.entity';
 import { ResourceRequestHistory } from '../../requests/resource-request-history.entity';
 import { ResourceRequest } from '../../requests/resource-request.entity';
+import { submissionLineClosureFields } from '../../submissions/submission-line-closure';
 import { ResourceSubmissionLine } from '../../submissions/resource-submission-line.entity';
 import { ResourceAllocationOperationReceipt } from './resource-allocation-operation-receipt.entity';
 
@@ -300,6 +301,7 @@ export class ResourceAllocationOperationResultService {
       receivedAt: line.receivedAt.toISOString(),
       ...(line.completedAt ? { completedAt: line.completedAt.toISOString() } : {}),
       ...(line.requestOutcome ? { requestOutcome: line.requestOutcome } : {}),
+      ...submissionLineClosureFields(line),
     };
   }
 

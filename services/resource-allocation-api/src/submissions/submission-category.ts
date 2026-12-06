@@ -24,3 +24,9 @@ export enum ResourceRequestDecisionState {
   RequiresRevalidation = 'REQUIRES_REVALIDATION',
   Cancelled = 'CANCELLED',
 }
+
+/** ADR-028: how a definitively failed line was closed. A line without closure that FAILED is an open failure. */
+export enum ResourceSubmissionLineClosure {
+  Dismissed = 'DISMISSED',
+  Retried = 'RETRIED',
+}

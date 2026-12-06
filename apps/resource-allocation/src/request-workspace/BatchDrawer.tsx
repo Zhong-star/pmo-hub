@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeftIcon } from '../../../shared-ui/src/Icons';
+import { ModalDialog } from '../../../shared-ui/src/ModalDialog';
+import { useNavigationFormProtection } from '../NavigationProtection';
 import { formatBusinessTimestamp, formatDateRange } from '../timeAndHours';
 import {
+  dismissSubmissionLine,
   getSubmission,
   getSubmissionLines,
   SubmissionRequestError,
   SUBMISSIONS_QUERY_ROOT,
   type SelectionItem,
   type SubmissionLine,
+  type SubmissionLineCollection,
   type SubmissionSummary,
 } from '../submissionApi';
 import { hasSubmissionAccessError } from '../submissionOutbox';
@@ -41,6 +45,26 @@ function requestStatusLabel(outcome: SubmissionLine['requestOutcome']): string |
   }
   if (outcome.decisionState) return decisionStateLabel(outcome.decisionState);
   return outcome.status ? decisionStateLabel(outcome.status) : null;
+}
+
+/** Visible state of a closed failure (ADR-028); null while the failure is open. */
+function lineClosureLabel(closure: SubmissionLine['closure']): string | null {
+  if (closure === 'dismissed') return 'Dismissed';
+  if (closure === 'retried') return 'Retried';
+  return null;
+}
+
+function dismissErrorMessage(error: unknown): string {
+  if (error instanceof SubmissionRequestError && error.status === 412) {
+    return 'This batch line changed before it could be dismissed. The latest result is loaded; check it and try again.';
+  }
+  if (error instanceof SubmissionRequestError && error.status === 422) {
+    return 'This batch line can no longer be dismissed. The latest result is loaded.';
+  }
+  if (error instanceof SubmissionRequestError && error.status === 404) {
+    return 'This batch line is no longer available.';
+  }
+  return 'The batch line could not be dismissed. Try again.';
 }
 
 function isRemoved(outcome: SubmissionLine['requestOutcome']): boolean {
@@ -263,6 +287,51 @@ function BatchLines({
     retry: false,
   });
   const lines = linesQuery.data?.items ?? [];
+  const queryClient = useQueryClient();
+  const [dismissTarget, setDismissTarget] = useState<{ line: SubmissionLine; lineNumber: number } | null>(null);
+  const [dismissError, setDismissError] = useState('');
+  const [dismissNotice, setDismissNotice] = useState('');
+  const dismissMutation = useMutation({
+    mutationFn: (line: SubmissionLine) => dismissSubmissionLine(localUserId, batchId, line),
+  });
+  useNavigationFormProtection('batch line dismissal', false, dismissMutation.isPending);
+
+  function openDismiss(line: SubmissionLine, lineNumber: number) {
+    setDismissError('');
+    setDismissNotice('');
+    setDismissTarget({ line, lineNumber });
+  }
+
+  function closeDismiss() {
+    if (dismissMutation.isPending) return;
+    setDismissTarget(null);
+    setDismissError('');
+  }
+
+  async function confirmDismiss() {
+    if (!dismissTarget || dismissMutation.isPending) return;
+    setDismissError('');
+    try {
+      const dismissed = await dismissMutation.mutateAsync(dismissTarget.line);
+      queryClient.setQueryData<SubmissionLineCollection>(
+        [...SUBMISSIONS_QUERY_ROOT, localUserId, batchId, 'lines'],
+        (current) => current && { ...current, items: current.items.map((item) => (item.id === dismissed.id ? dismissed : item)) },
+      );
+      setDismissNotice(`Batch line ${dismissTarget.lineNumber} was dismissed.`);
+      setDismissTarget(null);
+      // The line may belong to other batches too, and every batch summary counts open failures.
+      void queryClient.invalidateQueries({ queryKey: SUBMISSIONS_QUERY_ROOT });
+    } catch (error) {
+      if (hasSubmissionAccessError(error)) {
+        setDismissTarget(null);
+        onAccessDenied();
+        return;
+      }
+      setDismissError(dismissErrorMessage(error));
+      void queryClient.invalidateQueries({ queryKey: SUBMISSIONS_QUERY_ROOT });
+    }
+  }
+
   const linesNotFound = linesQuery.error instanceof SubmissionRequestError && linesQuery.error.status === 404;
 
   useEffect(() => {
@@ -289,6 +358,7 @@ function BatchLines({
     <div className="batch-drawer__content">
       {notice && <p className="inline-warning" role="alert">{notice}</p>}
       {confirmation && <p className="inline-success" role="status">{confirmation}</p>}
+      {dismissNotice && <p className="inline-success" role="status">{dismissNotice}</p>}
       {batchLoading && <p role="status">Loading request batch…</p>}
       {batchError && (
         <div className="form-error" role="alert">
@@ -310,6 +380,7 @@ function BatchLines({
             const lineNumber = index + 1;
             const statusLabel = requestStatusLabel(line.requestOutcome);
             const removed = isRemoved(line.requestOutcome);
+            const closureLabel = line.status === 'FAILED' ? lineClosureLabel(line.closure) : null;
             const outcomeConditions = typeof line.requestOutcome === 'object' ? line.requestOutcome.requestedConditions : undefined;
             const displayedHours = outcomeConditions?.weeklyHours ?? line.submittedConditions.weeklyHours;
             const groupName = groups.find((group) => group.id === line.submittedConditions.groupId)?.name
@@ -358,23 +429,63 @@ function BatchLines({
                   </>
                 )}
                 {line.status === 'FAILED' && (
-                  <div className="submission-failure-detail">
-                    <p>{lineFailureMessage(line.problem)}</p>
-                    <button
-                      type="button"
-                      className="secondary-button"
-                      aria-label={`Edit and retry batch line ${lineNumber}`}
-                      disabled={!batch}
-                      onClick={() => batch && onRetryLine(batch, line)}
-                    >
-                      Edit and retry
-                    </button>
+                  <div className={`submission-failure-detail${closureLabel ? ' submission-failure-detail--closed' : ''}`}>
+                    <div className="batch-line-failure-text">
+                      <p>{lineFailureMessage(line.problem)}</p>
+                      {closureLabel && <p className="batch-line-closure"><strong>{closureLabel}</strong></p>}
+                    </div>
+                    <div className="batch-line-failure-actions" data-line-id={line.id}>
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        aria-label={`Edit and retry batch line ${lineNumber}`}
+                        disabled={!batch}
+                        onClick={() => batch && onRetryLine(batch, line)}
+                      >
+                        Edit and retry
+                      </button>
+                      {!line.closure && (
+                        <button
+                          type="button"
+                          className="secondary-button batch-line-dismiss"
+                          aria-label={`Dismiss batch line ${lineNumber}`}
+                          aria-haspopup="dialog"
+                          onClick={() => openDismiss(line, lineNumber)}
+                        >
+                          Dismiss
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
               </article>
             );
           })}
         </div>
+      )}
+      {dismissTarget && (
+        <ModalDialog
+          title={`Dismiss batch line ${dismissTarget.lineNumber}?`}
+          description="The failure stays in this batch's history and no longer counts as an open failure. You can still edit and retry the line. Dismissing can't be undone."
+          onRequestClose={closeDismiss}
+          closeDisabled={dismissMutation.isPending}
+          focusFirstField={false}
+          returnFocus={() => {
+            // Back to Dismiss when the line is still open, otherwise to its Edit and retry.
+            const actions = linesRef.current?.querySelector<HTMLElement>(
+              `.batch-line-failure-actions[data-line-id="${CSS.escape(dismissTarget.line.id)}"]`,
+            );
+            return actions?.querySelector<HTMLElement>('.batch-line-dismiss') ?? actions?.querySelector<HTMLElement>('button') ?? null;
+          }}
+        >
+          {dismissError && <div className="form-error" role="alert"><p>{dismissError}</p></div>}
+          <div className="form-actions request-actions">
+            <button type="button" className="secondary-button" onClick={closeDismiss} disabled={dismissMutation.isPending}>Keep line</button>
+            <button type="button" className="danger-solid-button" onClick={() => void confirmDismiss()} disabled={dismissMutation.isPending}>
+              {dismissMutation.isPending ? 'Dismissing…' : 'Dismiss line'}
+            </button>
+          </div>
+        </ModalDialog>
       )}
     </div>
   );

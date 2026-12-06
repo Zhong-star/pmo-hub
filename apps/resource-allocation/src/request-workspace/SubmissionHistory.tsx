@@ -19,6 +19,10 @@ interface SubmissionHistoryProps {
   onAccessDenied: () => void;
 }
 
+export function openFailuresLabel(count: number): string {
+  return `${count} open ${count === 1 ? 'failure' : 'failures'}`;
+}
+
 /** List row of a request batch, so focus can go back to it when its drawer closes. */
 export function batchRow(batchId: string | null): HTMLElement | null {
   if (!batchId) return null;
@@ -79,7 +83,7 @@ export function SubmissionHistory({
               <button
                 key={submission.id}
                 type="button"
-                className={`submission-list-item${selectedSubmissionId === submission.id ? ' submission-list-item-selected' : ''}`}
+                className={`submission-list-item${selectedSubmissionId === submission.id ? ' submission-list-item-selected' : ''}${submission.openFailures > 0 ? ' submission-list-item--open-failures' : ''}`}
                 aria-pressed={selectedSubmissionId === submission.id}
                 aria-haspopup="dialog"
                 data-batch-id={submission.id}
@@ -88,6 +92,11 @@ export function SubmissionHistory({
                 <span className="submission-list-title">
                   <strong>Request batch</strong>
                   <small>{submission.counts.received + submission.counts.processing + submission.counts.succeeded + submission.counts.failed} lines</small>
+                  {submission.openFailures > 0 && (
+                    <span className="status-badge status-badge-failed submission-open-failures">
+                      {openFailuresLabel(submission.openFailures)}
+                    </span>
+                  )}
                 </span>
                 <span>{formatBusinessTimestamp(submission.receivedAt)}</span>
                 <span>{submission.counts.succeeded} succeeded · {submission.counts.failed} failed</span>
