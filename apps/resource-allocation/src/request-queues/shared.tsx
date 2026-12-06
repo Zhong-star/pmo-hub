@@ -237,7 +237,7 @@ export function RequestQueueCard({
           The requested start date has already passed. Open Approve request to propose a valid future period starting on or after the 72-hour acceptance deadline with an explanation.
         </p>
       )}
-      {conditions.comment && <p className="request-queue-comment">{conditions.comment}</p>}
+      {conditions.comment && <dl className="request-queue-comment"><dt>Requester comment</dt><dd>{conditions.comment}</dd></dl>}
       <div className="request-queue-card__actions">{children}</div>
     </article>
   );

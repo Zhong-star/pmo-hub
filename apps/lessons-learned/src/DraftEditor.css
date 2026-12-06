@@ -517,16 +517,9 @@
   border-top: 0;
 }
 
-.lesson-detail-section--highlight {
-  padding: 14px 16px;
-  border: 1px solid var(--surface-border);
-  border-radius: var(--control-radius);
-  background: var(--surface-subtle);
-}
-
-.lesson-detail-section--highlight + .lesson-detail-section {
-  border-top: 0;
-  padding-top: 4px;
+.lesson-detail-section--highlight dd {
+  color: var(--text-heading);
+  font-weight: 500;
 }
 
 .lesson-detail-section dt {

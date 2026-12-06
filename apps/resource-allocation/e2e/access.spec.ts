@@ -102,7 +102,8 @@ test('asks for a Hub profile before contacting the access API', async ({ page })
   await page.goto('/resource-allocation/');
 
   await expect(page.getByRole('heading', { name: 'Select a local profile in PMO Hub' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'PMO Hub' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'PMO Hub', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Back to PMO Hub' })).toHaveAttribute('href', '/');
   expect(requestCount).toBe(0);
 });
 

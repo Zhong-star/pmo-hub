@@ -9,7 +9,7 @@ import {
 } from '../../shared-ui/src/Icons';
 import type { HomeLessonSummary, HomeResponse, HomeTargetPage } from './api';
 
-import { formatTimestamp } from '../../shared-ui/src/format';
+import { BUSINESS_TIME_ZONE, formatCalendarDate, formatTimestamp } from '../../shared-ui/src/format';
 interface HomeViewProps {
   home: HomeResponse;
   showOverview: boolean;
@@ -18,22 +18,22 @@ interface HomeViewProps {
   onNavigate: (targetPage: HomeTargetPage) => void;
 }
 
+const businessDayFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS_TIME_ZONE });
+
+/** The São Paulo calendar day of an instant, as YYYY-MM-DD. */
+function businessDay(date: Date): string {
+  return businessDayFormatter.format(date);
+}
+
 function formatFeedDate(timestamp: string): string {
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return '';
-  const now = new Date();
-  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const dateUtc = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-  const diffDays = Math.round((todayUtc - dateUtc) / 86_400_000);
+  const day = businessDay(date);
+  const diffDays = Math.round((Date.parse(businessDay(new Date())) - Date.parse(day)) / 86_400_000);
   if (diffDays === 0) return 'Today';
   if (diffDays === 1) return 'Yesterday';
   if (diffDays > 1 && diffDays <= 14) return `${diffDays} days ago`;
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(date);
+  return formatCalendarDate(day);
 }
 
 interface PendingSectionProps {
@@ -72,13 +72,15 @@ function PendingActivitySection({
           <h2 id={headingId}>{title}</h2>
           <span className="home-section__count" aria-label={`${count} items`}>{count}</span>
         </div>
-        <button
-          className="home-section__view-all"
-          type="button"
-          onClick={() => onNavigate(viewAllTarget)}
-        >
-          View all
-        </button>
+        {count > 0 && (
+          <button
+            className="home-section__view-all"
+            type="button"
+            onClick={() => onNavigate(viewAllTarget)}
+          >
+            View all
+          </button>
+        )}
       </div>
 
       <div className="home-activity-box">
@@ -88,7 +90,6 @@ function PendingActivitySection({
           <ul className="home-activity-list">
             {lessons.map((lesson) => {
               const metaParts = [
-                `#${lesson.id}`,
                 showAuthor ? (lesson.authorName ?? lesson.authorId) : null,
                 lesson.projectName,
                 `Updated ${formatTimestamp(lesson.updatedAt)}`,
@@ -248,8 +249,11 @@ export function HomeView({ home, showOverview, onOpenLesson, onNavigate }: HomeV
               <p className="home-feed-empty">No lessons have been approved by the PMO yet.</p>
             ) : (
               <ol className="home-feed-timeline">
-                {recentlyApprovedLessons.map((lesson) => {
+                {recentlyApprovedLessons.map((lesson, index) => {
                   const approvedTimestamp = lesson.approvedAt ?? lesson.updatedAt;
+                  const dayLabel = formatFeedDate(approvedTimestamp);
+                  const previous = recentlyApprovedLessons[index - 1];
+                  const showDay = !previous || formatFeedDate(previous.approvedAt ?? previous.updatedAt) !== dayLabel;
                   const metaParts = [
                     lesson.projectName,
                     lesson.authorName ?? lesson.authorId,
@@ -259,13 +263,15 @@ export function HomeView({ home, showOverview, onOpenLesson, onNavigate }: HomeV
                   return (
                     <li key={lesson.id} className="home-feed-item">
                       <span className="home-feed-item__dot" aria-hidden="true" />
-                      <time
-                        className="home-feed-item__time"
-                        dateTime={approvedTimestamp}
-                        title={formatTimestamp(approvedTimestamp)}
-                      >
-                        {formatFeedDate(approvedTimestamp)}
-                      </time>
+                      {showDay && (
+                        <time
+                          className="home-feed-item__time"
+                          dateTime={approvedTimestamp}
+                          title={formatTimestamp(approvedTimestamp)}
+                        >
+                          {dayLabel}
+                        </time>
+                      )}
                       <button
                         className="home-feed-item__title submission-title-link"
                         type="button"

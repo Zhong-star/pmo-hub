@@ -41,7 +41,8 @@ test('selecting a configured local profile opens the module catalog', async ({ p
   const panel = page.getByRole('main');
   await expect(navigation.getByRole('link', { name: 'Lessons Learned' })).toHaveAttribute('href', '/lessons-learned');
   await expect(navigation.getByRole('link', { name: 'Tech Resource Allocation' })).toHaveAttribute('href', '/resource-allocation');
-  await expect(navigation.getByRole('link')).toHaveCount(2);
+  await expect(navigation.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+  await expect(navigation.getByRole('link')).toHaveCount(3);
   const sidebarBounds = (await sidebar.boundingBox())!;
   const panelBounds = (await panel.boundingBox())!;
   expect(sidebarBounds.x).toBe(0);

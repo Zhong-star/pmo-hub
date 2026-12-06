@@ -68,7 +68,7 @@ test('shows the current week with incomplete, unclassified, inactive, vacation, 
   await expect(table.getByRole('row', { name: /Cloud Engineering \(inactive profile\) · Internal/ })).toContainText('150.0%');
   await expect(table.getByRole('row', { name: /Third-party/ })).toContainText('12.0 h · 0.3 FTE known');
   await expect(table.getByRole('row', { name: /Third-party/ })).toContainText('Incomplete');
-  await expect(table.getByRole('row', { name: /Unclassified/ })).toContainText('Capacity not configured');
+  await expect(table.getByRole('row', { name: /Unclassified/ })).toContainText('Not configured');
   await expect(table.getByRole('row', { name: /Vacation · Platform Engineering/ })).toContainText('16.0 h (not deducted from capacity)');
   await expect(table.getByRole('row', { name: /All groups shown/ })).toContainText('Incomplete');
 });

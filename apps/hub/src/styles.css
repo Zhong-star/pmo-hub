@@ -57,9 +57,9 @@ button, select { font: inherit; }
 h1 {
   margin: 0;
   color: var(--text);
-  font-size: clamp(24px, 3.5vw, 30px);
+  font-size: var(--text-page-title);
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.01em;
   line-height: 1.15;
 }
 
@@ -149,7 +149,7 @@ select:focus-visible, button:focus-visible, a:focus-visible {
 }
 
 .profile-bar { display: flex; align-items: center; gap: 16px; margin: 0; padding: 0; }
-.profile-bar h2 { font-size: var(--text-page-title); font-weight: 700; letter-spacing: -0.02em; }
+.profile-bar h1 { font-size: var(--text-page-title); font-weight: 700; letter-spacing: -0.01em; }
 
 .module-catalog { margin-top: 24px; }
 .catalog-title { margin-bottom: 14px; color: var(--muted); font-size: 13.5px; font-weight: 600; letter-spacing: 0; }
@@ -266,18 +266,17 @@ select:focus-visible, button:focus-visible, a:focus-visible {
   font-weight: 600;
 }
 
-footer { margin-top: 36px; color: var(--muted); font-size: 12px; text-align: center; }
+.environment-note { margin-top: 36px; padding-top: 12px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 12px; text-align: left; }
 
 @media (max-width: 600px) {
   .page-content { padding: 28px 16px 24px; }
   .welcome-card { padding: 24px 20px; }
   .hub-workspace-header { align-items: flex-start; flex-direction: column; gap: 10px; padding-bottom: 16px; }
-  .profile-bar h2 { font-size: 22px; }
   .catalog-title { font-size: 13.5px; }
   .module-grid { grid-template-columns: 1fr; gap: 14px; }
   .module-card:not(.module-card-linked) { padding: 20px; }
   .module-card article { min-height: 170px; }
-  footer { margin-top: 28px; }
+  .environment-note { margin-top: 28px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

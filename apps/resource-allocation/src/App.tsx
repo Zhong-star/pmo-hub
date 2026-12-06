@@ -540,6 +540,10 @@ function ResourceAllocationApp() {
                   </button>
                 </div>
               )}
+
+              {(profileId === null || (accessQuery.isError && (isMissingProfile(accessQuery.error) || isDenied(accessQuery.error)))) && (
+                <a className="primary-button access-back-link" href="/">Back to PMO Hub</a>
+              )}
             </section>
           </div>
         </main>
