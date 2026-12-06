@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getOpenSubmissionFailures, openSubmissionFailuresQueryKey } from '../submissionApi';
+import { POLLING_QUERY_OPTIONS } from './shared';
 
 /**
  * Open failures of the current requester across all batches (ADR-028). Polls with the batch list;
@@ -10,10 +11,7 @@ export function useOpenFailureCount(localUserId: string): number {
   const query = useQuery({
     queryKey: openSubmissionFailuresQueryKey(localUserId),
     queryFn: () => getOpenSubmissionFailures(localUserId),
-    refetchInterval: 30_000,
-    refetchIntervalInBackground: false,
-    refetchOnWindowFocus: true,
-    retry: false,
+    ...POLLING_QUERY_OPTIONS,
   });
   return query.data?.openFailures ?? 0;
 }
@@ -22,8 +20,13 @@ function lineCount(count: number) {
   return count === 1 ? '1 batch line failed and needs' : `${count} batch lines failed and need`;
 }
 
-export function openFailuresTabLabel(count: number) {
-  return `Batches, ${count} open ${count === 1 ? 'failure' : 'failures'}`;
+/** `1 open failure`, `3 open failures`: the batch row badge and the Batches tab name. */
+export function openFailuresLabel(count: number): string {
+  return `${count} open ${count === 1 ? 'failure' : 'failures'}`;
+}
+
+export function openFailuresTabLabel(count: number): string {
+  return `Batches, ${openFailuresLabel(count)}`;
 }
 
 interface OpenFailuresNoticeProps {

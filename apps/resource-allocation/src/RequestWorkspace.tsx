@@ -16,6 +16,7 @@ import { RequestDetail } from './request-workspace/RequestDetail';
 import { batchRow, SubmissionHistory } from './request-workspace/SubmissionHistory';
 import { BatchDrawer } from './request-workspace/BatchDrawer';
 import { OpenFailuresNotice, openFailuresTabLabel, useOpenFailureCount } from './request-workspace/OpenFailures';
+import { REQUEST_UNAVAILABLE_NOTICE } from './request-workspace/shared';
 
 interface RequestWorkspaceProps {
   localUserId: string;
@@ -105,7 +106,6 @@ function queryWorkspaceTab(): RequestWorkspaceTab {
   return querySelectedRequestId() ? 'requests' : readRequestWorkspaceTab(window.location.search);
 }
 
-const DETAIL_UNAVAILABLE_NOTICE = 'That request could not be opened. It no longer exists or you do not have access to it.';
 const BATCH_UNAVAILABLE_NOTICE = 'That request batch could not be opened. It no longer exists or you do not have access to it.';
 const BATCH_RECEIVED_NOTICE = 'Request batch received. Lines keep processing if you close this page.';
 
@@ -162,13 +162,17 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
     () => batchRow(batchReturnTarget.current) ?? document.getElementById('my-requests-title'),
     [],
   );
-  const handleBatchNotFound = useCallback(() => {
+  /** Closes the batch drawer: no batch, no request from a batch line, and no batch in the URL. */
+  const resetBatchSelection = useCallback(() => {
     setSelectedBatchId(null);
     setBatchRequestId(null);
     setSelectedBatchSummary(null);
-    setBatchUnavailable(true);
     updateBatchUrl(null);
   }, []);
+  const handleBatchNotFound = useCallback(() => {
+    resetBatchSelection();
+    setBatchUnavailable(true);
+  }, [resetBatchSelection]);
   const openBatchRequest = useCallback((requestId: string) => {
     guardNavigation(() => {
       setBatchRequestId(requestId);
@@ -262,11 +266,8 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
 
   function closeBatch() {
     guardNavigation(() => {
-      setSelectedBatchId(null);
-      setBatchRequestId(null);
-      setSelectedBatchSummary(null);
+      resetBatchSelection();
       setSubmissionNotice('');
-      updateBatchUrl(null);
     });
   }
 
@@ -336,10 +337,7 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
     if (hasUnconfirmedOutbox || line.status !== 'FAILED' || line.closure === 'retried' || !initiativeId || !category) return;
     setSubmissionNotice('');
     // The New request drawer is not a top-layer dialog, so the batch drawer closes before it opens.
-    setSelectedBatchId(null);
-    setBatchRequestId(null);
-    setSelectedBatchSummary(null);
-    updateBatchUrl(null);
+    resetBatchSelection();
     setRetryDraft({
       key: `${line.id}:${Date.now()}`,
       initiativeId,
@@ -444,7 +442,7 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
           <>
             <OpenFailuresNotice count={openFailureCount} onReview={reviewOpenFailures} />
             {detailUnavailable && (
-              <p className="inline-warning" role="alert">{DETAIL_UNAVAILABLE_NOTICE}</p>
+              <p className="inline-warning" role="alert">{REQUEST_UNAVAILABLE_NOTICE}</p>
             )}
             <div className="request-browse">
               <RequestCollection

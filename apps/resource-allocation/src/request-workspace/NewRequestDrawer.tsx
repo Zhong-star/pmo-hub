@@ -10,7 +10,8 @@ import { useNavigationFormProtection, useNavigationProtection } from '../Navigat
 import { businessDate, normalizeWeeklyHours, formatDateRange } from '../timeAndHours';
 import {
   createSubmission,
-  SUBMISSIONS_QUERY_ROOT,
+  submissionQueryKey,
+  submissionsQueryKey,
   SubmissionRequestError,
   type RequestCategory,
   type SelectionItem,
@@ -380,8 +381,8 @@ function NewRequestDrawerContent({
       clearLineEditor();
       onSubmitted(receipt);
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: [...SUBMISSIONS_QUERY_ROOT, localUserId] }),
-        queryClient.invalidateQueries({ queryKey: [...SUBMISSIONS_QUERY_ROOT, localUserId, receipt.id] }),
+        queryClient.invalidateQueries({ queryKey: submissionsQueryKey(localUserId) }),
+        queryClient.invalidateQueries({ queryKey: submissionQueryKey(localUserId, receipt.id) }),
         queryClient.invalidateQueries({ queryKey: REQUESTS_QUERY_ROOT }),
         queryClient.invalidateQueries({ queryKey: REQUEST_QUEUES_QUERY_ROOT }),
         queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_ROOT }),

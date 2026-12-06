@@ -11,7 +11,7 @@ import { ResourceSubmissionLine } from './resource-submission-line.entity';
 import { ResourceSubmissionEntry } from './resource-submission-entry.entity';
 import { CreateResourceSubmissionRequestDto, UpdateSubmissionLineRequestDto } from './submission-request.dto';
 import { ResourceSubmissionLineClosure, ResourceSubmissionLineStatus } from './submission-category';
-import { openFailurePredicate, submissionLineClosureFields, toStoredClosure } from './submission-line-closure';
+import { openFailurePredicate, submissionLineClosureFields, toStoredClosure, type ClosureSource } from './submission-line-closure';
 import { runIdempotentOperation } from '../administration/idempotency/run-idempotent-operation';
 
 const submissionOperation = 'submission.create';
@@ -441,13 +441,13 @@ export class ResourceAllocationSubmissionService {
       ...(completedAt ? { completedAt: completedAt.toISOString() } : {}),
       ...(line.request_outcome ? { requestOutcome: this.currentRequestOutcome(line) } : {}),
       ...submissionLineClosureFields({
-        version: line.version,
-        closure: line.closure,
-        closedAt: line.closed_at,
-        retriedByLineId: line.retried_by_line_id,
-        retryOfLineId: line.retry_of_line_id,
-        retriedInSubmissionId: line.retried_in_submission_id,
-        retriedInSubmissionReceivedAt: line.retried_in_submission_received_at,
+        version: Number(line.version),
+        closure: (line.closure ?? null) as ClosureSource['closure'],
+        closedAt: (line.closed_at ?? null) as ClosureSource['closedAt'],
+        retriedByLineId: (line.retried_by_line_id ?? null) as ClosureSource['retriedByLineId'],
+        retryOfLineId: (line.retry_of_line_id ?? null) as ClosureSource['retryOfLineId'],
+        retriedInSubmissionId: (line.retried_in_submission_id ?? null) as ClosureSource['retriedInSubmissionId'],
+        retriedInSubmissionReceivedAt: (line.retried_in_submission_received_at ?? null) as ClosureSource['retriedInSubmissionReceivedAt'],
       }),
     };
   }

@@ -7,7 +7,7 @@ import {
 } from '../../../shared-ui/src/Icons';
 import { REQUESTS_QUERY_ROOT, getRequestCollection, type RequestDecisionState, type RequestFilters, type RequestScope, type ResourceRequestCollection } from '../requestApi';
 import { REQUEST_DECISION_STATE_LABELS, decisionStateLabel } from '../labels';
-import { useRequestSelectionQuery, rowsFromPages, hasAccessError } from './shared';
+import { useRequestSelectionQuery, rowsFromPages, hasAccessError, POLLING_QUERY_OPTIONS } from './shared';
 import { formatDateRange } from '../timeAndHours';
 
 const decisionStates = Object.entries(REQUEST_DECISION_STATE_LABELS).map(([value, label]) => ({ value, label }));
@@ -61,10 +61,7 @@ export function RequestCollection({
     queryFn: ({ pageParam }) => getRequestCollection(localUserId, filters, pageParam, effectiveRequestScope),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.page.nextCursor ?? undefined,
-    refetchInterval: 30_000,
-    refetchIntervalInBackground: false,
-    refetchOnWindowFocus: true,
-    retry: false,
+    ...POLLING_QUERY_OPTIONS,
   });
   const requests = useMemo(() => rowsFromPages<ResourceRequestCollection['items'][number]>(requestsQuery.data), [requestsQuery.data]);
   const groupsQuery = useRequestSelectionQuery(localUserId, 'groups');

@@ -30,8 +30,13 @@
   --card-radius: 8px;
   --control-radius: 6px;
   --button-radius: 6px;
+  /* Fully rounded ends for count and status pills, whatever their height. */
+  --pill-radius: 999px;
   --control-height: 44px;
   --card-shadow: 0 1px 2px rgb(9 30 66 / 6%);
+  /* Side drawers: the shadow on their open edge and the dimmed page behind a modal drawer. */
+  --drawer-shadow: -16px 0 48px rgb(9 30 66 / 20%);
+  --drawer-backdrop: rgb(9 30 66 / 24%);
   --text-page-title: 24px;
   --text-section-title: 17px;
   --text-body: 14px;
@@ -58,6 +63,8 @@
   --primary-background: #1868db;
   --primary-hover: #3c82e8;
   --card-shadow: none;
+  --drawer-shadow: -16px 0 48px rgb(0 0 0 / 55%);
+  --drawer-backdrop: rgb(0 0 0 / 48%);
 }
 
 /* Semantic palette shared by every module: status badges, notices and danger actions. */

@@ -33,6 +33,26 @@ export type SubmittedConditions = SubmissionLine['submittedConditions'];
 export type SubmissionReceipt = ApiResponse<'/api/resource-allocation/v1/submissions', 'post'>;
 export type OpenSubmissionFailures = ApiResponse<'/api/resource-allocation/v1/submissions/open-failures', 'get'>;
 
+/** Request batches of one requester; a prefix of every per-batch key below. */
+export function submissionsQueryKey(localUserId: string) {
+  return [...SUBMISSIONS_QUERY_ROOT, localUserId] as const;
+}
+
+/** One request batch (its summary and counts). */
+export function submissionQueryKey(localUserId: string, submissionId: string) {
+  return [...SUBMISSIONS_QUERY_ROOT, localUserId, submissionId] as const;
+}
+
+/** Lines of one request batch. */
+export function submissionLinesQueryKey(localUserId: string, submissionId: string) {
+  return [...SUBMISSIONS_QUERY_ROOT, localUserId, submissionId, 'lines'] as const;
+}
+
+/** Lines of a batch that are still waiting for the worker (received or processing). */
+export function pendingLineCount(counts: SubmissionCounts): number {
+  return counts.received + counts.processing;
+}
+
 /** Requester-wide open failure total. Under SUBMISSIONS_QUERY_ROOT so dismissals and new batches refresh it. */
 export function openSubmissionFailuresQueryKey(localUserId: string) {
   return [...SUBMISSIONS_QUERY_ROOT, localUserId, 'open-failures'] as const;

@@ -842,7 +842,7 @@ test('updates Presentation queue and Batch lines immediately without reload on r
   await expect(queuesRegion.getByText('There are no requests in this queue.')).toBeVisible();
   await navigateToArea(page, 'requests');
   await selectRequestsTab(page, 'Batches');
-  await expect(await openFirstBatch(page)).toContainText('Current status: Removed from operation · withdrawn');
+  await expect(await openFirstBatch(page)).toContainText('Current status: Removed from operation · Withdrawn by requester');
   await closeBatch(page);
   expect(state.accessCount).toBe(1);
 });

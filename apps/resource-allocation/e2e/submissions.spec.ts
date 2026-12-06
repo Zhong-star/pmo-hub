@@ -515,7 +515,7 @@ test('recovers a submitted request that later expired and opens its retained aud
   await openAsUser(page, false);
   await openBatchesTab(page);
   const drawer = await openBatchDrawer(page);
-  await expect(drawer.getByText('Request created · Current status: Removed from operation · expired')).toHaveAttribute('data-request-id', requestId);
+  await expect(drawer.getByText('Request created · Current status: Removed from operation · Presentation deadline expired')).toHaveAttribute('data-request-id', requestId);
   await expect(drawer.getByRole('button', { name: /Edit and retry/ })).toHaveCount(0);
   // A removed request has no drawer of its own any more: only its retained audit is offered.
   await expect(drawer.getByRole('link', { name: /Open request/ })).toHaveCount(0);

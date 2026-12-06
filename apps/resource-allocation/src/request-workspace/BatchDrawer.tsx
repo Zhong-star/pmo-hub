@@ -8,6 +8,9 @@ import {
   dismissSubmissionLine,
   getSubmission,
   getSubmissionLines,
+  pendingLineCount,
+  submissionLinesQueryKey,
+  submissionQueryKey,
   SubmissionRequestError,
   SUBMISSIONS_QUERY_ROOT,
   type SelectionItem,
@@ -16,18 +19,10 @@ import {
   type SubmissionSummary,
 } from '../submissionApi';
 import { hasSubmissionAccessError } from '../submissionOutbox';
-import { decisionStateLabel } from '../labels';
+import { decisionStateLabel, lineClosureLabel, lineStatusLabel, removalActionLabel } from '../labels';
 import { DetailDrawer } from './DetailDrawer';
 import { RequestDetailBody, requestDetailTitle, useRequestDetailQuery } from './RequestDetail';
-import { rowsFromPages, useRequestSelectionQuery } from './shared';
-
-const REQUEST_UNAVAILABLE_NOTICE = 'That request could not be opened. It no longer exists or you do not have access to it.';
-
-function lineStatusLabel(status: SubmissionLine['status']) {
-  if (status === 'SUCCEEDED') return 'Succeeded';
-  if (status === 'FAILED') return 'Failed';
-  return 'Processing';
-}
+import { POLLING_QUERY_OPTIONS, REQUEST_UNAVAILABLE_NOTICE, rowsFromPages, useRequestSelectionQuery } from './shared';
 
 function lineFailureMessage(problem: SubmissionLine['problem']): string {
   return problem?.message?.trim()
@@ -41,22 +36,18 @@ function requestStatusLabel(outcome: SubmissionLine['requestOutcome']): string |
   if (!outcome) return null;
   if (typeof outcome === 'string') return decisionStateLabel(outcome);
   if (outcome.status === 'REMOVED') {
-    return `Removed from operation${outcome.action ? ` · ${outcome.action.toLowerCase().replaceAll('_', ' ')}` : ''}`;
+    return `Removed from operation${outcome.action ? ` · ${removalActionLabel(outcome.action)}` : ''}`;
   }
   if (outcome.decisionState) return decisionStateLabel(outcome.decisionState);
   return outcome.status ? decisionStateLabel(outcome.status) : null;
 }
 
-/** Visible state of a closed failure (ADR-028); null while the failure is open. */
-function lineClosureLabel(closure: SubmissionLine['closure']): string | null {
-  if (closure === 'dismissed') return 'Dismissed';
-  if (closure === 'retried') return 'Retried';
-  return null;
-}
-
-/** Link to another request batch, such as the one holding the newer attempt of a retried line. */
-export function batchHref(batchId: string): string {
-  const params = new URLSearchParams({ page: 'requests', tab: 'batches', batchId });
+/**
+ * Link to a request batch, such as the one holding the newer attempt of a retried line. With a
+ * request, the link opens that request in the same drawer, with Back to the batch.
+ */
+export function batchHref(batchId: string, requestId?: string): string {
+  const params = new URLSearchParams({ page: 'requests', tab: 'batches', batchId, ...(requestId ? { requestId } : {}) });
   return `/resource-allocation/?${params.toString()}`;
 }
 
@@ -75,12 +66,6 @@ function dismissErrorMessage(error: unknown): string {
 
 function isRemoved(outcome: SubmissionLine['requestOutcome']): boolean {
   return typeof outcome === 'object' && outcome?.status === 'REMOVED';
-}
-
-/** Link to a request opened from a batch line: the same drawer, with Back to the batch. */
-export function batchRequestHref(batchId: string, requestId: string): string {
-  const params = new URLSearchParams({ page: 'requests', tab: 'batches', batchId, requestId });
-  return `/resource-allocation/?${params.toString()}`;
 }
 
 function isPlainClick(event: MouseEvent) {
@@ -138,12 +123,9 @@ export function BatchDrawer({
   const previousRequestId = useRef<string | null>(requestId);
 
   const detailQuery = useQuery({
-    queryKey: [...SUBMISSIONS_QUERY_ROOT, localUserId, batchId],
+    queryKey: submissionQueryKey(localUserId, batchId),
     queryFn: () => getSubmission(localUserId, batchId),
-    refetchInterval: 30_000,
-    refetchIntervalInBackground: false,
-    refetchOnWindowFocus: true,
-    retry: false,
+    ...POLLING_QUERY_OPTIONS,
   });
   const batchNotFound = detailQuery.error instanceof SubmissionRequestError && detailQuery.error.status === 404;
 
@@ -180,7 +162,7 @@ export function BatchDrawer({
   }, [requestId]);
 
   const batch = detailQuery.data ?? summary;
-  const pending = batch ? batch.counts.received + batch.counts.processing : 0;
+  const pending = batch ? pendingLineCount(batch.counts) : 0;
   const batchDescription = batch
     ? `Received ${formatBusinessTimestamp(batch.receivedAt)} · ${batch.counts.succeeded} succeeded · ${batch.counts.failed} failed · ${pending} processing`
     : undefined;
@@ -297,12 +279,9 @@ function BatchLines({
   const groups = useMemo(() => rowsFromPages<SelectionItem<'groups'>>(groupsQuery.data), [groupsQuery.data]);
   const profiles = useMemo(() => rowsFromPages<SelectionItem<'resource-profiles'>>(profilesQuery.data), [profilesQuery.data]);
   const linesQuery = useQuery({
-    queryKey: [...SUBMISSIONS_QUERY_ROOT, localUserId, batchId, 'lines'],
+    queryKey: submissionLinesQueryKey(localUserId, batchId),
     queryFn: () => getSubmissionLines(localUserId, batchId),
-    refetchInterval: 30_000,
-    refetchIntervalInBackground: false,
-    refetchOnWindowFocus: true,
-    retry: false,
+    ...POLLING_QUERY_OPTIONS,
   });
   const lines = linesQuery.data?.items ?? [];
   const queryClient = useQueryClient();
@@ -332,7 +311,7 @@ function BatchLines({
     try {
       const dismissed = await dismissMutation.mutateAsync(dismissTarget.line);
       queryClient.setQueryData<SubmissionLineCollection>(
-        [...SUBMISSIONS_QUERY_ROOT, localUserId, batchId, 'lines'],
+        submissionLinesQueryKey(localUserId, batchId),
         (current) => current && { ...current, items: current.items.map((item) => (item.id === dismissed.id ? dismissed : item)) },
       );
       setDismissNotice(`Batch line ${dismissTarget.lineNumber} was dismissed.`);
@@ -431,7 +410,7 @@ function BatchLines({
                       <a
                         className="batch-line-request-link"
                         data-request-id={line.requestId}
-                        href={batchRequestHref(batchId, line.requestId)}
+                        href={batchHref(batchId, line.requestId)}
                         aria-label={`Open request from batch line ${lineNumber}`}
                         onClick={(event) => {
                           if (!isPlainClick(event)) return;

@@ -1,3 +1,5 @@
+import type { SubmissionLine, SubmissionLineStatus } from './submissionApi';
+
 const preservedTokens = new Set(['ITDM', 'PMO', 'N1', 'N2', 'N3']);
 
 // The API keeps its original enum names; the screens speak of groups, not teams.
@@ -35,4 +37,40 @@ export function decisionStateLabel(value: string): string {
 /** Turns a module role such as `ALLOCATION_ADMIN` into `Admin`. */
 export function roleLabel(role: string): string {
   return enumLabel(role.replace(/^ALLOCATION_/, ''));
+}
+
+// Removal actions of a request taken out of operation (WITHDRAWN, ADMIN_REMOVED, EXPIRED).
+export const REQUEST_REMOVAL_ACTION_LABELS = {
+  WITHDRAWN: 'Withdrawn by requester',
+  ADMIN_REMOVED: 'Removed by an administrator',
+  EXPIRED: 'Presentation deadline expired',
+} as const;
+
+/** Readable label for a request removal action; unknown values fall back to `enumLabel`. */
+export function removalActionLabel(value: string): string {
+  return (REQUEST_REMOVAL_ACTION_LABELS as Record<string, string>)[value] ?? enumLabel(value);
+}
+
+// Processing state of a request batch line.
+export const SUBMISSION_LINE_STATUS_LABELS = {
+  RECEIVED: 'Processing',
+  PROCESSING: 'Processing',
+  SUCCEEDED: 'Succeeded',
+  FAILED: 'Failed',
+} as const satisfies Record<SubmissionLineStatus, string>;
+
+/** Readable label for a batch line status; received and processing lines both read as processing. */
+export function lineStatusLabel(status: SubmissionLineStatus): string {
+  return SUBMISSION_LINE_STATUS_LABELS[status];
+}
+
+// Closure of a definitive batch line failure (ADR-028).
+export const SUBMISSION_LINE_CLOSURE_LABELS = {
+  dismissed: 'Dismissed',
+  retried: 'Retried',
+} as const satisfies Record<NonNullable<SubmissionLine['closure']>, string>;
+
+/** Visible state of a closed failure; null while the failure is open. */
+export function lineClosureLabel(closure: SubmissionLine['closure']): string | null {
+  return closure ? SUBMISSION_LINE_CLOSURE_LABELS[closure] : null;
 }

@@ -3,11 +3,13 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { formatBusinessTimestamp } from '../timeAndHours';
 import {
   getSubmissionCollection,
-  SUBMISSIONS_QUERY_ROOT,
+  pendingLineCount,
+  submissionsQueryKey,
   type SubmissionSummary,
 } from '../submissionApi';
 import { hasSubmissionAccessError } from '../submissionOutbox';
-import { rowsFromPages } from './shared';
+import { openFailuresLabel } from './OpenFailures';
+import { POLLING_QUERY_OPTIONS, rowsFromPages } from './shared';
 
 interface SubmissionHistoryProps {
   localUserId: string;
@@ -16,10 +18,6 @@ interface SubmissionHistoryProps {
   /** Opens the batch drawer. */
   onOpenSubmission: (submission: SubmissionSummary) => void;
   onAccessDenied: () => void;
-}
-
-export function openFailuresLabel(count: number): string {
-  return `${count} open ${count === 1 ? 'failure' : 'failures'}`;
 }
 
 /** List row of a request batch, so focus can go back to it when its drawer closes. */
@@ -35,14 +33,11 @@ export function SubmissionHistory({
   onAccessDenied,
 }: SubmissionHistoryProps) {
   const submissionsQuery = useInfiniteQuery({
-    queryKey: [...SUBMISSIONS_QUERY_ROOT, localUserId],
+    queryKey: submissionsQueryKey(localUserId),
     queryFn: ({ pageParam }) => getSubmissionCollection(localUserId, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.page.nextCursor ?? undefined,
-    refetchInterval: 30_000,
-    refetchIntervalInBackground: false,
-    refetchOnWindowFocus: true,
-    retry: false,
+    ...POLLING_QUERY_OPTIONS,
   });
 
   const submissions = useMemo(() => rowsFromPages<SubmissionSummary>(submissionsQuery.data), [submissionsQuery.data]);
@@ -87,7 +82,7 @@ export function SubmissionHistory({
               >
                 <span className="submission-list-title">
                   <strong>Request batch</strong>
-                  <small>{submission.counts.received + submission.counts.processing + submission.counts.succeeded + submission.counts.failed} lines</small>
+                  <small>{pendingLineCount(submission.counts) + submission.counts.succeeded + submission.counts.failed} lines</small>
                   {submission.openFailures > 0 && (
                     <span className="status-badge status-badge-failed submission-open-failures">
                       {openFailuresLabel(submission.openFailures)}
@@ -96,7 +91,7 @@ export function SubmissionHistory({
                 </span>
                 <span>{formatBusinessTimestamp(submission.receivedAt)}</span>
                 <span>{submission.counts.succeeded} succeeded · {submission.counts.failed} failed</span>
-                <span>{submission.counts.received + submission.counts.processing} processing</span>
+                <span>{pendingLineCount(submission.counts)} processing</span>
               </button>
             ))}
           </div>
