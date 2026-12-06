@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboa
 import { createPortal } from 'react-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFieldArray, useForm, useWatch, type UseFormReturn } from 'react-hook-form';
-import { PlusIcon, XIcon } from '../../../shared-ui/src/Icons';
+import { EditIcon, PlusIcon, TrashIcon, XIcon } from '../../../shared-ui/src/Icons';
 import { NOTIFICATIONS_QUERY_ROOT } from '../notificationsApi';
 import { REQUESTS_QUERY_ROOT } from '../requestApi';
 import { REQUEST_QUEUES_QUERY_ROOT } from '../requestQueueApi';
@@ -107,7 +107,7 @@ function LineEditor({
   disabled: boolean;
   children: React.ReactNode;
 }) {
-  const { control, register, setValue, getValues, formState: { errors: rowErrors } } = form;
+  const { control, register, setValue, getValues, clearErrors, formState: { errors: rowErrors } } = form;
   const [selectedGroupId, selectedProfileId, startDate] = useWatch({
     control,
     name: ['groupId', 'resourceProfileId', 'startDate'],
@@ -124,7 +124,14 @@ function LineEditor({
             aria-label={`Group for line ${index + 1}`}
             {...register('groupId', {
               required: 'Choose a group.',
-              onChange: () => setValue('resourceProfileId', '', { shouldDirty: true, shouldValidate: true }),
+              // Changing the group empties the profile. Only validate it again once the user has
+              // tried to add the line; otherwise the empty profile shows "Choose a resource profile."
+              // and, in onSubmit mode, the message would not clear when a profile is picked.
+              onChange: () => {
+                const { isSubmitted } = form.formState;
+                setValue('resourceProfileId', '', { shouldDirty: true, shouldValidate: isSubmitted });
+                if (!isSubmitted) clearErrors('resourceProfileId');
+              },
             })}
             aria-invalid={Boolean(rowErrors?.groupId)}
             value={selectedGroupId ?? ''}
@@ -603,7 +610,7 @@ function NewRequestDrawerContent({
                               {editingIndex === null ? 'Discard draft' : 'Cancel'}
                             </button>
                           )}
-                          <button type="submit" className="secondary-button ui-inline-btn" disabled={lineSubmitting || (editingIndex === null && fields.length >= 100)}>
+                          <button type="submit" className={`${linePending ? 'primary-button' : 'accent-outline-button'} ui-inline-btn`} disabled={lineSubmitting || (editingIndex === null && fields.length >= 100)}>
                             {editingIndex === null && <PlusIcon size={15} />}
                             <span>{editingIndex === null ? 'Add request line' : 'Save changes'}</span>
                           </button>
@@ -628,7 +635,9 @@ function NewRequestDrawerContent({
                             <div className="submission-card-actions">
                               <button
                                 type="button"
-                                className="text-button"
+                                className="line-icon-button"
+                                aria-label={`Edit line ${index + 1}`}
+                                title={`Edit line ${index + 1}`}
                                 disabled={linePending || lineSubmitting}
                                 onClick={() => {
                                   setEditingIndex(index);
@@ -636,15 +645,17 @@ function NewRequestDrawerContent({
                                   requestAnimationFrame(() => lineForm.setFocus('groupId'));
                                 }}
                               >
-                                Edit line {index + 1}
+                                <EditIcon size={18} />
                               </button>
                               <button
                                 type="button"
-                                className="text-button"
+                                className="line-icon-button line-icon-button-danger"
+                                aria-label={`Remove line ${index + 1}`}
+                                title={`Remove line ${index + 1}`}
                                 disabled={linePending || lineSubmitting}
                                 onClick={() => remove(index)}
                               >
-                                Remove line {index + 1}
+                                <TrashIcon size={18} />
                               </button>
                             </div>
                           </div>
