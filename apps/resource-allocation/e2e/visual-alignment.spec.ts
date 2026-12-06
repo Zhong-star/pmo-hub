@@ -251,10 +251,10 @@ test('keeps all workspace areas and notifications menu readable in both themes a
       }
       if (area.page === 'allocations') {
         await expect(page.getByRole('button', { name: 'View allocation ITDM-84' })).toBeVisible();
-        const optionalFilter = page.locator('.allocation-filters input[placeholder="Optional"]').first();
-        const placeholderColors = await optionalFilter.evaluate((input) => ({
-          foreground: getComputedStyle(input, '::placeholder').color,
-          background: getComputedStyle(input).backgroundColor,
+        const filterSelect = page.locator('.allocation-filters select').first();
+        const placeholderColors = await filterSelect.evaluate((select) => ({
+          foreground: getComputedStyle(select).color,
+          background: getComputedStyle(select).backgroundColor,
         }));
         expect(contrastRatio(placeholderColors.foreground, placeholderColors.background)).toBeGreaterThanOrEqual(4.5);
       }

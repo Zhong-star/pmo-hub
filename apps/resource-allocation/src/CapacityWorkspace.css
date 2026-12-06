@@ -61,7 +61,7 @@
 .capacity-field select,
 .capacity-field textarea {
   width: 100%;
-  min-height: 42px;
+  min-height: var(--control-height);
   padding: 8px 11px;
   border: 1px solid var(--control-border);
   border-radius: var(--control-radius);
@@ -103,7 +103,6 @@
 .capacity-list-heading { align-items: end; }
 .capacity-list-heading p,
 .capacity-history-panel .capacity-list-heading p { max-width: 740px; margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
-.capacity-empty-state { margin: 0; padding: 24px; border: 1px dashed var(--border-strong); border-radius: var(--control-radius); color: var(--muted); text-align: center; }
 .capacity-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .capacity-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--surface-subtle); }
 .capacity-card-content { min-width: 0; }
@@ -117,7 +116,7 @@
 .capacity-inactive-badge { background: var(--warning-background); color: var(--warning-text); }
 .capacity-card-details { grid-template-columns: repeat(3, minmax(110px, 1fr)); margin-top: 14px; }
 .capacity-card-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-.capacity-card-actions button { min-height: 36px; }
+.capacity-card-actions button { min-height: var(--control-height); }
 .capacity-card-actions .capacity-remove-link { color: var(--error-text); }
 .capacity-card-actions button:disabled { color: var(--muted); cursor: not-allowed; opacity: .7; }
 .capacity-inactive-note { margin: 12px 0 0; color: var(--warning-text); font-size: 13px; line-height: 1.45; }
@@ -168,7 +167,7 @@
 .capacity-compare-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; }
 .capacity-compare-controls label { display: grid; gap: 5px; color: var(--text-body); font-size: 13px; font-weight: 600; }
 .capacity-compare-controls input, .capacity-compare-controls select {
-  min-height: 38px;
+  min-height: var(--control-height);
   padding: 6px 10px;
   border: 1px solid var(--control-border);
   border-radius: var(--control-radius);

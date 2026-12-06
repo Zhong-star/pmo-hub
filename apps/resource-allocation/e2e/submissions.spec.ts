@@ -338,7 +338,7 @@ test('recovers a submitted request that later expired and opens its retained aud
 
   await openAsUser(page, false);
   await expect(page.getByRole('heading', { name: 'Request batches' })).toBeVisible();
-  await expect(page.getByText('Request created:', { exact: false })).toContainText(requestId);
+  await expect(page.getByText('Request created.')).toHaveAttribute('data-request-id', requestId);
   await expect(page.getByText('Current outcome: Removed from operation · expired')).toBeVisible();
   await expect(page.getByRole('button', { name: /Correct and retry/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Open retained audit record' })).toHaveAttribute('href', `/resource-allocation/?page=requests&auditId=${requestId}`);

@@ -602,7 +602,7 @@ test('updates Allocations, capacity load, Request queues, and Notifications imme
   const initialQueueFetches = teamDecisionFetches;
 
   await navigateToArea(page, 'requests');
-  await page.getByRole('button', { name: new RegExp(requestId) }).click();
+  await page.locator(`[data-request-id="${requestId}"]`).click();
   const detail = page.getByRole('region', { name: 'ITDM-10' });
   const allocationsRegion = page.getByRole('region', { name: 'Allocations' });
 
@@ -772,7 +772,7 @@ test('updates Presentation queue and Submission results immediately without relo
   await navigateToArea(page, 'requests');
   await expect(submissionsPanel).toContainText('12 hours per week');
 
-  await page.getByRole('button', { name: new RegExp(requestId) }).click();
+  await page.locator(`[data-request-id="${requestId}"]`).click();
   await detail.getByRole('button', { name: 'Edit request' }).click();
   await detail.getByLabel('Weekly hours').fill('18');
   await detail.getByRole('button', { name: 'Save request changes' }).click();
@@ -783,7 +783,7 @@ test('updates Presentation queue and Submission results immediately without relo
   await expect(submissionsPanel).toContainText('18 hours per week');
   expect(state.accessCount).toBe(1);
 
-  await page.getByRole('button', { name: new RegExp(requestId) }).click();
+  await page.locator(`[data-request-id="${requestId}"]`).click();
   await detail.getByRole('button', { name: 'Withdraw request' }).click();
   const dialog = page.getByRole('dialog', { name: 'Withdraw this request?' });
   await dialog.getByLabel('Reason for withdrawal').fill('No longer needed.');
@@ -943,7 +943,7 @@ test('updates Exceptions, Revalidation queues, Submissions, and Notifications im
   const submissionsPanel = page.getByRole('region', { name: 'Request batches' });
 
   // 1) Contest denial -> appears immediately in Admin exceptions queue + Notifications + Submissions
-  await requestsRegion.getByRole('button', { name: new RegExp(deniedId) }).click();
+  await requestsRegion.locator(`[data-request-id="${deniedId}"]`).click();
   await requestsRegion.getByRole('button', { name: 'Contest denial' }).click();
   await requestsRegion.getByLabel('Reason for contesting').fill('Priority project requires review.');
   await requestsRegion.getByRole('button', { name: 'Submit contest' }).click();
@@ -959,7 +959,7 @@ test('updates Exceptions, Revalidation queues, Submissions, and Notifications im
   expect(state.accessCount).toBe(1);
 
   // 2) Cancel revalidation -> disappears immediately from Revalidation queue + updates Notifications
-  await requestsRegion.getByRole('button', { name: new RegExp(revalidationId) }).click();
+  await requestsRegion.locator(`[data-request-id="${revalidationId}"]`).click();
   await requestsRegion.getByRole('button', { name: 'Cancel request' }).click();
   await requestsRegion.getByLabel('Reason for cancellation').fill('Scope dropped.');
   await requestsRegion.getByRole('button', { name: 'Confirm cancellation' }).click();
@@ -1097,7 +1097,7 @@ test('updates Requests and Notifications immediately without reload when an allo
 
   await expect(allocDetail).toContainText('Suspended');
   await navigateToArea(page, 'requests');
-  await page.getByRole('button', { name: new RegExp(requestId) }).click();
+  await page.locator(`[data-request-id="${requestId}"]`).click();
   await expect(requestDetail.getByRole('region', { name: 'Approved allocation' })).toContainText('Suspended');
   const notificationsRegion = await openNotificationsMenu(page);
   await expect(notificationsRegion.locator('.notifications-menu__lesson-ref', { hasText: 'Allocation suspended' })).toBeVisible();

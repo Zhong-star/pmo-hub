@@ -218,14 +218,14 @@ test('gates Request batches Load more and Try again buttons during active fetche
   const panel = page.getByRole('region', { name: 'Request batches' });
   const loadMoreButton = panel.locator('.load-submissions-button');
 
-  await expect(panel.getByText('sub-1', { exact: false }).first()).toBeVisible();
+  await expect(panel.locator('.submission-list-item').first()).toBeVisible();
   await expect(loadMoreButton).toBeEnabled();
 
   // Fail page 2 -> localized error only, sub-1 stays visible, no top-level banner
   await loadMoreButton.click();
   await expect(panel.getByText('More saved submissions could not be loaded.')).toBeVisible();
   await expect(panel.getByText('Saved submissions could not be loaded. You can retry without losing the current form.')).toHaveCount(0);
-  await expect(panel.getByText('sub-1', { exact: false }).first()).toBeVisible();
+  await expect(panel.locator('.submission-list-item').first()).toBeVisible();
 
   const localizedRetry = panel.locator('.load-more-error').getByRole('button', { name: 'Try again' });
   await expect(localizedRetry).toBeEnabled();

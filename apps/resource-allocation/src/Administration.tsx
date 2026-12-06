@@ -467,7 +467,7 @@ function RecordTable({
 
   function editButton(record: AdminRecord & { id: string }) {
     return (
-      <button className="text-button ui-inline-btn" type="button" aria-label={`Edit ${collectionSingularLabels[collection]} ${recordLabel(collection, record)}`} onClick={(event) => onEdit(record, event.currentTarget)}>
+      <button className="secondary-button ui-inline-btn" type="button" aria-label={`Edit ${collectionSingularLabels[collection]} ${recordLabel(collection, record)}`} onClick={(event) => onEdit(record, event.currentTarget)}>
         <EditIcon size={14} />
         <span>Edit</span>
       </button>

@@ -237,9 +237,10 @@ export function RequestCollection({
                   key={item.id}
                   className={`request-list-item${selectedRequestId === item.id ? ' request-list-item-selected' : ''}`}
                   aria-pressed={selectedRequestId === item.id}
+                  data-request-id={item.id}
                   onClick={() => onOpenRequest(item)}
                 >
-                  <span className="request-list-heading"><strong>{item.requestedConditions.initiativeCode} · {item.requestedConditions.initiativeName}</strong><small>{item.id}</small></span>
+                  <span className="request-list-heading"><strong className="request-list-title">{item.requestedConditions.initiativeCode} · {item.requestedConditions.initiativeName}</strong></span>
                   <span>{item.requestedConditions.groupName} · {item.requestedConditions.resourceProfileName}</span>
                   <span className="tabular-cell">{formatDateRange(item.requestedConditions.startDate, item.requestedConditions.endDate)}</span>
                   <span className={decisionStatusBadgeClass(item.decisionState)}>{decisionStates.find((state) => state.value === item.decisionState)?.label ?? item.decisionState}</span>

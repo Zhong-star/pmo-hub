@@ -241,7 +241,7 @@ select:focus-visible, button:focus-visible, a:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 38px;
+  min-height: var(--control-height);
   margin-top: auto;
   padding: 0 15px;
   border-radius: var(--button-radius);

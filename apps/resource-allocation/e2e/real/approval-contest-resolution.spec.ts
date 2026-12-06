@@ -69,9 +69,9 @@ test('approves with changes, takes the contest to Pre N3, and resolves it into t
   await expect(requesterPage.getByRole('heading', { name: 'Review your requests' })).toBeVisible();
   await requesterPage.getByRole('button', { name: 'Send 1 request' }).click();
   await expect(requesterPage.getByRole('status').filter({ hasText: /Submission .* was received/ })).toBeVisible();
-  const created = requesterPage.getByText(/Request created:/);
+  const created = requesterPage.getByText('Request created.');
   await expect(created).toBeVisible({ timeout: 90_000 });
-  const requestId = (await created.textContent())?.match(/[0-9a-f-]{36}/i)?.[0];
+  const requestId = await created.getAttribute('data-request-id');
   expect(requestId).toBeTruthy();
 
   // Admin: refers the request from the presentation queue to the group's leadership.

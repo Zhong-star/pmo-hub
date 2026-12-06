@@ -24,6 +24,7 @@ import {
   changeAllocationState,
   getAllocation,
   getAllocationHistory,
+  getAllocationFilterOptions,
   getAllocationLoad,
   getAllocations,
   allocationCategoryLabel,
@@ -222,6 +223,19 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
   const filterForm = useForm<AllocationFilterForm>({ defaultValues: emptyFilterForm() });
   const actionForm = useForm<AllocationActionForm>({ defaultValues: { reason: '' }, mode: 'onSubmit', reValidateMode: 'onChange' });
   const { reset: resetActionForm } = actionForm;
+
+  const filterOptionsQuery = useQuery({
+    queryKey: [...ALLOCATIONS_QUERY_ROOT, localUserId, 'filter-options'],
+    queryFn: () => getAllocationFilterOptions(localUserId),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const filterOptions = filterOptionsQuery.data;
+  // Filters apply as soon as a choice changes, like every other filter bar in the portal.
+  useEffect(() => {
+    const subscription = filterForm.watch((values) => setFilters(filtersFromForm(values as AllocationFilterForm)));
+    return () => subscription.unsubscribe();
+  }, [filterForm]);
 
   const filterKey = useMemo(() => JSON.stringify(filters), [filters]);
   const allocationQuery = useInfiniteQuery({
@@ -543,7 +557,7 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
         </div>
 
         <div className="collection-surface">
-          <form className="allocation-filters collection-toolbar" onSubmit={filterForm.handleSubmit((values) => setFilters(filtersFromForm(values)))}>
+          <form className="allocation-filters collection-toolbar" onSubmit={(event) => event.preventDefault()}>
             <div className="collection-toolbar__bar">
               <span className="collection-toolbar__title">
                 <SlidersIcon size={15} />
@@ -579,20 +593,32 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
             </div>
             <div id="allocation-filter-controls" className="collection-toolbar__controls" hidden={!filtersOpen}>
               <label className="collection-filter-field">
-                <span>Initiative ID</span>
-                <input {...filterForm.register('initiativeId')} placeholder="Optional" />
+                <span>Initiative</span>
+                <select {...filterForm.register('initiativeId')}>
+                  <option value="">All initiatives</option>
+                  {filterOptions?.initiatives.map((option) => <option key={option.id} value={option.id}>{option.code} · {option.name}</option>)}
+                </select>
               </label>
               <label className="collection-filter-field">
-                <span>Person ID</span>
-                <input {...filterForm.register('personId')} placeholder="Optional" />
+                <span>Person</span>
+                <select {...filterForm.register('personId')}>
+                  <option value="">All people</option>
+                  {filterOptions?.people.map((option) => <option key={option.id} value={option.id}>{option.displayName}</option>)}
+                </select>
               </label>
               <label className="collection-filter-field">
-                <span>Group ID</span>
-                <input {...filterForm.register('groupId')} placeholder="Optional" />
+                <span>Group</span>
+                <select {...filterForm.register('groupId')}>
+                  <option value="">All groups</option>
+                  {filterOptions?.groups.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+                </select>
               </label>
               <label className="collection-filter-field">
-                <span>Resource profile ID</span>
-                <input {...filterForm.register('resourceProfileId')} placeholder="Optional" />
+                <span>Resource profile</span>
+                <select {...filterForm.register('resourceProfileId')}>
+                  <option value="">All profiles</option>
+                  {filterOptions?.profiles.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+                </select>
               </label>
               <label className="collection-filter-field">
                 <span>Operational state</span>
@@ -609,9 +635,6 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
                 <span>Effective period to</span>
                 <input type="date" {...filterForm.register('periodEnd')} />
               </label>
-              <div className="collection-filter-actions">
-                <button type="submit" className="primary-button">Filter</button>
-              </div>
             </div>
           </form>
 

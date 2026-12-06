@@ -186,7 +186,7 @@ export function ProfileAdministration({ localUserId, role, onAccessDenied }: Pro
                       <td>{activeBadge(profile.active)}</td>
                       <td>
                         <button
-                          className="text-button ui-inline-btn"
+                          className="secondary-button ui-inline-btn"
                           type="button"
                           aria-label={`Edit resource profile ${profile.name}`}
                           onClick={() => openEditor({ mode: 'edit', id: profile.id })}

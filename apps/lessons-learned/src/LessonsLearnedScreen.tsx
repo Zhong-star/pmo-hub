@@ -8,7 +8,6 @@ import {
   BookOpenIcon,
   ChevronDownIcon,
   EditIcon,
-  EyeIcon,
   FileTextIcon,
   HomeIcon,
   InboxIcon,
@@ -1817,7 +1816,15 @@ export function LessonsLearnedScreen() {
                         <li key={draft.id}>
                           <div className="draft-list__main">
                             <div className="draft-list__title-row">
-                              <p className="draft-title">{draft.title}</p>
+                              <button
+                                className="submission-title-link draft-title"
+                                type="button"
+                                onClick={() => setSelectedSubmissionId(draft.id)}
+                                aria-label={`View ${draft.title}`}
+                                data-lesson-view-id={draft.id}
+                              >
+                                {draft.title}
+                              </button>
                               <span className={lessonStatusClass(draft.status)}>{lessonStatusLabel(draft.status)}</span>
                             </div>
                             <p className="draft-meta">{draft.status === 'Open' ? 'Draft' : 'Lesson'} #{draft.id} · {lessonStatusLabel(draft.status)}</p>
@@ -1854,29 +1861,8 @@ export function LessonsLearnedScreen() {
                                 <EditIcon size={14} />
                                 <span>Reopen</span>
                               </button>
-                              <button
-                                className="draft-cancel table-action-btn ui-inline-btn"
-                                type="button"
-                                onClick={() => setSelectedSubmissionId(draft.id)}
-                                aria-label={`View ${draft.title}`}
-                                data-lesson-view-id={draft.id}
-                              >
-                                <EyeIcon size={14} />
-                                <span>View</span>
-                              </button>
                             </div>
-                          ) : (
-                            <button
-                              className="draft-cancel table-action-btn ui-inline-btn"
-                              type="button"
-                              onClick={() => setSelectedSubmissionId(draft.id)}
-                              aria-label={`View ${draft.title}`}
-                              data-lesson-view-id={draft.id}
-                            >
-                              <EyeIcon size={14} />
-                              <span>View</span>
-                            </button>
-                          )}
+                          ) : null}
                         </li>
                       ))}
                     </ul>

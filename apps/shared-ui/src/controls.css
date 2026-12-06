@@ -150,7 +150,14 @@ button.back-link {
 }
 
 /* One empty state for every list: muted text where the list would be, no box. */
-.empty-state {
+/* One empty state everywhere: muted text where the list would be, no border, optional action below. */
+.empty-state,
+.collection-surface__empty,
+.capacity-empty-state,
+.allocation-empty,
+.draft-empty,
+.home-activity-empty,
+.home-feed-empty {
   display: grid;
   justify-items: start;
   gap: 10px;

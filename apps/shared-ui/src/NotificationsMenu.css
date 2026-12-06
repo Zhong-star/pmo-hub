@@ -7,7 +7,7 @@
   position: relative;
   display: inline-grid;
   width: 40px;
-  height: 40px;
+  height: var(--control-height);
   place-items: center;
   padding: 0;
   border: 1px solid transparent;
@@ -86,7 +86,7 @@
 .notifications-menu__mark-read,
 .notifications-menu__load-more,
 .notifications-menu__retry {
-  min-height: 36px;
+  min-height: var(--control-height);
   padding: 6px 12px;
   border: 1px solid var(--surface-border);
   border-radius: var(--control-radius);
@@ -243,8 +243,8 @@
 
 @media (max-width: 520px) {
   .notifications-menu__trigger {
-    width: 36px;
-    height: 36px;
+    width: var(--control-height);
+    height: var(--control-height);
   }
 
   .notifications-menu__panel {

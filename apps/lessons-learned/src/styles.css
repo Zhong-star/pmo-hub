@@ -239,7 +239,7 @@ h1 + .api-status {
 }
 
 .table-action-btn {
-  min-height: 34px;
+  min-height: var(--control-height);
   padding: 5px 10px;
   font-size: 13px;
 }
@@ -256,13 +256,12 @@ h1 + .api-status {
 
 .draft-form h2, .draft-dialog h2 { margin: 0 0 4px; font-size: 18px; }
 .draft-form label { font-size: 13.5px; font-weight: 600; }
-.draft-form input { min-height: 42px; padding: 9px 12px; border: 1px solid var(--surface-border); border-radius: var(--control-radius); background: var(--surface); color: var(--text); font: inherit; }
+.draft-form input { min-height: var(--control-height); padding: 9px 12px; border: 1px solid var(--surface-border); border-radius: var(--control-radius); background: var(--surface); color: var(--text); font: inherit; }
 .draft-form input[aria-invalid='true'] { border-color: var(--warning-indicator); }
 .draft-helper, .draft-meta { margin: 0; color: var(--muted); font-size: 13px; }
 .draft-error { margin: 0; color: var(--warning-text); font-size: 14px; }
 .draft-success { padding: 12px 14px; border: 1px solid var(--status-border); border-radius: var(--control-radius); background: var(--status-background); color: var(--status-text); }
 .draft-form-actions { display: flex; align-items: center; gap: 10px; margin-top: 5px; }
-.draft-empty { padding: 16px 0; color: var(--muted); }
 
 .collection-surface__error {
   padding: 14px 16px;
@@ -351,8 +350,8 @@ h1 + .api-status {
 .submission-title-link:hover { color: var(--link-hover); text-decoration: underline; text-underline-offset: 3px; }
 .submission-title-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .library-description { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; font-weight: 400; line-height: 1.45; max-width: 28ch; }
-.submission-table .submission-actions { gap: 6px; justify-content: flex-start; }
-.submission-table .vote-button { min-height: 32px; min-width: 48px; padding: 4px 8px; font-size: 12.5px; white-space: nowrap; }
+.submission-table .submission-actions { flex-wrap: nowrap; gap: 6px; justify-content: flex-start; }
+.submission-table .vote-button { min-height: var(--control-height); min-width: 48px; padding: 4px 8px; font-size: 12.5px; white-space: nowrap; }
 
 .visually-hidden {
   position: absolute;
@@ -379,7 +378,7 @@ h1 + .api-status {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: var(--control-height);
   min-width: 56px;
   padding: 5px 10px;
   border: 1px solid var(--surface-border);
@@ -617,7 +616,7 @@ h1 + .api-status {
 
 .profile-card__action {
   align-self: flex-start;
-  min-height: 40px;
+  min-height: var(--control-height);
 }
 
 .profile-back-bar {
@@ -956,7 +955,7 @@ h1 + .api-status {
 }
 
 .home-section__view-all {
-  min-height: 36px;
+  min-height: var(--control-height);
   padding: 4px 8px;
   border: 0;
   border-radius: var(--control-radius);
@@ -1054,12 +1053,6 @@ h1 + .api-status {
   line-height: 1.4;
 }
 
-.home-activity-empty {
-  margin: 0;
-  padding: 20px 16px;
-  color: var(--muted);
-  font-size: 13.5px;
-}
 
 .home-feed-sidebar {
   min-width: 0;
@@ -1142,16 +1135,10 @@ h1 + .api-status {
   overflow-wrap: anywhere;
 }
 
-.home-feed-empty {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13.5px;
-  line-height: 1.5;
-}
 
 .home-feed-card__footer-link {
   justify-self: start;
-  min-height: 36px;
+  min-height: var(--control-height);
   padding: 4px 8px;
   margin-left: -8px;
   border: 0;

@@ -5,7 +5,6 @@ import {
   CheckCircleIcon,
   ChevronDownIcon,
   ClockIcon,
-  EyeIcon,
   InboxIcon,
   RefreshCwIcon,
   SearchIcon,
@@ -339,7 +338,6 @@ export function PmoDashboardView({
                   <th scope="col">Type</th>
                   <th scope="col">Status</th>
                   <th scope="col">Last activity</th>
-                  <th scope="col">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -350,7 +348,8 @@ export function PmoDashboardView({
                         className="submission-title-link"
                         type="button"
                         onClick={() => onViewLesson(lesson.id)}
-                        aria-label={`Open ${lesson.title}`}
+                        aria-label={`View ${lesson.title}`}
+                        data-lesson-view-id={lesson.id}
                       >
                         {lesson.title}
                       </button>
@@ -361,18 +360,6 @@ export function PmoDashboardView({
                     <td>{lesson.lessonType ?? '—'}</td>
                     <td><span className={lessonStatusClass(lesson.status)}>{lessonStatusLabel(lesson.status)}</span></td>
                     <td className="tabular-cell">{formatUtcTimestamp(lesson.lastActivityAt)}</td>
-                    <td>
-                      <button
-                        className="draft-cancel table-action-btn ui-inline-btn"
-                        type="button"
-                        onClick={() => onViewLesson(lesson.id)}
-                        aria-label={`View ${lesson.title}`}
-                        data-lesson-view-id={lesson.id}
-                      >
-                        <EyeIcon size={14} />
-                        <span>View</span>
-                      </button>
-                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -163,7 +163,6 @@ test('filters authorized allocations by inclusive effective overlap and shows we
   await panel.getByLabel('Effective period from').fill('2026-11-18');
   await panel.getByLabel('Effective period to').fill('2026-11-18');
   await panel.getByLabel('Operational state').selectOption('IN_PROGRESS');
-  await panel.getByRole('button', { name: 'Filter', exact: true }).click();
   await expect.poll(() => listedFilters.some((filters) =>
     filters.get('periodStart') === '2026-11-18'
     && filters.get('periodEnd') === '2026-11-18'

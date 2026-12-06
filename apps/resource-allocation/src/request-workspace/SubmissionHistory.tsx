@@ -79,7 +79,6 @@ function SubmissionResults({
       <div className="submission-results-heading">
         <div>
           <h3 id="submission-results-heading">Submission results</h3>
-          <p className="field-help">Submission ID: <code>{submissionId}</code></p>
         </div>
         <button
           type="button"
@@ -145,7 +144,7 @@ function SubmissionResults({
                   · {displayedHours} hours per week
                 </p>
                 {line.submittedConditions.comment && <p className="submission-result-comment">{line.submittedConditions.comment}</p>}
-                {line.status === 'SUCCEEDED' && line.requestId && <p className="submission-result-detail">Request created: <code>{line.requestId}</code></p>}
+                {line.status === 'SUCCEEDED' && line.requestId && <p className="submission-result-detail" data-request-id={line.requestId}>Request created.</p>}
                 {line.status === 'SUCCEEDED' && outcomeState && <p className="submission-result-detail">Current outcome: {outcomeState}</p>}
                 {line.requestOutcome && typeof line.requestOutcome === 'object' && line.requestOutcome.status === 'REMOVED' && line.requestId && (
                   <>
@@ -258,7 +257,7 @@ export function SubmissionHistory({
               >
                 <span className="submission-list-title">
                   <strong>Request batch</strong>
-                  <small>{submission.id}</small>
+                  <small>{submission.counts.received + submission.counts.processing + submission.counts.succeeded + submission.counts.failed} lines</small>
                 </span>
                 <span>{formatBusinessTimestamp(submission.receivedAt)}</span>
                 <span>{submission.counts.succeeded} succeeded · {submission.counts.failed} failed</span>
