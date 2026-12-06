@@ -259,10 +259,16 @@ export class SubmissionRequestOutcomeDto {
   @ApiPropertyOptional({ type: String, format: 'date-time' })
   removedAt?: string;
 
-  @ApiPropertyOptional({ enum: ResourceRequestDecisionState })
+  @ApiPropertyOptional({
+    enum: ResourceRequestDecisionState,
+    description: 'Decision state of the created request. Batch line listings report the current state while the request remains in operation.',
+  })
   decisionState?: ResourceRequestDecisionState;
 
-  @ApiPropertyOptional({ type: () => ResourceRequestConditionsDto })
+  @ApiPropertyOptional({
+    type: () => ResourceRequestConditionsDto,
+    description: 'Requested conditions of the created request. Batch line listings report the current conditions while the request remains in operation.',
+  })
   requestedConditions?: Partial<ResourceRequestConditionsDto>;
 }
 

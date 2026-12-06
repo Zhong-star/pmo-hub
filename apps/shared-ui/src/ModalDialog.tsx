@@ -29,7 +29,7 @@ export interface ModalDialogProps {
  * Focus the control that opened the dialog. A save often disables it for a moment, and a disabled
  * button cannot take focus, so wait for it to be enabled again (unless focus has moved elsewhere).
  */
-function restoreFocus(target: HTMLElement | null) {
+export function restoreFocus(target: HTMLElement | null) {
   if (!target?.isConnected) return;
   if (!target.matches(':disabled')) {
     target.focus();

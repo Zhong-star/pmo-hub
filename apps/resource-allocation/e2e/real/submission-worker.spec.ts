@@ -43,8 +43,11 @@ test('submits through the real API and shows the PostgreSQL worker result', asyn
   await expect(page.getByText(displayedRange(dateAfterBusinessDays(10), dateAfterBusinessDays(20)))).toBeVisible();
   await page.getByRole('button', { name: 'Send 1 request' }).click();
 
-  await expect(page.getByRole('status').filter({ hasText: /Submission .* was received/ })).toBeVisible();
-  await expect(page.getByText('Request created.')).toBeVisible({ timeout: 90_000 });
-  await expect(page.getByText('Succeeded', { exact: true })).toBeVisible();
-  await expect(page.getByText(/Current outcome:/)).toBeVisible();
+  // The new batch opens in its drawer right away; its lines move from Processing to the result without reloading.
+  const batch = page.getByRole('dialog', { name: 'Request batch', exact: true });
+  await expect(batch.getByRole('status').filter({ hasText: 'Request batch received. Lines keep processing if you close this page.' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Batches' })).toHaveAttribute('aria-selected', 'true');
+  await expect(batch.getByText(/^Request created/)).toBeVisible({ timeout: 90_000 });
+  await expect(batch.getByText('Succeeded', { exact: true })).toBeVisible();
+  await expect(batch.getByText('Request created · Current status: Waiting for presentation')).toBeVisible();
 });

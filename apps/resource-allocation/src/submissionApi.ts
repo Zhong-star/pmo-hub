@@ -31,6 +31,32 @@ export type SubmissionProblem = NonNullable<SubmissionLine['problem']>;
 export type SubmissionLineStatus = SubmissionLine['status'];
 export type SubmittedConditions = SubmissionLine['submittedConditions'];
 export type SubmissionReceipt = ApiResponse<'/api/resource-allocation/v1/submissions', 'post'>;
+export type OpenSubmissionFailures = ApiResponse<'/api/resource-allocation/v1/submissions/open-failures', 'get'>;
+
+/** Request batches of one requester; a prefix of every per-batch key below. */
+export function submissionsQueryKey(localUserId: string) {
+  return [...SUBMISSIONS_QUERY_ROOT, localUserId] as const;
+}
+
+/** One request batch (its summary and counts). */
+export function submissionQueryKey(localUserId: string, submissionId: string) {
+  return [...SUBMISSIONS_QUERY_ROOT, localUserId, submissionId] as const;
+}
+
+/** Lines of one request batch. */
+export function submissionLinesQueryKey(localUserId: string, submissionId: string) {
+  return [...SUBMISSIONS_QUERY_ROOT, localUserId, submissionId, 'lines'] as const;
+}
+
+/** Lines of a batch that are still waiting for the worker (received or processing). */
+export function pendingLineCount(counts: SubmissionCounts): number {
+  return counts.received + counts.processing;
+}
+
+/** Requester-wide open failure total. Under SUBMISSIONS_QUERY_ROOT so dismissals and new batches refresh it. */
+export function openSubmissionFailuresQueryKey(localUserId: string) {
+  return [...SUBMISSIONS_QUERY_ROOT, localUserId, 'open-failures'] as const;
+}
 
 export class SubmissionRequestError extends ResourceAllocationApiError {
   constructor(status: number | null, problem: ApiProblem | null) {
@@ -67,6 +93,18 @@ export async function getSubmissionCollection(localUserId: string, cursor: strin
     const response = await api.get<SubmissionCollection>(`${API_ROOT}/submissions`, {
       headers: headers(localUserId),
       params: { limit: 50, ...(cursor ? { cursor } : {}) } satisfies ApiQuery<'/api/resource-allocation/v1/submissions', 'get'>,
+    });
+    return response.data;
+  } catch (error) {
+    return throwRequestError(error);
+  }
+}
+
+/** Lines of the current requester that failed definitively and were neither dismissed nor retried (ADR-028). */
+export async function getOpenSubmissionFailures(localUserId: string): Promise<OpenSubmissionFailures> {
+  try {
+    const response = await api.get<OpenSubmissionFailures>(`${API_ROOT}/submissions/open-failures`, {
+      headers: headers(localUserId),
     });
     return response.data;
   } catch (error) {
@@ -113,6 +151,28 @@ export async function createSubmission(
     const response = await api.post<SubmissionReceipt>(`${API_ROOT}/submissions`, submission, {
       headers: { ...headers(localUserId), 'Idempotency-Key': idempotencyKey },
     });
+    return response.data;
+  } catch (error) {
+    return throwRequestError(error);
+  }
+}
+
+export type SubmissionLineUpdate = ApiRequestBody<'/api/resource-allocation/v1/submissions/{id}/lines/{lineId}', 'patch'>;
+
+/** Dismisses an open definitive failure (ADR-028). Dismissal cannot be undone. */
+export async function dismissSubmissionLine(
+  localUserId: string,
+  submissionId: string,
+  line: Pick<SubmissionLine, 'id' | 'version'>,
+): Promise<SubmissionLine> {
+  try {
+    const response = await api.patch<SubmissionLine>(
+      `${API_ROOT}/submissions/${encodeURIComponent(submissionId)}/lines/${encodeURIComponent(line.id)}`,
+      { closure: 'dismissed' } satisfies SubmissionLineUpdate,
+      {
+        headers: { ...headers(localUserId), 'If-Match': `"${line.version}"`, 'Content-Type': 'application/merge-patch+json' },
+      },
+    );
     return response.data;
   } catch (error) {
     return throwRequestError(error);

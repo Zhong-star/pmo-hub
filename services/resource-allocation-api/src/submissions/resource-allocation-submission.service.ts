@@ -3,14 +3,15 @@ import { createHash } from 'node:crypto';
 import { DataSource, type EntityManager } from 'typeorm';
 import { RESOURCE_ALLOCATION_DATA_SOURCE, RESOURCE_ALLOCATION_DATABASE_CONFIGURED } from '../database/database.module';
 import { ResourceAllocationException, translateResourceAllocationDatabaseError } from '../access/resource-allocation-problem';
-import { parseUuidHeader } from '../access/request-headers';
+import { parseStrongVersionIfMatch, parseUuidHeader } from '../access/request-headers';
 import { decodeOpaqueCursor, encodeOpaqueCursor } from '../common/opaque-cursor';
 import { ResourcePerson } from '../people/resource-person.entity';
 import { ResourceSubmission } from './resource-submission.entity';
 import { ResourceSubmissionLine } from './resource-submission-line.entity';
 import { ResourceSubmissionEntry } from './resource-submission-entry.entity';
-import { CreateResourceSubmissionRequestDto } from './submission-request.dto';
-import { ResourceSubmissionLineStatus } from './submission-category';
+import { CreateResourceSubmissionRequestDto, UpdateSubmissionLineRequestDto } from './submission-request.dto';
+import { ResourceSubmissionLineClosure, ResourceSubmissionLineStatus } from './submission-category';
+import { openFailurePredicate, submissionLineClosureFields, toStoredClosure, type ClosureSource } from './submission-line-closure';
 import { runIdempotentOperation } from '../administration/idempotency/run-idempotent-operation';
 
 const submissionOperation = 'submission.create';
@@ -53,6 +54,10 @@ export class ResourceAllocationSubmissionService {
     if (new Set(attemptKeys).size !== attemptKeys.length) {
       throw this.validationError('Each line in an envelope must have a distinct attemptKey.');
     }
+    const retryOrigins = input.lines.flatMap((line) => (line.retryOfLineId ? [line.retryOfLineId.toLowerCase()] : []));
+    if (new Set(retryOrigins).size !== retryOrigins.length) {
+      throw this.validationError('Each line in an envelope must retry a distinct retryOfLineId.');
+    }
     try {
       return await this.dataSource.transaction(async (manager) => {
         const actor = await this.requireActiveRequester(manager, localUserId);
@@ -85,7 +90,11 @@ export class ResourceAllocationSubmissionService {
               weeklyHours: inputLine.weeklyHours,
               ...(inputLine.comment === undefined ? {} : { comment: inputLine.comment }),
             };
-            const attemptPayloadHash = this.hashPayload(submittedConditions);
+            const retryOfLineId = inputLine.retryOfLineId?.toLowerCase();
+            // The origin is part of the attempt: replaying the attemptKey with another origin conflicts.
+            const attemptPayloadHash = this.hashPayload(
+              retryOfLineId === undefined ? submittedConditions : { ...submittedConditions, retryOfLineId },
+            );
             let line = await lines.findOne({
               where: { requesterId: actor.id, attemptKey: inputLine.attemptKey.toLowerCase() },
             });
@@ -94,6 +103,7 @@ export class ResourceAllocationSubmissionService {
                 throw new ResourceAllocationException('RESOURCE_CONFLICT', 'Attempt key already used', 409, 'This attemptKey was already used with different line content.');
               }
             } else {
+              if (retryOfLineId !== undefined) await this.lockRetryOrigin(manager, actor.id, retryOfLineId);
               line = await lines.save(lines.create({
                 submissionId: submission.id,
                 requesterId: actor.id,
@@ -109,12 +119,19 @@ export class ResourceAllocationSubmissionService {
                 claimedAt: null,
                 receivedAt: submission.receivedAt,
                 completedAt: null,
+                retryOfLineId: retryOfLineId ?? null,
               }));
+              if (retryOfLineId !== undefined) await this.closeRetryOrigin(manager, retryOfLineId, line.id);
             }
             await entries.insert({ submissionId: submission.id, lineId: line.id, lineNumber });
           }
           return this.toSubmissionResponse(submission, await this.countsForSubmission(manager, submission.id));
         });
+        if (operation.replayed && typeof (operation.result as { openFailures?: unknown }).openFailures !== 'number') {
+          // Receipts stored before ADR-028 lack openFailures; report the current count.
+          const counts = await this.countsForSubmission(manager, operation.result.id);
+          return { ...operation, result: { ...operation.result, openFailures: counts.openFailures } };
+        }
         return operation;
       });
     } catch (error) {
@@ -190,9 +207,16 @@ export class ResourceAllocationSubmissionService {
     }
     parameters.push(page.limit + 1);
     const found = await this.dataSource.query(`
-      SELECT line.*, entry.line_number AS entry_line_number
+      SELECT line.*, entry.line_number AS entry_line_number,
+        request.decision_state AS current_decision_state,
+        request.requested_conditions AS current_requested_conditions,
+        retry_batch.id AS retried_in_submission_id,
+        retry_batch.received_at AS retried_in_submission_received_at
       FROM resource_submission_entries AS entry
       INNER JOIN resource_submission_lines AS line ON line.id = entry.line_id
+      LEFT JOIN resource_requests AS request ON request.id = line.request_id AND request.removed_at IS NULL
+      LEFT JOIN resource_submission_lines AS retry ON retry.id = line.retried_by_line_id
+      LEFT JOIN resource_submissions AS retry_batch ON retry_batch.id = retry.submission_id
       WHERE entry.submission_id = $1 AND line.requester_id = $2 ${cursorFilter}
       ORDER BY entry.line_number ASC, line.id ASC
       LIMIT $${parameters.length}
@@ -218,6 +242,121 @@ export class ResourceAllocationSubmissionService {
         limit: page.limit,
       },
     };
+  }
+
+  /** Total open failures of the current requester across all of their batches (ADR-028). */
+  async countOpenFailures(localUserId: string | undefined) {
+    const actor = await this.requireActiveRequesterOutsideTransaction(localUserId);
+    try {
+      const rows = await this.dataSource.query(
+        `SELECT count(*)::integer AS open_failures
+         FROM resource_submission_lines AS line
+         WHERE line.requester_id = $1 AND ${openFailurePredicate}`,
+        [actor.id],
+      ) as Array<{ open_failures: number }>;
+      return { openFailures: Number(rows[0]?.open_failures ?? 0) };
+    } catch (error) {
+      throw translateResourceAllocationDatabaseError(error);
+    }
+  }
+
+  /**
+   * Closes an open definitive failure as dismissed (ADR-028). Dismissal is final. A line of another
+   * requester is reported as not found, like the other submission resources.
+   */
+  async updateLine(
+    localUserId: string | undefined,
+    submissionId: string,
+    lineId: string,
+    ifMatch: string | undefined,
+    input: UpdateSubmissionLineRequestDto,
+  ) {
+    this.ensureDatabaseAvailable();
+    const expectedVersion = parseStrongVersionIfMatch(ifMatch);
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        const actor = await this.requireActiveRequester(manager, localUserId);
+        const found = await manager.query(`
+          SELECT line.status, line.closure, line.version
+          FROM resource_submission_lines AS line
+          WHERE line.id = $1 AND line.requester_id = $2
+            AND EXISTS (
+              SELECT 1 FROM resource_submission_entries AS entry
+              INNER JOIN resource_submissions AS submission ON submission.id = entry.submission_id
+              WHERE entry.line_id = line.id AND entry.submission_id = $3 AND submission.requester_id = $2
+            )
+          FOR UPDATE OF line
+        `, [lineId, actor.id, submissionId]) as Array<{ status: string; closure: string | null; version: number }>;
+        if (found.length === 0) throw this.notFound('Batch line');
+        const line = found[0];
+        if (line.status !== ResourceSubmissionLineStatus.Failed || line.closure !== null) {
+          throw new ResourceAllocationException(
+            'INVALID_STATE_TRANSITION',
+            'Batch line cannot be dismissed',
+            422,
+            line.status === ResourceSubmissionLineStatus.Failed
+              ? 'This batch line failure is already closed.'
+              : 'Only a batch line that failed definitively can be dismissed.',
+          );
+        }
+        if (Number(line.version) !== expectedVersion) {
+          throw new ResourceAllocationException('PRECONDITION_FAILED', 'Precondition failed', 412, 'The batch line changed. Reload it before dismissing.');
+        }
+        const updated = await manager.query(`
+          WITH changed AS (
+            UPDATE resource_submission_lines
+            SET closure = $1, closed_at = clock_timestamp(), version = version + 1
+            WHERE id = $2
+            RETURNING *
+          )
+          SELECT * FROM changed
+        `, [toStoredClosure(input.closure), lineId]) as Array<Record<string, unknown>>;
+        return this.toLineResponseFromDatabaseRow(updated[0]);
+      });
+    } catch (error) {
+      throw translateResourceAllocationDatabaseError(error);
+    }
+  }
+
+  /**
+   * Locks the failed line a new attempt retries (ADR-028). Only the requester's own definitive
+   * failures can be retried, and only once: a line already closed by another attempt conflicts. A
+   * dismissed line can still be retried. Any error here rolls back the whole batch.
+   */
+  private async lockRetryOrigin(manager: EntityManager, requesterId: string, originId: string) {
+    const found = await manager.query(`
+      SELECT line.status, line.closure
+      FROM resource_submission_lines AS line
+      WHERE line.id = $1 AND line.requester_id = $2
+      FOR UPDATE
+    `, [originId, requesterId]) as Array<{ status: string; closure: string | null }>;
+    if (found.length === 0) throw this.notFound('Retried batch line');
+    const origin = found[0];
+    if (origin.status !== ResourceSubmissionLineStatus.Failed) {
+      throw new ResourceAllocationException(
+        'INVALID_STATE_TRANSITION',
+        'Batch line cannot be retried',
+        422,
+        'Only a batch line that failed definitively can be retried.',
+      );
+    }
+    if (origin.closure === ResourceSubmissionLineClosure.Retried) {
+      throw new ResourceAllocationException(
+        'RESOURCE_CONFLICT',
+        'Batch line already retried',
+        409,
+        'Another attempt already retried this batch line. Retry from the newest attempt instead.',
+      );
+    }
+  }
+
+  /** Closes a locked origin as retried by the new attempt; the newest attempt is the only one that can stay open. */
+  private async closeRetryOrigin(manager: EntityManager, originId: string, newLineId: string) {
+    await manager.query(`
+      UPDATE resource_submission_lines
+      SET closure = $1, closed_at = clock_timestamp(), retried_by_line_id = $2, version = version + 1
+      WHERE id = $3
+    `, [ResourceSubmissionLineClosure.Retried, newLineId, originId]);
   }
 
   private async requireActiveRequesterOutsideTransaction(localUserId: string | undefined) {
@@ -251,32 +390,38 @@ export class ResourceAllocationSubmissionService {
 
   private async countsForSubmission(manager: EntityManager, submissionId: string) {
     const rows = await manager.query(
-      `SELECT line.status, count(*)::integer AS count
+      `SELECT line.status, count(DISTINCT line.id)::integer AS count,
+         count(DISTINCT line.id) FILTER (WHERE ${openFailurePredicate})::integer AS open_failures
        FROM resource_submission_entries AS entry
        INNER JOIN resource_submission_lines AS line ON line.id = entry.line_id
        WHERE entry.submission_id = $1
        GROUP BY line.status`,
       [submissionId],
-    ) as Array<{ status: string; count: number }>;
-    const counts = { received: 0, processing: 0, succeeded: 0, failed: 0 };
+    ) as Array<{ status: string; count: number; open_failures: number }>;
+    const counts = { received: 0, processing: 0, succeeded: 0, failed: 0, openFailures: 0 };
     for (const row of rows) {
-      const key = row.status.toLowerCase() as keyof typeof counts;
+      const key = row.status.toLowerCase() as 'received' | 'processing' | 'succeeded' | 'failed';
       counts[key] = Number(row.count);
+      counts.openFailures += Number(row.open_failures);
     }
     return counts;
   }
 
-  private toSubmissionResponse(submission: ResourceSubmission, counts: { RECEIVED?: number; PROCESSING?: number; SUCCEEDED?: number; FAILED?: number } | { received: number; processing: number; succeeded: number; failed: number }) {
+  private toSubmissionResponse(
+    submission: ResourceSubmission,
+    counts: { received: number; processing: number; succeeded: number; failed: number; openFailures: number },
+  ) {
     return {
       id: submission.id,
       receivedAt: submission.receivedAt.toISOString(),
       lineCount: submission.lineCount,
       counts: {
-        received: 'received' in counts ? counts.received : counts.RECEIVED ?? 0,
-        processing: 'processing' in counts ? counts.processing : counts.PROCESSING ?? 0,
-        succeeded: 'succeeded' in counts ? counts.succeeded : counts.SUCCEEDED ?? 0,
-        failed: 'failed' in counts ? counts.failed : counts.FAILED ?? 0,
+        received: counts.received,
+        processing: counts.processing,
+        succeeded: counts.succeeded,
+        failed: counts.failed,
       },
+      openFailures: counts.openFailures,
     };
   }
 
@@ -294,7 +439,31 @@ export class ResourceAllocationSubmissionService {
       ...(line.problem ? { problem: line.problem as { code: string; message: string; detail?: string; title?: string } } : {}),
       receivedAt: receivedAt.toISOString(),
       ...(completedAt ? { completedAt: completedAt.toISOString() } : {}),
-      ...(line.request_outcome ? { requestOutcome: line.request_outcome as Record<string, unknown> } : {}),
+      ...(line.request_outcome ? { requestOutcome: this.currentRequestOutcome(line) } : {}),
+      ...submissionLineClosureFields({
+        version: Number(line.version),
+        closure: (line.closure ?? null) as ClosureSource['closure'],
+        closedAt: (line.closed_at ?? null) as ClosureSource['closedAt'],
+        retriedByLineId: (line.retried_by_line_id ?? null) as ClosureSource['retriedByLineId'],
+        retryOfLineId: (line.retry_of_line_id ?? null) as ClosureSource['retryOfLineId'],
+        retriedInSubmissionId: (line.retried_in_submission_id ?? null) as ClosureSource['retriedInSubmissionId'],
+        retriedInSubmissionReceivedAt: (line.retried_in_submission_received_at ?? null) as ClosureSource['retriedInSubmissionReceivedAt'],
+      }),
+    };
+  }
+
+  /**
+   * The outcome stored on the line is a snapshot taken when the worker created the request (or when
+   * it was removed). While the request is still in operation, report its current decision state and
+   * conditions instead, so a batch line never shows a stale status.
+   */
+  private currentRequestOutcome(line: Record<string, unknown>): Record<string, unknown> {
+    const stored = line.request_outcome as Record<string, unknown>;
+    if (stored.status === 'REMOVED' || !line.current_decision_state) return stored;
+    return {
+      ...stored,
+      decisionState: String(line.current_decision_state),
+      ...(line.current_requested_conditions ? { requestedConditions: line.current_requested_conditions } : {}),
     };
   }
 
@@ -310,6 +479,7 @@ export class ResourceAllocationSubmissionService {
         endDate: line.endDate,
         weeklyHours: line.weeklyHours,
         ...(line.comment === undefined ? {} : { comment: line.comment }),
+        ...(line.retryOfLineId === undefined ? {} : { retryOfLineId: line.retryOfLineId.toLowerCase() }),
       })),
     };
   }

@@ -151,7 +151,7 @@ test('shows the denial explanation and lets the requester contest into Pre N3 wi
   });
 
   await page.goto(`/resource-allocation/?requestId=${requestId}`);
-  const detail = page.getByRole('region', { name: 'ITDM-65' });
+  const detail = page.getByRole('dialog', { name: 'ITDM-65' });
   await expect(detail.getByText('The request does not fit current capacity.')).toBeVisible();
   await detail.getByRole('button', { name: 'Contest denial' }).click();
   await detail.getByLabel('Reason for contesting').fill('The new scope can be reduced to meet the deadline.');
@@ -213,7 +213,7 @@ test('lets the requester contest changed approval conditions only when the serve
   });
 
   await page.goto(`/resource-allocation/?requestId=${requestId}`);
-  const detail = page.getByRole('region', { name: 'ITDM-65' });
+  const detail = page.getByRole('dialog', { name: 'ITDM-65' });
   await expect(detail).toContainText('Approved with changes');
   await detail.getByRole('button', { name: 'Contest proposed changes' }).click();
   await detail.getByLabel('Reason for contesting').fill('The revised start date conflicts with the initiative schedule.');
@@ -248,7 +248,7 @@ test('does not offer a changed-proposal contest without the server action', asyn
   });
 
   await page.goto(`/resource-allocation/?requestId=${requestId}`);
-  const detail = page.getByRole('region', { name: 'ITDM-65' });
+  const detail = page.getByRole('dialog', { name: 'ITDM-65' });
   await expect(detail.locator('.request-metadata')).toContainText('Approved with changes');
   await expect(detail.getByRole('button', { name: 'Contest proposed changes' })).toHaveCount(0);
 });
@@ -285,7 +285,7 @@ test('lets the requester cancel a denial with a reason and keeps both explanatio
   });
 
   await page.goto(`/resource-allocation/?requestId=${requestId}`);
-  const detail = page.getByRole('region', { name: 'ITDM-65' });
+  const detail = page.getByRole('dialog', { name: 'ITDM-65' });
   await expect(detail.getByText('The request does not fit current capacity.')).toBeVisible();
   await detail.getByRole('button', { name: 'Cancel request' }).click();
   await detail.getByLabel('Reason for cancellation').fill('The initiative was paused.');

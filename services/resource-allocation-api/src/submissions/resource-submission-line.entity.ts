@@ -1,5 +1,5 @@
-import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
-import { ResourceSubmissionLineStatus } from './submission-category';
+import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, VersionColumn } from 'typeorm';
+import { ResourceSubmissionLineClosure, ResourceSubmissionLineStatus } from './submission-category';
 
 @Entity({ name: 'resource_submission_lines' })
 export class ResourceSubmissionLine {
@@ -50,4 +50,22 @@ export class ResourceSubmissionLine {
 
   @Column({ name: 'completed_at', type: 'timestamptz', nullable: true })
   completedAt!: Date | null;
+
+  /** Strong ETag version for line commands such as dismissal (ADR-027/028). */
+  @VersionColumn({ default: 1 })
+  version!: number;
+
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  closure!: ResourceSubmissionLineClosure | null;
+
+  @Column({ name: 'closed_at', type: 'timestamptz', nullable: true })
+  closedAt!: Date | null;
+
+  /** The newer attempt that closed this line as RETRIED. */
+  @Column({ name: 'retried_by_line_id', type: 'uuid', nullable: true })
+  retriedByLineId!: string | null;
+
+  /** The failed line this attempt was retried from ("Edit and retry"), if any. */
+  @Column({ name: 'retry_of_line_id', type: 'uuid', nullable: true })
+  retryOfLineId!: string | null;
 }

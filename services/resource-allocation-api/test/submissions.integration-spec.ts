@@ -281,6 +281,58 @@ describe('Tech Resource Allocation submissions (#60)', () => {
     expect(await dataSource!.query('SELECT id FROM resource_submissions')).toHaveLength(3);
   });
 
+  it('reports the current decision state and conditions of created requests on batch lines (#127)', async () => {
+    const fixture = await setup();
+    const linesFor = async (submissionId: string) => (await request(app!.getHttpServer())
+      .get(`/api/resource-allocation/v1/submissions/${submissionId}/lines`)
+      .set('X-PMO-Local-User-ID', fixture.requester.localUserId)
+      .expect(200)).body.items as Array<{ requestId: string; requestOutcome: Record<string, unknown> }>;
+    const submit = async (weeklyHours: number) => (await request(app!.getHttpServer())
+      .post('/api/resource-allocation/v1/submissions')
+      .set('X-PMO-Local-User-ID', fixture.requester.localUserId)
+      .set('Idempotency-Key', randomUUID())
+      .send(bodyFor(fixture, weeklyHours))
+      .expect(202)).body.id as string;
+
+    const decidedBatch = await submit(10);
+    const editedBatch = await submit(12);
+    expect(await app!.get(ResourceAllocationSubmissionWorker).processBatch(2)).toBe(2);
+    const [decidedLine] = await linesFor(decidedBatch);
+    const [editedLine] = await linesFor(editedBatch);
+    expect(decidedLine.requestOutcome).toMatchObject({ decisionState: 'WAITING_FOR_PRESENTATION', requestedConditions: { weeklyHours: 10 } });
+
+    // A later decision moves the request on; the line must follow it, not the snapshot taken at creation.
+    await dataSource!.query("UPDATE resource_requests SET decision_state = 'PENDING_TEAM_DECISION' WHERE id = $1", [decidedLine.requestId]);
+    expect((await linesFor(decidedBatch))[0].requestOutcome).toMatchObject({
+      decisionState: 'PENDING_TEAM_DECISION',
+      requestedConditions: { weeklyHours: 10 },
+    });
+
+    // An edit by the requester changes the conditions the line reports.
+    await request(app!.getHttpServer())
+      .patch(`/api/resource-allocation/v1/requests/${editedLine.requestId}`)
+      .set('X-PMO-Local-User-ID', fixture.requester.localUserId)
+      .set('If-Match', '"1"')
+      .send({ weeklyHours: 18.5 })
+      .expect(200);
+    expect((await linesFor(editedBatch))[0].requestOutcome).toMatchObject({
+      decisionState: 'WAITING_FOR_PRESENTATION',
+      requestedConditions: { weeklyHours: 18.5 },
+    });
+
+    // Once removed from operation, the line keeps the retained removal outcome.
+    await request(app!.getHttpServer())
+      .post(`/api/resource-allocation/v1/requests/${editedLine.requestId}/withdrawals`)
+      .set('X-PMO-Local-User-ID', fixture.requester.localUserId)
+      .set('If-Match', '"2"')
+      .set('Idempotency-Key', randomUUID())
+      .send({ reason: 'No longer needed.' })
+      .expect(200);
+    const [withdrawnLine] = await linesFor(editedBatch);
+    expect(withdrawnLine.requestOutcome).toMatchObject({ status: 'REMOVED', action: 'WITHDRAWN', reason: 'No longer needed.' });
+    expect(withdrawnLine.requestOutcome).not.toHaveProperty('decisionState');
+  });
+
   it('rejects envelopes containing more than one hundred lines before accepting any work', async () => {
     const fixture = await setup();
     const payload = bodyFor(fixture, 20);

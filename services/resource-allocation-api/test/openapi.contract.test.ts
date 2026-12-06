@@ -222,6 +222,58 @@ describe('backend-owned Resource Allocation OpenAPI contract', () => {
     expect(contract.components.schemas.RequestChangeReceiptDto.properties).toHaveProperty('version');
   });
 
+  it('documents batch line dismissal with If-Match, ETag, and open failure counts (ADR-028)', () => {
+    const root = '/api/resource-allocation/v1';
+    const dismiss = contract.paths[`${root}/submissions/{id}/lines/{lineId}`].patch;
+    expect(dismiss.parameters).toContainEqual(expect.objectContaining({ name: 'If-Match', required: true }));
+    expect(dismiss.requestBody?.content).toHaveProperty('application/merge-patch+json');
+    expect(dismiss.responses['200'].headers).toHaveProperty('ETag');
+    expect(dismiss.responses['200'].content).toMatchObject({
+      'application/json': { schema: { $ref: '#/components/schemas/ResourceSubmissionLineResponseDto' } },
+    });
+    for (const status of ['400', '404', '412', '422']) {
+      expect(dismiss.responses[status].content).toHaveProperty('application/problem+json');
+    }
+    expect(contract.components.schemas.UpdateSubmissionLineRequestDto.properties?.closure?.enum).toEqual(['dismissed']);
+    expect(contract.paths[`${root}/submissions/{id}/lines`].get.responses['200'].headers ?? {}).not.toHaveProperty('ETag');
+
+    const line = contract.components.schemas.ResourceSubmissionLineResponseDto;
+    expect(line.required).toContain('version');
+    expect(line.required ?? []).not.toContain('closure');
+    expect(line.properties?.closure?.enum).toEqual(['dismissed', 'retried']);
+    expect(line.properties).toHaveProperty('closedAt');
+    expect(line.properties).toHaveProperty('retriedByLineId');
+    expect(contract.components.schemas.ResourceSubmissionResponseDto.required).toContain('openFailures');
+  });
+
+  it('documents the retry origin of a batch line and the retried-in batch (ADR-028, #131)', () => {
+    const root = '/api/resource-allocation/v1';
+    const receive = contract.paths[`${root}/submissions`].post;
+    for (const status of ['404', '409', '422']) {
+      expect(receive.responses[status].content).toHaveProperty('application/problem+json');
+    }
+    const input = contract.components.schemas.CreateSubmissionLineRequestDto;
+    expect(input.properties?.retryOfLineId).toMatchObject({ type: 'string', format: 'uuid' });
+    expect(input.required ?? []).not.toContain('retryOfLineId');
+
+    const line = contract.components.schemas.ResourceSubmissionLineResponseDto;
+    expect(line.properties).toHaveProperty('retryOfLineId');
+    expect(line.properties).toHaveProperty('retriedIn');
+    expect(line.required ?? []).not.toContain('retriedIn');
+    expect(contract.components.schemas.SubmissionLineRetriedInDto.required).toEqual(['submissionId', 'receivedAt']);
+  });
+
+  it('documents the requester open failure total as a read-only resource without ETag (ADR-028, #132)', () => {
+    const root = '/api/resource-allocation/v1';
+    const total = contract.paths[`${root}/submissions/open-failures`].get;
+    expect(total.responses['200'].headers ?? {}).not.toHaveProperty('ETag');
+    expect(total.responses['200'].content).toMatchObject({
+      'application/json': { schema: { $ref: '#/components/schemas/OpenSubmissionFailuresResponseDto' } },
+    });
+    expect(total.responses['403'].content).toHaveProperty('application/problem+json');
+    expect(contract.components.schemas.OpenSubmissionFailuresResponseDto.required).toEqual(['openFailures']);
+  });
+
   it('documents receipt schema on GET /submissions/{id} and generalized operation receipts without ETag on GET /operation-results/{attemptKey}', () => {
     const root = '/api/resource-allocation/v1';
     const submission = contract.paths[`${root}/submissions/{id}`].get;

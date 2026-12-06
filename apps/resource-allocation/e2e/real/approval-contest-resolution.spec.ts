@@ -19,7 +19,7 @@ function queueCard(page: Page) {
 }
 
 function requestDetail(page: Page) {
-  return page.getByRole('region', { name: `${initiativeCode} · ${initiativeName}`, exact: true });
+  return page.getByRole('dialog', { name: `${initiativeCode} · ${initiativeName}`, exact: true });
 }
 
 /** The detail shows the decision as the visible text "Decision" followed by the state label. */
@@ -68,11 +68,17 @@ test('approves with changes, takes the contest to Pre N3, and resolves it into t
   await requesterPage.getByRole('button', { name: 'Review submission' }).click();
   await expect(requesterPage.getByRole('heading', { name: 'Review your requests' })).toBeVisible();
   await requesterPage.getByRole('button', { name: 'Send 1 request' }).click();
-  await expect(requesterPage.getByRole('status').filter({ hasText: /Submission .* was received/ })).toBeVisible();
-  const created = requesterPage.getByText('Request created.');
+  // The new batch opens in its drawer right away; its lines move from Processing to the result without reloading.
+  const batch = requesterPage.getByRole('dialog', { name: 'Request batch', exact: true });
+  await expect(batch.getByRole('status').filter({ hasText: 'Request batch received. Lines keep processing if you close this page.' })).toBeVisible();
+  await expect(requesterPage.getByRole('tab', { name: 'Batches' })).toHaveAttribute('aria-selected', 'true');
+  const created = batch.getByText(/^Request created/);
   await expect(created).toBeVisible({ timeout: 90_000 });
   const requestId = await created.getAttribute('data-request-id');
   expect(requestId).toBeTruthy();
+  await expect(batch.getByText('Request created · Current status: Waiting for presentation')).toBeVisible();
+  const batchUrl = requesterPage.url();
+  expect(batchUrl).toMatch(/[?&]batchId=/);
 
   // Admin: refers the request from the presentation queue to the group's leadership.
   const adminPage = await openPageAs(browser, baseURL, localAdminUserId);
@@ -99,6 +105,10 @@ test('approves with changes, takes the contest to Pre N3, and resolves it into t
   await approval.getByRole('button', { name: 'Approve request' }).click();
   await expect(leaderCard).toHaveCount(0, { timeout: 30_000 });
   await leaderPage.context().close();
+
+  // Requester: the batch line follows the request's current decision, not the state at creation.
+  await requesterPage.goto(batchUrl);
+  await expect(batch.getByText('Request created · Current status: Approved with changes')).toBeVisible();
 
   // Requester: sees the proposal and contests it with an explanation; the request moves to Pre N3.
   await requesterPage.goto(`/resource-allocation/?requestId=${requestId}`);

@@ -18,9 +18,16 @@ export function readResourceAllocationPage(search: string): ResourceAllocationPa
   if (requestedPage !== null) return isResourceAllocationPage(requestedPage) ? requestedPage : 'requests';
 
   if (params.has('queue')) return 'request-queues';
-  if (params.has('requestId') || params.has('auditId')) return 'requests';
+  if (params.has('requestId') || params.has('auditId') || params.has('tab') || params.has('batchId')) return 'requests';
   if (params.has('allocationId')) return 'allocations';
   return 'requests';
+}
+
+export type RequestWorkspaceTab = 'requests' | 'batches';
+
+/** My requests tab from the URL: `tab=batches` opens Batches, anything else is Requests. */
+export function readRequestWorkspaceTab(search: string): RequestWorkspaceTab {
+  return new URLSearchParams(search).get('tab') === 'batches' ? 'batches' : 'requests';
 }
 
 export function readNewRequestDrawerOpen(search: string): boolean {

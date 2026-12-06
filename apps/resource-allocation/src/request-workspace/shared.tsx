@@ -14,6 +14,17 @@ export interface RequestFormValues {
   comment: string;
 }
 
+/** Shown when a request link points at a request that is gone or out of the requester's reach. */
+export const REQUEST_UNAVAILABLE_NOTICE = 'That request could not be opened. It no longer exists or you do not have access to it.';
+
+/** Polling shared by the My requests lists and drawers: every 30 s while visible, and on window focus. */
+export const POLLING_QUERY_OPTIONS = {
+  refetchInterval: 30_000,
+  refetchIntervalInBackground: false,
+  refetchOnWindowFocus: true,
+  retry: false,
+} as const;
+
 export function rowsFromPages<T>(data: { pages: Array<{ items: T[] }> } | undefined): T[] {
   return data?.pages.flatMap((page) => page.items) ?? [];
 }
@@ -47,10 +58,7 @@ export function useRequestSelectionQuery<C extends 'groups' | 'resource-profiles
     queryFn: ({ pageParam }) => getSelectionCollection(collection, localUserId, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.page.nextCursor ?? undefined,
-    refetchInterval: 30_000,
-    refetchIntervalInBackground: false,
-    refetchOnWindowFocus: true,
-    retry: false,
+    ...POLLING_QUERY_OPTIONS,
   });
 }
 

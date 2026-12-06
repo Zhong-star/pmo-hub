@@ -2878,8 +2878,28 @@
               }
             }
           },
+          "404": {
+            "description": "A line retryOfLineId is not one of the requester's batch lines.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            }
+          },
           "409": {
-            "description": "The key was reused with changed content or a line attempt key already exists.",
+            "description": "The key was reused with changed content, a line attempt key already exists, or a retryOfLineId was already retried by another attempt.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A line retryOfLineId did not fail definitively.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3011,6 +3031,81 @@
         ]
       }
     },
+    "/api/resource-allocation/v1/submissions/open-failures": {
+      "get": {
+        "operationId": "ResourceAllocationSubmissionController_countOpenFailures",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenSubmissionFailuresResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A local Hub profile is required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "example": "LocalProfile realm=\"Tech Resource Allocation\""
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An active Resource Allocation person record is required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected server error occurred.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The Resource Allocation database is unavailable.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "localProfile": []
+          }
+        ],
+        "summary": "Count the current user’s open batch line failures across all batches",
+        "tags": [
+          "Tech Resource Allocation submissions"
+        ]
+      }
+    },
     "/api/resource-allocation/v1/submissions/{id}/lines": {
       "get": {
         "operationId": "ResourceAllocationSubmissionController_listLines",
@@ -3117,6 +3212,165 @@
           }
         ],
         "summary": "List the current user’s results for an accepted submission",
+        "tags": [
+          "Tech Resource Allocation submissions"
+        ]
+      }
+    },
+    "/api/resource-allocation/v1/submissions/{id}/lines/{lineId}": {
+      "patch": {
+        "operationId": "ResourceAllocationSubmissionController_updateLine",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lineId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Strong ETag version from the latest batch line representation.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSubmissionLineRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "example": "\"2\""
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceSubmissionLineResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "If-Match or the closure is missing or invalid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A local Hub profile is required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "example": "LocalProfile realm=\"Tech Resource Allocation\""
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An active Resource Allocation person record is required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The batch line does not exist in this batch for this user.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The batch line version changed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The line is not an open definitive failure (received, processing, uncertain, succeeded, or already closed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected server error occurred.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The Resource Allocation database is unavailable.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "localProfile": []
+          }
+        ],
+        "summary": "Dismiss a batch line that failed definitively (cannot be undone)",
         "tags": [
           "Tech Resource Allocation submissions"
         ]
@@ -11035,6 +11289,11 @@
           "comment": {
             "type": "string",
             "maxLength": 2000
+          },
+          "retryOfLineId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Failed batch line this attempt corrects (\"Edit and retry\"). When the batch is received, that line is closed as retried (ADR-028): 404 if it is not one of your lines, 422 if it did not fail definitively, 409 if another attempt already retried it."
           }
         },
         "required": [
@@ -11117,13 +11376,18 @@
           },
           "counts": {
             "$ref": "#/components/schemas/SubmissionCountsDto"
+          },
+          "openFailures": {
+            "type": "number",
+            "description": "Distinct lines of this batch that failed definitively and have no closure (ADR-028)."
           }
         },
         "required": [
           "id",
           "receivedAt",
           "lineCount",
-          "counts"
+          "counts",
+          "openFailures"
         ]
       },
       "ResourceSubmissionCollectionResponseDto": {
@@ -11142,6 +11406,19 @@
         "required": [
           "items",
           "page"
+        ]
+      },
+      "OpenSubmissionFailuresResponseDto": {
+        "type": "object",
+        "properties": {
+          "openFailures": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Distinct batch lines of the current requester that failed definitively and have no closure (ADR-028). Received, processing, succeeded, dismissed and retried lines do not count."
+          }
+        },
+        "required": [
+          "openFailures"
         ]
       },
       "ResourceRequestConditionsDto": {
@@ -11238,10 +11515,16 @@
               "ESCALATION",
               "REQUIRES_REVALIDATION",
               "CANCELLED"
-            ]
+            ],
+            "description": "Decision state of the created request. Batch line listings report the current state while the request remains in operation."
           },
           "requestedConditions": {
-            "$ref": "#/components/schemas/ResourceRequestConditionsDto"
+            "description": "Requested conditions of the created request. Batch line listings report the current conditions while the request remains in operation.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResourceRequestConditionsDto"
+              }
+            ]
           }
         }
       },
@@ -11318,6 +11601,25 @@
           "message"
         ]
       },
+      "SubmissionLineRetriedInDto": {
+        "type": "object",
+        "properties": {
+          "submissionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Batch that received the newer attempt."
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When that batch was received."
+          }
+        },
+        "required": [
+          "submissionId",
+          "receivedAt"
+        ]
+      },
       "ResourceSubmissionLineResponseDto": {
         "type": "object",
         "properties": {
@@ -11365,6 +11667,41 @@
                 "$ref": "#/components/schemas/SubmissionRequestOutcomeDto"
               }
             ]
+          },
+          "version": {
+            "type": "number",
+            "description": "Strong version for If-Match on line commands; the ETag is its quoted value.",
+            "example": 2
+          },
+          "closure": {
+            "type": "string",
+            "enum": [
+              "dismissed",
+              "retried"
+            ],
+            "description": "Present when a definitive failure was closed (ADR-028). A FAILED line without closure is an open failure."
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "retriedByLineId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The newer attempt that closed this line as retried."
+          },
+          "retriedIn": {
+            "description": "For a line closed as retried: the batch of the newer attempt. Present in batch line collections.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubmissionLineRetriedInDto"
+              }
+            ]
+          },
+          "retryOfLineId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The failed line this attempt was retried from."
           }
         },
         "required": [
@@ -11372,7 +11709,8 @@
           "attemptKey",
           "submittedConditions",
           "status",
-          "receivedAt"
+          "receivedAt",
+          "version"
         ]
       },
       "ResourceSubmissionLineCollectionResponseDto": {
@@ -11391,6 +11729,21 @@
         "required": [
           "items",
           "page"
+        ]
+      },
+      "UpdateSubmissionLineRequestDto": {
+        "type": "object",
+        "properties": {
+          "closure": {
+            "type": "string",
+            "enum": [
+              "dismissed"
+            ],
+            "description": "Dismiss an open definitive failure. Dismissal cannot be undone."
+          }
+        },
+        "required": [
+          "closure"
         ]
       },
       "ResourceRequestAuditEventResponseDto": {
