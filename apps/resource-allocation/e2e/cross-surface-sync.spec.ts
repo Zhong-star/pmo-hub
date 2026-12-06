@@ -11,6 +11,12 @@ const areaLabels = {
 } as const;
 
 async function navigateToArea(page: Page, area: keyof typeof areaLabels) {
+  // The request detail drawer is modal: close it before using the module navigation behind it.
+  const closeDetail = page.getByRole('button', { name: 'Close detail' });
+  if (await closeDetail.isVisible()) {
+    await closeDetail.click();
+    await expect(closeDetail).toHaveCount(0);
+  }
   const navigation = page.getByRole('navigation', { name: 'Tech Resource Allocation' });
   await navigation.getByRole('link', { name: areaLabels[area], exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`[?&]page=${area}(?:&|$)`));
@@ -609,7 +615,7 @@ test('updates Allocations, capacity load, Request queues, and Notifications imme
 
   await navigateToArea(page, 'requests');
   await page.locator(`button[data-request-id="${requestId}"]`).click();
-  const detail = page.getByRole('region', { name: 'ITDM-10' });
+  const detail = page.getByRole('dialog', { name: 'ITDM-10' });
   const allocationsRegion = page.getByRole('region', { name: 'Allocations' });
 
   await expect(detail.getByRole('button', { name: 'Accept proposed conditions' })).toBeVisible();
@@ -768,7 +774,7 @@ test('updates Presentation queue and Batch lines immediately without reload on r
   });
 
   await page.goto(`/resource-allocation/?page=requests&requestId=${requestId}`);
-  const detail = page.getByRole('region', { name: 'ITDM-10' });
+  const detail = page.getByRole('dialog', { name: 'ITDM-10' });
   await expect(detail.getByRole('region', { name: 'Requested conditions' })).toContainText('12 hours per week');
 
   const queuesRegion = page.getByRole('region', { name: 'Request queues' });
@@ -798,6 +804,7 @@ test('updates Presentation queue and Batch lines immediately without reload on r
   const dialog = page.getByRole('dialog', { name: 'Withdraw this request?' });
   await dialog.getByLabel('Reason for withdrawal').fill('No longer needed.');
   await dialog.getByRole('button', { name: 'Confirm withdrawal' }).click();
+  await expect(detail).toHaveCount(0);
 
   await navigateToArea(page, 'request-queues');
   await expect(queuesRegion.getByText('There are no requests in this queue.')).toBeVisible();
@@ -1095,7 +1102,7 @@ test('updates Requests and Notifications immediately without reload when an allo
   });
 
   await page.goto(`/resource-allocation/?page=requests&requestId=${requestId}`);
-  const requestDetail = page.getByRole('region', { name: 'ITDM-10' });
+  const requestDetail = page.getByRole('dialog', { name: 'ITDM-10' });
   const allocationsRegion = page.getByRole('region', { name: 'Allocations' });
 
   await expect(requestDetail.getByRole('region', { name: 'Approved allocation' })).toContainText('In progress');
@@ -1112,6 +1119,7 @@ test('updates Requests and Notifications immediately without reload when an allo
   await navigateToArea(page, 'requests');
   await page.locator(`button[data-request-id="${requestId}"]`).click();
   await expect(requestDetail.getByRole('region', { name: 'Approved allocation' })).toContainText('Suspended');
+  await requestDetail.getByRole('button', { name: 'Close detail' }).click();
   const notificationsRegion = await openNotificationsMenu(page);
   await expect(notificationsRegion.locator('.notifications-menu__lesson-ref', { hasText: 'Allocation suspended' })).toBeVisible();
   expect(state.accessCount).toBe(1);

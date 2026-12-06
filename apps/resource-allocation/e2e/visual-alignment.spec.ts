@@ -275,11 +275,21 @@ test('keeps all workspace areas and notifications menu readable in both themes a
       await capture(page, `desktop-${theme}-${area.page}`);
 
       if (area.page === 'requests') {
-        await page.getByRole('button', { name: /ITDM-84 · Platform reliability/ }).click();
-        const requestDetail = page.getByRole('region', { name: 'ITDM-84' });
+        const requestRow = page.getByRole('button', { name: /ITDM-84 · Platform reliability/ });
+        const listWidth = () => page.locator('.request-list').evaluate((list) => list.getBoundingClientRect().width);
+        const widthBeforeDrawer = await listWidth();
+        await requestRow.click();
+        const requestDetail = page.getByRole('dialog', { name: 'ITDM-84' });
         await expect(requestDetail).toBeVisible();
-        await requestDetail.scrollIntoViewIfNeeded();
+        // The drawer overlays the list: the list keeps its width.
+        expect(await listWidth()).toBe(widthBeforeDrawer);
+        expect(await requestDetail.evaluate((drawer) => getComputedStyle(drawer).backgroundColor)).toBe(layout.panelBackground);
+        const drawerClose = requestDetail.getByRole('button', { name: 'Close detail' });
+        expect(await drawerClose.evaluate((button) => button.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
         await capture(page, `desktop-${theme}-requests-detail`, { resetScroll: false });
+        await page.keyboard.press('Escape');
+        await expect(requestDetail).toHaveCount(0);
+        await expect(requestRow).toBeFocused();
 
         await page.getByRole('button', { name: 'New request' }).click();
         const drawer = page.getByRole('dialog', { name: 'New request batch' });

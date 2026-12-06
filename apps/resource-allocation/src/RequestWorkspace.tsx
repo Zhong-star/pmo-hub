@@ -58,6 +58,19 @@ function updateTabUrl(tab: RequestWorkspaceTab) {
   window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
+/** The list row that opened a request drawer, so focus can go back to it when the drawer closes. */
+function requestRow(requestId: string | null): HTMLElement | null {
+  if (!requestId) return null;
+  return document.querySelector<HTMLElement>(`.request-list-item[data-request-id="${CSS.escape(requestId)}"]`);
+}
+
+/** A request deep link always lands on the Requests tab, whatever `tab` says. */
+function queryWorkspaceTab(): RequestWorkspaceTab {
+  return querySelectedRequestId() ? 'requests' : readRequestWorkspaceTab(window.location.search);
+}
+
+const DETAIL_UNAVAILABLE_NOTICE = 'That request could not be opened. It no longer exists or you do not have access to it.';
+
 const workspaceTabs: Array<{ id: RequestWorkspaceTab; label: string }> = [
   { id: 'requests', label: 'Requests' },
   { id: 'batches', label: 'Batches' },
@@ -74,7 +87,7 @@ function updateNewRequestUrl(open: boolean) {
 export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }: RequestWorkspaceProps) {
   const { guardNavigation } = useNavigationProtection();
   const newRequestButtonRef = useRef<HTMLButtonElement>(null);
-  const [activeTab, setActiveTab] = useState<RequestWorkspaceTab>(() => readRequestWorkspaceTab(window.location.search));
+  const [activeTab, setActiveTab] = useState<RequestWorkspaceTab>(() => queryWorkspaceTab());
   const [requestScope, setRequestScope] = useState<RequestScope>('mine');
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(() => querySelectedRequestId());
   const [selectedSummaryItem, setSelectedSummaryItem] = useState<ResourceRequestCollection['items'][number] | null>(null);
@@ -85,13 +98,32 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
   const [submissionNotice, setSubmissionNotice] = useState('');
   const [hasUnconfirmedOutbox, setHasUnconfirmedOutbox] = useState<boolean>(() => Boolean(readOutbox(localUserId)));
   const [notice, setNotice] = useState('');
+  const [detailUnavailable, setDetailUnavailable] = useState(false);
   const [listRefreshFailed, setListRefreshFailed] = useState(false);
-  const handleDetailNotFound = useCallback(() => updateRequestUrl(null), []);
+  /** Where focus goes when the request drawer closes: the originating row, or the audit after a withdrawal. */
+  const drawerReturnTarget = useRef<{ requestId: string | null; toAudit: boolean }>({ requestId: selectedRequestId, toAudit: false });
+  const handleDetailNotFound = useCallback(() => {
+    setSelectedRequestId(null);
+    setSelectedSummaryItem(null);
+    setDetailUnavailable(true);
+    updateRequestUrl(null);
+  }, []);
+  const drawerReturnFocus = useCallback(() => {
+    const target = drawerReturnTarget.current;
+    if (target.toAudit) return document.getElementById('request-audit-title')?.closest<HTMLElement>('.request-audit') ?? null;
+    return requestRow(target.requestId) ?? document.getElementById('my-requests-title');
+  }, []);
   const handleRetryDraftConsumed = useCallback(() => setRetryDraft(null), []);
 
   useEffect(() => {
+    // A request link wins over a stale `tab=batches`, so drop it to keep the URL honest.
+    if (querySelectedRequestId() && readRequestWorkspaceTab(window.location.search) !== 'requests') updateTabUrl('requests');
+  }, []);
+
+  useEffect(() => {
     function onPopState() {
-      setActiveTab(readRequestWorkspaceTab(window.location.search));
+      setActiveTab(queryWorkspaceTab());
+      drawerReturnTarget.current = { requestId: querySelectedRequestId(), toAudit: false };
       setSelectedRequestId(querySelectedRequestId());
       setSelectedSummaryItem(null);
       setAuditRequestId(querySelectedAuditId());
@@ -119,9 +151,11 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
   function openRequest(item: ResourceRequestCollection['items'][number]) {
     if (item.id === selectedRequestId) return;
     guardNavigation(() => {
+      drawerReturnTarget.current = { requestId: item.id, toAudit: false };
       setSelectedRequestId(item.id);
       setSelectedSummaryItem(item);
       setAuditRequestId(null);
+      setDetailUnavailable(false);
       setNotice('');
       updateRequestUrl(item.id);
       updateAuditUrl(null);
@@ -132,6 +166,7 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
     guardNavigation(() => {
       setSelectedRequestId(null);
       setSelectedSummaryItem(null);
+      setNotice('');
       updateRequestUrl(null);
     });
   }
@@ -145,6 +180,7 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
   }
 
   function onWithdrawn(event: RequestAuditEvent) {
+    drawerReturnTarget.current = { requestId: null, toAudit: true };
     setAuditRequestId(event.requestId);
     setSelectedRequestId(null);
     setSelectedSummaryItem(null);
@@ -274,13 +310,16 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
       >
         {activeTab === 'requests' && (
           <>
-            <div className={`request-browse${selectedRequestId ? ' request-browse--with-detail' : ''}`}>
+            {detailUnavailable && (
+              <p className="inline-warning" role="alert">{DETAIL_UNAVAILABLE_NOTICE}</p>
+            )}
+            <div className="request-browse">
               <RequestCollection
                 localUserId={localUserId}
                 requestScope={effectiveRequestScope}
                 listLabel={scopeTitle}
                 selectedRequestId={selectedRequestId}
-                notice={notice}
+                notice={selectedRequestId ? '' : notice}
                 onOpenRequest={openRequest}
                 onAccessDenied={onAccessDenied}
                 onRefreshStateChange={setListRefreshFailed}
@@ -296,6 +335,8 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
                 onAccessDenied={onAccessDenied}
                 onNotice={setNotice}
                 onWithdrawn={onWithdrawn}
+                returnFocus={drawerReturnFocus}
+                notice={notice}
               />
             </div>
             <RequestAudit localUserId={localUserId} requestId={auditRequestId} onClose={closeAudit} onAccessDenied={onAccessDenied} />

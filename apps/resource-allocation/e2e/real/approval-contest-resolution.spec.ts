@@ -19,7 +19,7 @@ function queueCard(page: Page) {
 }
 
 function requestDetail(page: Page) {
-  return page.getByRole('region', { name: `${initiativeCode} · ${initiativeName}`, exact: true });
+  return page.getByRole('dialog', { name: `${initiativeCode} · ${initiativeName}`, exact: true });
 }
 
 /** The detail shows the decision as the visible text "Decision" followed by the state label. */
