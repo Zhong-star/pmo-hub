@@ -857,3 +857,132 @@ test('opens a batch in the drawer, reopens it from the URL, and swaps to a creat
   await page.getByRole('button', { name: 'Close batch' }).click();
   await expect(rows.nth(1)).toBeFocused();
 });
+
+test('dismisses a failed batch line after a confirmation stacked over the drawer and keeps Edit and retry', async ({ page }) => {
+  await installSelectionFixtures(page);
+  const conditions = { initiativeId: initiative.id, category: 'EXECUTION_PROJECT', groupId: group.id, resourceProfileId: profile.id, startDate: dateAfter(2), endDate: dateAfter(9) };
+  const lines = [
+    { id: 'line-first-failure', attemptKey: 'attempt-1', submittedConditions: { ...conditions, weeklyHours: 0.04 }, status: 'FAILED', version: 2, problem: { code: 'INVALID_WEEKLY_HOURS', message: 'Weekly hours must round to at least 0.1.' } } as Record<string, unknown>,
+    { id: 'line-second-failure', attemptKey: 'attempt-2', submittedConditions: { ...conditions, weeklyHours: 40.04 }, status: 'FAILED', version: 2, problem: { code: 'INVALID_WEEKLY_HOURS', message: 'Weekly hours must be 40 or less.' } } as Record<string, unknown>,
+    { id: 'line-processing', attemptKey: 'attempt-3', submittedConditions: { ...conditions, weeklyHours: 8 }, status: 'PROCESSING', version: 1 } as Record<string, unknown>,
+  ];
+  const openFailures = () => lines.filter((line) => line.status === 'FAILED' && !line.closure).length;
+  const failingBatch = () => ({ id: 'batch-failing', receivedAt: '2026-11-21T12:00:00Z', lineCount: 3, counts: { received: 0, processing: 1, succeeded: 0, failed: 2 }, openFailures: openFailures() });
+  const cleanBatch = { id: 'batch-clean', receivedAt: '2026-11-19T12:00:00Z', lineCount: 1, counts: { received: 0, processing: 0, succeeded: 1, failed: 0 }, openFailures: 0 };
+  const patches: Array<{ path: string; ifMatch?: string; contentType?: string; body: unknown }> = [];
+  let staleNext = false;
+  await page.route(`${apiRoot}/submissions**`, async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === 'PATCH') {
+      patches.push({ path: url.pathname, ifMatch: request.headers()['if-match'], contentType: request.headers()['content-type'], body: request.postDataJSON() });
+      const line = lines.find((item) => url.pathname.endsWith(`/submissions/batch-failing/lines/${String(item.id)}`))!;
+      if (staleNext) {
+        staleNext = false;
+        line.version = Number(line.version) + 1;
+        await route.fulfill({ status: 412, contentType: 'application/problem+json', json: { status: 412, code: 'PRECONDITION_FAILED', detail: 'The batch line changed.' } });
+        return;
+      }
+      Object.assign(line, { closure: 'dismissed', closedAt: '2026-11-22T10:00:00Z', version: Number(line.version) + 1 });
+      await route.fulfill({ headers: { etag: `"${String(line.version)}"` }, json: line });
+      return;
+    }
+    if (url.pathname.endsWith('/submissions')) {
+      await route.fulfill({ json: { items: [failingBatch(), cleanBatch], page: emptyPage } });
+      return;
+    }
+    if (url.pathname.endsWith('/submissions/batch-failing/lines')) {
+      await route.fulfill({ json: { items: lines, page: emptyPage } });
+      return;
+    }
+    if (url.pathname.endsWith('/submissions/batch-failing')) {
+      await route.fulfill({ json: failingBatch() });
+      return;
+    }
+    await route.fulfill({ json: cleanBatch });
+  });
+
+  await openAsUser(page, false);
+  await openBatchesTab(page);
+  const panel = page.getByRole('tabpanel', { name: 'Batches' });
+  const rows = panel.getByRole('button', { name: /Request batch/ });
+  await expect(rows.first()).toContainText('2 open failures');
+  await expect(rows.nth(1)).not.toContainText('open failure');
+
+  const drawer = await openBatchDrawer(page);
+  const first = drawer.getByRole('article', { name: 'Batch line 1' });
+  const second = drawer.getByRole('article', { name: 'Batch line 2' });
+  const processing = drawer.getByRole('article', { name: 'Batch line 3' });
+  const dismissFirst = first.getByRole('button', { name: 'Dismiss batch line 1' });
+  await expect(first.getByRole('button', { name: 'Edit and retry batch line 1' })).toBeVisible();
+  await expect(dismissFirst).toBeVisible();
+  await expect(processing.getByRole('button', { name: /Dismiss/ })).toHaveCount(0);
+  expect((await dismissFirst.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+  // Keyboard focus is visible, the confirmation stacks over the drawer, and keeping the line changes nothing.
+  await dismissFirst.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(dismissFirst).toBeFocused();
+  expect(Number.parseFloat(await dismissFirst.evaluate((button) => getComputedStyle(button).outlineWidth))).toBeGreaterThanOrEqual(2);
+  await page.keyboard.press('Enter');
+  const confirm = page.getByRole('dialog', { name: 'Dismiss batch line 1?' });
+  await expect(confirm).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(2);
+  await expect(confirm).toContainText("can't be undone");
+  await expect(confirm.getByRole('textbox')).toHaveCount(0);
+  for (const button of await confirm.getByRole('button', { name: /Keep line|Dismiss line/ }).all()) {
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await page.keyboard.press('Escape');
+  await expect(confirm).toHaveCount(0);
+  await expect(drawer).toBeVisible();
+  await expect(dismissFirst).toBeFocused();
+  await dismissFirst.click();
+  await confirm.getByRole('button', { name: 'Keep line' }).click();
+  await expect(confirm).toHaveCount(0);
+  await expect(drawer).toBeVisible();
+  expect(patches).toHaveLength(0);
+
+  // Confirming sends a merge patch with the line version and shows Dismissed while keeping Edit and retry.
+  await dismissFirst.click();
+  await confirm.getByRole('button', { name: 'Dismiss line' }).click();
+  await expect(confirm).toHaveCount(0);
+  expect(patches).toEqual([{
+    path: '/api/resource-allocation/v1/submissions/batch-failing/lines/line-first-failure',
+    ifMatch: '"2"',
+    contentType: 'application/merge-patch+json',
+    body: { closure: 'dismissed' },
+  }]);
+  await expect(drawer.getByRole('status').filter({ hasText: 'Batch line 1 was dismissed.' })).toBeVisible();
+  await expect(first.getByText('Dismissed', { exact: true })).toBeVisible();
+  await expect(first.getByText('Failed', { exact: true })).toBeVisible();
+  await expect(first.getByRole('button', { name: /Dismiss/ })).toHaveCount(0);
+  await expect(first.getByRole('button', { name: 'Edit and retry batch line 1' })).toBeFocused();
+  await expect(second.getByRole('button', { name: 'Dismiss batch line 2' })).toBeVisible();
+
+  // A stale version keeps the confirmation open with an explanation and reloads the line.
+  staleNext = true;
+  await second.getByRole('button', { name: 'Dismiss batch line 2' }).click();
+  const confirmSecond = page.getByRole('dialog', { name: 'Dismiss batch line 2?' });
+  await confirmSecond.getByRole('button', { name: 'Dismiss line' }).click();
+  await expect(confirmSecond.getByRole('alert')).toContainText('This batch line changed before it could be dismissed.');
+  await expect(second.getByText('Dismissed', { exact: true })).toHaveCount(0);
+  await confirmSecond.getByRole('button', { name: 'Keep line' }).click();
+  await expect(confirmSecond).toHaveCount(0);
+
+  // The batch list counts the remaining open failure after the drawer closes.
+  await page.getByRole('button', { name: 'Close batch' }).click();
+  await expect(rows.first()).toContainText('1 open failure');
+  await expect(rows.first()).not.toContainText('1 open failures');
+
+  // The closed failure keeps readable contrast in the dark theme.
+  await page.evaluate(() => sessionStorage.setItem('pmo-hub.theme', 'dark'));
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const darkDrawer = await openBatchDrawer(page);
+  const closed = darkDrawer.getByRole('article', { name: 'Batch line 1' }).locator('.submission-failure-detail--closed');
+  await expect(closed.getByText('Dismissed', { exact: true })).toBeVisible();
+  const colors = await closed.evaluate((element) => ({ color: getComputedStyle(element).color, background: getComputedStyle(element).backgroundColor }));
+  expect(colors.color).not.toBe(colors.background);
+});

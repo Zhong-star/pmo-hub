@@ -5,6 +5,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsEnum,
+  IsIn,
   IsNumber,
   IsOptional,
   IsString,
@@ -14,6 +15,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { ResourceRequestCategory } from './submission-category';
+import { submissionLineClosureValues } from './submission-line-closure';
 import {
   CursorPageInfoDto,
   SubmittedConditionsDto,
@@ -85,6 +87,8 @@ export class ResourceSubmissionResponseDto {
   @ApiProperty({ type: String, format: 'date-time' }) receivedAt!: string;
   @ApiProperty({ type: Number }) lineCount!: number;
   @ApiProperty({ type: () => SubmissionCountsDto }) counts!: SubmissionCountsDto;
+  @ApiProperty({ type: Number, description: 'Distinct lines of this batch that failed definitively and have no closure (ADR-028).' })
+  openFailures!: number;
 }
 
 @ApiExtraModels(SubmissionRequestOutcomeDto)
@@ -99,6 +103,19 @@ export class ResourceSubmissionLineResponseDto {
   @ApiPropertyOptional({ type: String, format: 'date-time' }) completedAt?: string;
   @ApiPropertyOptional({ type: Object, oneOf: [{ type: 'string' }, { $ref: '#/components/schemas/SubmissionRequestOutcomeDto' }] })
   requestOutcome?: string | SubmissionRequestOutcomeDto;
+  @ApiProperty({ type: Number, description: 'Strong version for If-Match on line commands; the ETag is its quoted value.', example: 2 })
+  version!: number;
+  @ApiPropertyOptional({ enum: submissionLineClosureValues, description: 'Present when a definitive failure was closed (ADR-028). A FAILED line without closure is an open failure.' })
+  closure?: typeof submissionLineClosureValues[number];
+  @ApiPropertyOptional({ type: String, format: 'date-time' }) closedAt?: string;
+  @ApiPropertyOptional({ type: String, format: 'uuid', description: 'The newer attempt that closed this line as retried.' })
+  retriedByLineId?: string;
+}
+
+export class UpdateSubmissionLineRequestDto {
+  @ApiProperty({ enum: ['dismissed'], description: 'Dismiss an open definitive failure. Dismissal cannot be undone.' })
+  @IsIn(['dismissed'])
+  closure!: 'dismissed';
 }
 
 export class ResourceSubmissionCollectionResponseDto {

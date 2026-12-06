@@ -118,3 +118,25 @@ export async function createSubmission(
     return throwRequestError(error);
   }
 }
+
+export type SubmissionLineUpdate = ApiRequestBody<'/api/resource-allocation/v1/submissions/{id}/lines/{lineId}', 'patch'>;
+
+/** Dismisses an open definitive failure (ADR-028). Dismissal cannot be undone. */
+export async function dismissSubmissionLine(
+  localUserId: string,
+  submissionId: string,
+  line: Pick<SubmissionLine, 'id' | 'version'>,
+): Promise<SubmissionLine> {
+  try {
+    const response = await api.patch<SubmissionLine>(
+      `${API_ROOT}/submissions/${encodeURIComponent(submissionId)}/lines/${encodeURIComponent(line.id)}`,
+      { closure: 'dismissed' } satisfies SubmissionLineUpdate,
+      {
+        headers: { ...headers(localUserId), 'If-Match': `"${line.version}"`, 'Content-Type': 'application/merge-patch+json' },
+      },
+    );
+    return response.data;
+  } catch (error) {
+    return throwRequestError(error);
+  }
+}
