@@ -112,13 +112,15 @@ button.back-link {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 0 14px;
+  padding: 0 16px;
   border: 1px solid var(--error-border);
   border-radius: var(--button-radius);
   background: var(--error-background);
   color: var(--error-text);
   font: inherit;
+  font-size: 14px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
