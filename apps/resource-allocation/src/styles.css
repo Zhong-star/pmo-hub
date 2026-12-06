@@ -310,7 +310,7 @@ h1 {
 .table-scroll--flush { border-radius: inherit; }
 .status-badge { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 9px; border-radius: 999px; background: var(--neutral-background); color: var(--muted); font-size: 12px; font-weight: 650; white-space: nowrap; }
 .status-badge-active { background: var(--success-background); color: var(--success-text); }
-.status-badge-info { background: var(--accent-soft); color: var(--link); }
+.status-badge-info { background: var(--neutral-background); color: var(--neutral-text); }
 .tabular-cell { font-variant-numeric: tabular-nums; }
 .text-button { min-height: var(--control-height); padding: 6px 10px; border: 0; border-radius: var(--control-radius); background: transparent; color: var(--link); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .text-button:hover { background: var(--accent-soft); color: var(--link-hover); }

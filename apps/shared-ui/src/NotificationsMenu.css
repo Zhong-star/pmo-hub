@@ -150,7 +150,7 @@
 }
 
 .notifications-menu__item.is-unread {
-  background: var(--surface-highlight);
+  background: transparent;
 }
 
 .notifications-menu__item-meta {
@@ -163,7 +163,7 @@
 
 .notifications-menu__event-type {
   font-weight: 700;
-  color: var(--link);
+  color: var(--muted);
 }
 
 .notifications-menu__read-state {
@@ -256,4 +256,21 @@
   .notifications-menu__trigger {
     transition: none;
   }
+}
+
+/* Unread: a dot before the event type and a bold summary, no tinted row. */
+.notifications-menu__item.is-unread .notifications-menu__event-type::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--text-heading);
+  vertical-align: 1px;
+}
+
+.notifications-menu__item.is-unread .notifications-menu__summary {
+  font-weight: 650;
+  color: var(--text-heading);
 }

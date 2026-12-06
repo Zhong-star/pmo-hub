@@ -130,7 +130,7 @@ describe('PMO closure from the Lessons library', () => {
     renderLibrary();
 
     const row = await screen.findByRole('row', { name: /Close a published lesson/ });
-    expect(within(row).getByText('Approved')).toBeInTheDocument();
+    expect(within(row).queryByText('Approved')).not.toBeInTheDocument();
     await user.click(within(row).getByRole('link', { name: 'View Close a published lesson' }));
     const details = await screen.findByRole('dialog', { name: 'Published lesson details' });
     await user.click(within(details).getByRole('button', { name: 'Close this lesson…' }));

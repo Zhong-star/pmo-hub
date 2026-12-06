@@ -86,7 +86,7 @@ h2 {
 }
 
 .entry-panel__heading .ui-icon {
-  color: var(--link);
+  color: var(--muted);
 }
 
 form { display: grid; gap: 12px; }
@@ -213,8 +213,8 @@ select:focus-visible, button:focus-visible, a:focus-visible {
   place-items: center;
   margin-bottom: 14px;
   border-radius: 9px;
-  background: var(--surface-highlight);
-  color: var(--link);
+  background: var(--surface-muted);
+  color: var(--muted);
 }
 
 .module-card__icon.is-unavailable {

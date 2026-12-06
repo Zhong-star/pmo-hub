@@ -13,28 +13,8 @@ type RankingsSectionProps = {
   onOpenContributor: (userId: string) => void;
 };
 
-function orderForPodium<T extends { position: number }>(items: T[]): T[] {
-  const byPosition = new Map(items.map((item) => [item.position, item]));
-  const ordered: T[] = [];
-  const second = byPosition.get(2);
-  const first = byPosition.get(1);
-  const third = byPosition.get(3);
-  if (second) ordered.push(second);
-  if (first) ordered.push(first);
-  if (third) ordered.push(third);
-  return ordered;
-}
-
-function getPodiumSlot(position: number): 'left' | 'center' | 'right' {
-  if (position === 1) return 'center';
-  if (position === 2) return 'left';
-  return 'right';
-}
-
-function getPodiumCardClass(position: number): string {
-  if (position === 1) return 'podium-card podium-card--first';
-  if (position === 2) return 'podium-card podium-card--second';
-  return 'podium-card podium-card--third';
+function orderByPosition<T extends { position: number }>(items: T[]): T[] {
+  return [...items].sort((left, right) => left.position - right.position).slice(0, 3);
 }
 
 function getPositionLabel(position: number): string {
@@ -53,8 +33,8 @@ export function RankingsSection({
 }: RankingsSectionProps) {
   const [mode, setMode] = useState<RankingMode>('lessons');
 
-  const rankedLessons: RankedLesson[] = orderForPodium(data?.mostVotedLessons ?? []);
-  const rankedContributors: RankedContributor[] = orderForPodium(data?.topContributors ?? []);
+  const rankedLessons: RankedLesson[] = orderByPosition(data?.mostVotedLessons ?? []);
+  const rankedContributors: RankedContributor[] = orderByPosition(data?.topContributors ?? []);
 
   return (
     <section className="rankings-section" aria-labelledby="rankings-heading">
@@ -77,7 +57,7 @@ export function RankingsSection({
             aria-pressed={mode === 'lessons'}
             onClick={() => setMode('lessons')}
           >
-            Most Voted Lessons
+            Most voted lessons
           </button>
           <button
             type="button"
@@ -85,7 +65,7 @@ export function RankingsSection({
             aria-pressed={mode === 'contributors'}
             onClick={() => setMode('contributors')}
           >
-            Top Contributors
+            Top contributors
           </button>
         </div>
       </div>
@@ -103,29 +83,28 @@ export function RankingsSection({
         rankedLessons.length === 0 ? (
           <p className="draft-empty">No lessons have received votes yet.</p>
         ) : (
-          <ol className="rankings-podium" aria-label="Most Voted Lessons podium">
+          <ol className="rankings-list" aria-label="Most voted lessons">
             {rankedLessons.map((lesson) => (
               <li
                 key={lesson.id}
-                className={getPodiumCardClass(lesson.position)}
-                data-podium-position={lesson.position}
-                data-podium-slot={getPodiumSlot(lesson.position)}
+                className="rankings-item"
+                data-rank={lesson.position}
               >
-                <span className="podium-badge" aria-label={getPositionLabel(lesson.position)}>
-                  #{lesson.position} · {getPositionLabel(lesson.position)}
-                </span>
-                <button
-                  type="button"
-                  className="podium-title-button"
-                  onClick={() => onOpenLesson(lesson.id)}
-                >
-                  {lesson.title}
-                </button>
-                <p className="podium-meta">
-                  By {lesson.authorName}
-                  {lesson.projectName ? ` · ${lesson.projectName}` : ''}
-                </p>
-                <dl className="podium-stats">
+                <span className="rankings-item__rank" aria-label={getPositionLabel(lesson.position)}>{lesson.position}</span>
+                <div className="rankings-item__main">
+                  <button
+                    type="button"
+                    className="rankings-item__title"
+                    onClick={() => onOpenLesson(lesson.id)}
+                  >
+                    {lesson.title}
+                  </button>
+                  <p className="rankings-item__meta">
+                    By {lesson.authorName}
+                    {lesson.projectName ? ` · ${lesson.projectName}` : ''}
+                  </p>
+                </div>
+                <dl className="rankings-item__stats">
                   <div>
                     <dt>Votes</dt>
                     <dd>{lesson.votesCount}</dd>
@@ -145,28 +124,25 @@ export function RankingsSection({
         rankedContributors.length === 0 ? (
           <p className="draft-empty">No contributors have published lessons yet.</p>
         ) : (
-          <ol className="rankings-podium" aria-label="Top Contributors podium">
+          <ol className="rankings-list" aria-label="Top contributors">
             {rankedContributors.map((contributor) => (
               <li
                 key={contributor.id}
-                className={getPodiumCardClass(contributor.position)}
-                data-podium-position={contributor.position}
-                data-podium-slot={getPodiumSlot(contributor.position)}
+                className="rankings-item"
+                data-rank={contributor.position}
               >
-                <span className="podium-badge" aria-label={getPositionLabel(contributor.position)}>
-                  #{contributor.position} · {getPositionLabel(contributor.position)}
-                </span>
-                <div className="podium-contributor-header">
+                <span className="rankings-item__rank" aria-label={getPositionLabel(contributor.position)}>{contributor.position}</span>
+                <div className="rankings-item__main">
                   <span className="profile-avatar" aria-hidden="true">{contributor.initials}</span>
                   <button
                     type="button"
-                    className="podium-title-button"
+                    className="rankings-item__title"
                     onClick={() => onOpenContributor(contributor.id)}
                   >
                     {contributor.displayName}
                   </button>
                 </div>
-                <dl className="podium-stats">
+                <dl className="rankings-item__stats">
                   <div>
                     <dt>Published</dt>
                     <dd>{contributor.publishedLessonsCount}</dd>

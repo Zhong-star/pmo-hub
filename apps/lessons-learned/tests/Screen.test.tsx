@@ -526,7 +526,7 @@ describe('Lessons Learned access check', () => {
     expect(screen.getByRole('link', { name: 'Lessons library' })).toHaveAttribute('aria-current', 'page');
     const table = await screen.findByRole('table', { name: 'Published lessons, newest approval first' });
     const row = within(table).getByRole('row', { name: /Published release verification/ });
-    expect(within(row).getByText('Approved')).toBeInTheDocument();
+    expect(within(row).queryByText('Approved')).not.toBeInTheDocument();
     expect(within(row).getAllByRole('cell', { name: '0' })).toHaveLength(2);
     await user.click(within(row).getByRole('link', { name: 'View Published release verification' }));
 

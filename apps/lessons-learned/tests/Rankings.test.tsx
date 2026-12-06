@@ -233,32 +233,31 @@ describe('Rankings Podium (FT-024, D5, D7)', () => {
     window.history.replaceState(null, '', '/lessons-learned/');
   });
 
-  it('displays Top 3 podium with 2nd on the left, 1st centered and highlighted, and 3rd on the right, and switches between Most Voted Lessons and Top Contributors', async () => {
+  it('lists the top 3 in rank order 1-2-3 and switches between Most voted lessons and Top contributors', async () => {
     const user = userEvent.setup();
     renderLibrary();
 
     const rankingsSection = await screen.findByRole('region', { name: 'Rankings' });
-    const podium = await within(rankingsSection).findByRole('list', { name: 'Most Voted Lessons podium' });
+    const podium = await within(rankingsSection).findByRole('list', { name: 'Most voted lessons' });
     const cards = within(podium).getAllByRole('listitem');
 
     expect(cards).toHaveLength(3);
-    expect(cards.map((card) => card.getAttribute('data-podium-position'))).toEqual(['2', '1', '3']);
-    expect(cards[1]).toHaveClass('podium-card--first');
-    expect(within(cards[0]!).getByText('Second Place Incident Review')).toBeInTheDocument();
-    expect(within(cards[1]!).getByText('First Place Release Guide')).toBeInTheDocument();
+    expect(cards.map((card) => card.getAttribute('data-rank'))).toEqual(['1', '2', '3']);
+    expect(within(cards[0]!).getByText('First Place Release Guide')).toBeInTheDocument();
+    expect(within(cards[1]!).getByText('Second Place Incident Review')).toBeInTheDocument();
     expect(within(cards[2]!).getByText('Third Place QA Checklist')).toBeInTheDocument();
 
     // Switch to Top Contributors mode
-    const topContributorsBtn = within(rankingsSection).getByRole('button', { name: 'Top Contributors' });
+    const topContributorsBtn = within(rankingsSection).getByRole('button', { name: 'Top contributors' });
     await user.click(topContributorsBtn);
     expect(topContributorsBtn).toHaveAttribute('aria-pressed', 'true');
 
-    const contributorsPodium = within(rankingsSection).getByRole('list', { name: 'Top Contributors podium' });
+    const contributorsPodium = within(rankingsSection).getByRole('list', { name: 'Top contributors' });
     const contributorCards = within(contributorsPodium).getAllByRole('listitem');
     expect(contributorCards).toHaveLength(3);
-    expect(contributorCards.map((card) => card.getAttribute('data-podium-position'))).toEqual(['2', '1', '3']);
-    expect(within(contributorCards[0]!).getByText('Bruno Lima')).toBeInTheDocument();
-    expect(within(contributorCards[1]!).getByText('Ana Costa')).toBeInTheDocument();
+    expect(contributorCards.map((card) => card.getAttribute('data-rank'))).toEqual(['1', '2', '3']);
+    expect(within(contributorCards[0]!).getByText('Ana Costa')).toBeInTheDocument();
+    expect(within(contributorCards[1]!).getByText('Bruno Lima')).toBeInTheDocument();
     expect(within(contributorCards[2]!).getByText('Carla Dias')).toBeInTheDocument();
   });
 
@@ -272,12 +271,12 @@ describe('Rankings Podium (FT-024, D5, D7)', () => {
     renderLibrary();
 
     const rankingsSection = await screen.findByRole('region', { name: 'Rankings' });
-    const podium = await within(rankingsSection).findByRole('list', { name: 'Most Voted Lessons podium' });
+    const podium = await within(rankingsSection).findByRole('list', { name: 'Most voted lessons' });
     const cards = within(podium).getAllByRole('listitem');
     expect(cards).toHaveLength(2);
-    expect(cards.map((card) => card.getAttribute('data-podium-position'))).toEqual(['2', '1']);
+    expect(cards.map((card) => card.getAttribute('data-rank'))).toEqual(['1', '2']);
 
-    await user.click(within(rankingsSection).getByRole('button', { name: 'Top Contributors' }));
+    await user.click(within(rankingsSection).getByRole('button', { name: 'Top contributors' }));
     expect(within(rankingsSection).getByText('No contributors have published lessons yet.')).toBeInTheDocument();
   });
 
@@ -306,7 +305,7 @@ describe('Rankings Podium (FT-024, D5, D7)', () => {
     renderLibrary();
 
     const rankingsSection = await screen.findByRole('region', { name: 'Rankings' });
-    await user.click(within(rankingsSection).getByRole('button', { name: 'Top Contributors' }));
+    await user.click(within(rankingsSection).getByRole('button', { name: 'Top contributors' }));
     await user.click(within(rankingsSection).getByRole('button', { name: /Ana Costa/i }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Ana Costa' })).toBeInTheDocument();

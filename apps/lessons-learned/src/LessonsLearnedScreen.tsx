@@ -1682,7 +1682,7 @@ export function LessonsLearnedScreen() {
                             <th scope="col">Author</th>
                             <th scope="col">Project</th>
                             <th scope="col">Type</th>
-                            <th scope="col">Status</th>
+                            {!isLibraryPage && <th scope="col">Status</th>}
                             {isLibraryPage && <th scope="col">Approved</th>}
                             {isLibraryPage && !isLegacyLibrary && <th scope="col">Views</th>}
                             {isLibraryPage && !isLegacyLibrary && hasHomeOverview && <th scope="col">Votes</th>}
@@ -1720,6 +1720,9 @@ export function LessonsLearnedScreen() {
                                     {draft.title}
                                   </button>
                                 )}
+                                {isLibraryPage && draft.status === 'Closed' && (
+                                  <span className={`${lessonStatusClass(draft.status)} library-closed-badge`}>{lessonStatusLabel(draft.status)}</span>
+                                )}
                                 {isLibraryPage && (
                                   <p className="library-description">{draft.situationObserved || 'No description available.'}</p>
                                 )}
@@ -1739,7 +1742,7 @@ export function LessonsLearnedScreen() {
                               </td>
                               <td>{draft.projectName ?? 'No project'}</td>
                               <td>{draft.lessonType ?? 'Not specified'}</td>
-                              <td><span className={lessonStatusClass(draft.status)}>{lessonStatusLabel(draft.status)}</span></td>
+                              {!isLibraryPage && <td><span className={lessonStatusClass(draft.status)}>{lessonStatusLabel(draft.status)}</span></td>}
                               {isLibraryPage && <td className="tabular-cell">{draft.approvedAt
                                 ? <time dateTime={draft.approvedAt}>{formatUpdatedAt(draft.approvedAt)}</time>
                                 : 'Not available'}</td>}

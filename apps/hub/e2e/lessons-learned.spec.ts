@@ -577,9 +577,9 @@ test('FT-009, FT-011–013, FT-016, FT-020–025, FT-028, FT-030: submits, retur
   await expect(details.getByRole('button', { name: 'Post comment' })).toBeEnabled();
   await activateWithKeyboard(page, details.getByRole('button', { name: 'Close published lesson details' }));
   await expect(details).toBeHidden();
-  await expect(page.getByRole('list', { name: 'Most Voted Lessons podium' })).toContainText(title);
-  await activateWithKeyboard(page, page.getByRole('button', { name: 'Top Contributors' }));
-  await activateWithKeyboard(page, page.getByRole('list', { name: 'Top Contributors podium' }).getByRole('button', { name: 'Local Developer' }));
+  await expect(page.getByRole('list', { name: 'Most voted lessons' })).toContainText(title);
+  await activateWithKeyboard(page, page.getByRole('button', { name: 'Top contributors' }));
+  await activateWithKeyboard(page, page.getByRole('list', { name: 'Top contributors' }).getByRole('button', { name: 'Local Developer' }));
   await expect(page.getByRole('heading', { name: 'Local Developer', exact: true })).toBeVisible();
   await expect(page.getByText(title, { exact: true })).toBeVisible();
 
