@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '../../shared-ui/src/PageHeader';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import {
   CalendarIcon,
   ChevronDownIcon,
@@ -202,7 +202,6 @@ function createAttempt(
 
 export function AllocationsWorkspace({ localUserId, personId, role, groupId, onAccessDenied }: AllocationsWorkspaceProps) {
   const queryClient = useQueryClient();
-  const [filters, setFilters] = useState<AllocationFilters>({});
   const [loadDate, setLoadDate] = useState(() => businessDate());
   const [selectedAllocationId, setSelectedAllocationId] = useState<string | null>(
     () => new URLSearchParams(window.location.search).get('allocationId'),
@@ -232,12 +231,9 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
   });
   const filterOptions = filterOptionsQuery.data;
   // Filters apply as soon as a choice changes, like every other filter bar in the portal.
-  useEffect(() => {
-    const subscription = filterForm.watch((values) => setFilters(filtersFromForm(values as AllocationFilterForm)));
-    return () => subscription.unsubscribe();
-  }, [filterForm]);
-
-  const filterKey = useMemo(() => JSON.stringify(filters), [filters]);
+  const watchedFilters = useWatch({ control: filterForm.control });
+  const filterKey = JSON.stringify(filtersFromForm({ ...emptyFilterForm(), ...watchedFilters }));
+  const filters = useMemo<AllocationFilters>(() => JSON.parse(filterKey) as AllocationFilters, [filterKey]);
   const allocationQuery = useInfiniteQuery({
     queryKey: [...ALLOCATIONS_QUERY_ROOT, localUserId, filterKey],
     queryFn: ({ pageParam }) => getAllocations(localUserId, filters, pageParam),
@@ -573,7 +569,7 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
                   <button
                     type="button"
                     className="collection-toolbar__clear"
-                    onClick={() => { filterForm.reset(emptyFilterForm()); setFilters({}); }}
+                    onClick={() => filterForm.reset(emptyFilterForm())}
                   >
                     <XIcon size={13} />
                     <span>Clear filters</span>

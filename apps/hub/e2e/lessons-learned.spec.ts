@@ -76,7 +76,7 @@ async function getThemeContrastRatios(page: import('@playwright/test').Page) {
 
     return {
       heading: contrast(getComputedStyle(document.querySelector('#page-title')!).color, backgroundOf(card)),
-      intro: contrast(getComputedStyle(document.querySelector('.intro, .profile-bar h2')!).color, backgroundOf(card)),
+      intro: contrast(getComputedStyle(document.querySelector('.intro, .profile-bar h1, .page-header__description')!).color, backgroundOf(card)),
       primaryAction: contrast(getComputedStyle(primaryAction).color, getComputedStyle(primaryAction).backgroundColor),
       themeToggleIcon: contrast(getComputedStyle(themeToggle).color, backgroundOf(themeToggle)),
       headerBrand: contrast(getComputedStyle(document.querySelector('.hub-header__brand')!).color, getComputedStyle(header).backgroundColor),
@@ -132,8 +132,8 @@ test('Contributor creates a title-only lesson and completes it from the edit mod
   await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByText('Draft saved.', { exact: true })).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Edit lesson' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Close$/ })).toBeVisible();
-  await page.getByRole('button', { name: /^Close$/ }).click();
+  await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(createLessonButton).toBeFocused();
 
   await page.reload();
@@ -170,7 +170,7 @@ test('Contributor creates a title-only lesson and completes it from the edit mod
   await expect(viewButton).toBeFocused();
   await viewButton.click();
   const details = page.getByRole('dialog', { name: 'Lesson details' });
-  await expect(details.getByText('PMOEvaluation', { exact: true })).toBeVisible();
+  await expect(details.getByText('PMO evaluation', { exact: true })).toBeVisible();
   await expect(details.getByText('Submitted', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(details).toHaveCount(0);
@@ -190,7 +190,7 @@ test('browser Back and Forward confirm dirty editor navigation and do not restor
   await page.getByRole('textbox', { name: 'Title' }).fill(title);
   await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByText('Draft saved.', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: /^Close$/ }).click();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('link', { name: 'PMO drafts' }).click();
   await page.evaluate(() => window.history.back());
   await expect(page.getByRole('heading', { name: 'My submissions' })).toBeVisible();
@@ -290,7 +290,7 @@ test('FT-015, FT-028: Contributor cancels an Open lesson by keyboard and can reo
   await expect(details).toHaveCount(0);
   await expect(viewButton).toBeFocused();
   await expect(page.getByRole('listitem').filter({ hasText: title })).toBeVisible();
-  await expect(viewButton).toHaveText('View');
+  await expect(viewButton).toHaveText(title);
   await expect(search).toHaveValue(title.slice(0, 18));
   await expect(page.getByRole('combobox', { name: 'Project' })).toHaveValue('without-project');
   await expect(page.getByRole('combobox', { name: 'Status' })).toHaveValue('Archived');
@@ -373,7 +373,7 @@ test('PMO drafts lists, edits, and cancels Contributor lessons with their histor
     await page.getByRole('textbox', { name: 'Title' }).fill(title);
     await page.getByRole('button', { name: 'Save draft' }).click();
     await expect(page.getByText('Draft saved.', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: /^Close$/ }).click();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   }
 
   await page.getByRole('button', { name: 'Local Developer' }).click();
@@ -388,13 +388,13 @@ test('PMO drafts lists, edits, and cancels Contributor lessons with their histor
   await expect(page.getByRole('combobox', { name: 'Status' })).toHaveValue('Open');
 
   const editedRow = page.getByRole('row', { name: new RegExp(editedTitle) });
-  await expect(editedRow.getByText('local-developer')).toBeVisible();
+  await expect(editedRow.getByText('Local Developer')).toBeVisible();
   await expect(editedRow.getByText('No project')).toBeVisible();
   await expect(editedRow.getByText('Not specified')).toBeVisible();
   await editedRow.getByRole('button', { name: `View ${editedTitle}` }).click();
   const firstDetails = page.getByRole('dialog', { name: 'Lesson details' });
   await expect(firstDetails.getByText(editedTitle, { exact: true })).toBeVisible();
-  await expect(firstDetails.getByText('Author', { exact: true }).locator('..')).toContainText('local-developer');
+  await expect(firstDetails.getByText('Author', { exact: true }).locator('..')).toContainText('Local Developer');
   await expect(firstDetails.getByRole('region', { name: 'History' }).getByText('Created', { exact: true })).toBeVisible();
   await firstDetails.getByRole('button', { name: 'Close lesson details' }).click();
 
@@ -405,11 +405,11 @@ test('PMO drafts lists, edits, and cancels Contributor lessons with their histor
   await editor.getByRole('button', { name: 'Save draft' }).click();
   await expect(editor.getByText('Draft saved.', { exact: true })).toBeVisible();
   await expect(page.getByRole('row', { name: new RegExp(assistedTitle) })).toBeVisible();
-  await editor.getByRole('button', { name: /^Close$/ }).click();
+  await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: `View ${assistedTitle}` }).click();
   const assistedDetails = page.getByRole('dialog', { name: 'Lesson details' });
-  await expect(assistedDetails.getByText('Author', { exact: true }).locator('..')).toContainText('local-developer');
-  await expect(assistedDetails.getByText('Updated by', { exact: true }).locator('..')).toContainText('local-pmo');
+  await expect(assistedDetails.getByText('Author', { exact: true }).locator('..')).toContainText('Local Developer');
+  await expect(assistedDetails.getByText('Updated by', { exact: true }).locator('..')).toContainText('Local PMO');
   await assistedDetails.getByRole('button', { name: 'Close lesson details' }).click();
 
   await page.getByRole('button', { name: `Cancel ${cancelledTitle}` }).click();
@@ -702,7 +702,7 @@ test('FT-027–028, FT-030: keyboard draft creation recovers from failure and re
   expect(closeBounds?.width).toBeGreaterThanOrEqual(44);
   expect(closeBounds?.height).toBeGreaterThanOrEqual(44);
   await page.keyboard.press('Shift+Tab');
-  await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Submit for PMO review' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(close).toBeFocused();
   await page.keyboard.press('Tab');
@@ -789,7 +789,7 @@ test('PMO edits a lesson during evaluation without changing its author or queue 
   await expect(rows.nth(2)).toContainText(secondTitle);
   await rows.nth(1).getByRole('button', { name: `View ${firstTitle}` }).click();
   const details = page.getByRole('dialog', { name: 'Lesson details' });
-  await expect(details.getByText('PMOEvaluation', { exact: true })).toBeVisible();
+  await expect(details.getByText('PMO evaluation', { exact: true })).toBeVisible();
   await details.getByRole('button', { name: 'Edit lesson' }).click();
 
   const evaluationEditor = page.getByRole('dialog', { name: 'Edit lesson' });
@@ -798,14 +798,14 @@ test('PMO edits a lesson during evaluation without changing its author or queue 
   await evaluationEditor.getByRole('textbox', { name: 'Impact' }).fill('PMO clarified the operational impact for review.');
   await evaluationEditor.getByRole('button', { name: 'Save draft' }).click();
   await expect(evaluationEditor.getByText('Draft saved.', { exact: true })).toBeVisible();
-  await evaluationEditor.getByRole('button', { name: /^Close$/ }).click();
+  await evaluationEditor.getByRole('button', { name: 'Cancel', exact: true }).click();
 
   await expect(rows.nth(1)).toContainText(correctedTitle);
   await expect(rows.nth(2)).toContainText(secondTitle);
   await rows.nth(1).getByRole('button', { name: `View ${correctedTitle}` }).click();
   const updatedDetails = page.getByRole('dialog', { name: 'Lesson details' });
-  await expect(updatedDetails.getByText('Author', { exact: true }).locator('..')).toContainText('local-developer');
-  await expect(updatedDetails.getByText('Updated by', { exact: true }).locator('..')).toContainText('local-pmo');
+  await expect(updatedDetails.getByText('Author', { exact: true }).locator('..')).toContainText('Local Developer');
+  await expect(updatedDetails.getByText('Updated by', { exact: true }).locator('..')).toContainText('Local PMO');
   await expect(updatedDetails.getByRole('region', { name: 'History' }).getByText('Submitted', { exact: true })).toBeVisible();
   await expect(updatedDetails.getByRole('region', { name: 'History' }).getByText('Edited', { exact: true })).toHaveCount(0);
 });
