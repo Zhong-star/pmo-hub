@@ -14,6 +14,24 @@ export function enumLabel(value: string): string {
   return [first.charAt(0).toUpperCase() + first.slice(1), ...rest].join(' ');
 }
 
+// Decision states keep the labels the request list badge has always shown.
+export const REQUEST_DECISION_STATE_LABELS = {
+  WAITING_FOR_PRESENTATION: 'Waiting for presentation',
+  PENDING_TEAM_DECISION: 'Pending team decision',
+  APPROVED_WITH_CHANGES: 'Approved with changes',
+  APPROVED: 'Approved',
+  DENIED: 'Denied',
+  PRE_N3: 'Pre N3',
+  ESCALATION: 'Escalation',
+  REQUIRES_REVALIDATION: 'Requires revalidation',
+  CANCELLED: 'Cancelled',
+} as const;
+
+/** Readable label for a request decision state; unknown values fall back to `enumLabel`. */
+export function decisionStateLabel(value: string): string {
+  return (REQUEST_DECISION_STATE_LABELS as Record<string, string>)[value] ?? enumLabel(value);
+}
+
 /** Turns a module role such as `ALLOCATION_ADMIN` into `Admin`. */
 export function roleLabel(role: string): string {
   return enumLabel(role.replace(/^ALLOCATION_/, ''));

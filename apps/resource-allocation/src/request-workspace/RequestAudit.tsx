@@ -29,7 +29,7 @@ export function RequestAudit({
   if (!requestId) return null;
 
   return (
-    <section className="request-audit" aria-labelledby="request-audit-title">
+    <section className="request-audit" aria-labelledby="request-audit-title" tabIndex={-1}>
       <div className="request-detail-heading">
         <div>
           <h3 id="request-audit-title">Request audit</h3>

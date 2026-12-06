@@ -1,28 +1,16 @@
-import { useEffect, useMemo, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { PageHeader } from '../../../shared-ui/src/PageHeader';
 import {
   ChevronDownIcon,
-  PlusIcon,
   SlidersIcon,
   XIcon,
 } from '../../../shared-ui/src/Icons';
 import { REQUESTS_QUERY_ROOT, getRequestCollection, type RequestDecisionState, type RequestFilters, type RequestScope, type ResourceRequestCollection } from '../requestApi';
-import type { ResourceAllocationRole } from '../accessApi';
+import { REQUEST_DECISION_STATE_LABELS, decisionStateLabel } from '../labels';
 import { useRequestSelectionQuery, rowsFromPages, hasAccessError } from './shared';
-
 import { formatDateRange } from '../timeAndHours';
-const decisionStates: Array<{ value: RequestDecisionState; label: string }> = [
-  { value: 'WAITING_FOR_PRESENTATION', label: 'Waiting for presentation' },
-  { value: 'PENDING_TEAM_DECISION', label: 'Pending team decision' },
-  { value: 'APPROVED_WITH_CHANGES', label: 'Approved with changes' },
-  { value: 'APPROVED', label: 'Approved' },
-  { value: 'DENIED', label: 'Denied' },
-  { value: 'PRE_N3', label: 'Pre N3' },
-  { value: 'ESCALATION', label: 'Escalation' },
-  { value: 'REQUIRES_REVALIDATION', label: 'Requires revalidation' },
-  { value: 'CANCELLED', label: 'Cancelled' },
-];
+
+const decisionStates = Object.entries(REQUEST_DECISION_STATE_LABELS).map(([value, label]) => ({ value, label }));
 
 function decisionStatusBadgeClass(state: RequestDecisionState): string {
   if (state === 'APPROVED') return 'status-badge status-badge-active';
@@ -32,36 +20,42 @@ function decisionStatusBadgeClass(state: RequestDecisionState): string {
   return 'status-badge';
 }
 
+export interface RequestScopeSwitch {
+  /** Scope the person picked; only roles that can see more than their own requests get the switch. */
+  value: RequestScope;
+  /** Label of the wider scope: "All requests" (Admin) or "Requests in my scope". */
+  visibleLabel: string;
+  onChange: (scope: RequestScope) => void;
+}
+
 interface RequestCollectionProps {
   localUserId: string;
-  role: ResourceAllocationRole;
+  /** Effective scope of the list; the workspace header owns the scope control. */
+  requestScope: RequestScope;
+  /** Accessible name of the list, matching the page title for the scope. */
+  listLabel: string;
+  /** Present only when the role can see more than its own requests. */
+  scopeSwitch?: RequestScopeSwitch;
   selectedRequestId: string | null;
   notice: string;
-  newRequestButtonRef: RefObject<HTMLButtonElement | null>;
-  onOpenNewRequest: () => void;
   onOpenRequest: (item: ResourceRequestCollection['items'][number]) => void;
-  onClearSelection: () => void;
   onAccessDenied: () => void;
   onRefreshStateChange: (failed: boolean) => void;
 }
 
 export function RequestCollection({
   localUserId,
-  role,
+  requestScope: effectiveRequestScope,
+  listLabel,
+  scopeSwitch,
   selectedRequestId,
   notice,
-  newRequestButtonRef,
-  onOpenNewRequest,
   onOpenRequest,
-  onClearSelection,
   onAccessDenied,
   onRefreshStateChange,
 }: RequestCollectionProps) {
   const [filters, setFilters] = useState<RequestFilters>({});
-  const [filtersOpen, setFiltersOpen] = useState(true);
-  const [requestScope, setRequestScope] = useState<RequestScope>('mine');
-  const canSwitchRequestScope = role !== 'ALLOCATION_USER';
-  const effectiveRequestScope = canSwitchRequestScope ? requestScope : 'mine';
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const requestsQuery = useInfiniteQuery({
     queryKey: [...REQUESTS_QUERY_ROOT, localUserId, effectiveRequestScope, filters],
     queryFn: ({ pageParam }) => getRequestCollection(localUserId, filters, pageParam, effectiveRequestScope),
@@ -79,9 +73,6 @@ export function RequestCollection({
   const groups = useMemo(() => rowsFromPages(groupsQuery.data), [groupsQuery.data]);
   const profiles = useMemo(() => rowsFromPages(profilesQuery.data), [profilesQuery.data]);
   const initiatives = useMemo(() => rowsFromPages(initiativesQuery.data), [initiativesQuery.data]);
-  const scopeTitle = effectiveRequestScope === 'visible'
-    ? role === 'ALLOCATION_ADMIN' ? 'All requests' : 'Requests in my scope'
-    : 'My requests';
   const refreshFailed = requestsQuery.isError && !requestsQuery.isFetchNextPageError;
   const activeFilterCount = [
     filters.initiativeId,
@@ -108,53 +99,46 @@ export function RequestCollection({
 
   return (
     <div className="request-panel">
-      <PageHeader
-        titleId="my-requests-title"
-        title={scopeTitle}
-        description={effectiveRequestScope === 'visible'
-          ? 'Consult operational requests in the groups currently visible to your role. Other requesters’ records are read-only.'
-          : 'Review your requests, update a request that is waiting for presentation, or withdraw it with a reason.'}
-        actions={(
-        <div className="request-panel-heading__actions">
-          {canSwitchRequestScope && (
-            <label className="form-field request-scope-control">
-              <span>Request view</span>
-              <select aria-label="Request view" value={requestScope} onChange={(event) => {
-                setRequestScope(event.target.value as RequestScope);
-                onClearSelection();
-              }}>
-                <option value="mine">My requests</option>
-                <option value="visible">{role === 'ALLOCATION_ADMIN' ? 'All requests' : 'Requests in my scope'}</option>
-              </select>
-            </label>
-          )}
-          <button
-            ref={newRequestButtonRef}
-            type="button"
-            className="primary-button ui-inline-btn request-new-button"
-            onClick={onOpenNewRequest}
-          >
-            <PlusIcon size={15} />
-            <span>New request</span>
-          </button>
-        </div>
-        )}
-      />
-
       {notice && <p className="inline-success" role="status">{notice}</p>}
+
+      {scopeSwitch && (
+        <div className="segmented-toggle request-scope-toggle" role="group" aria-label="Request scope">
+          {([
+            { value: 'mine', label: 'My requests' },
+            { value: 'visible', label: scopeSwitch.visibleLabel },
+          ] as const).map((option) => (
+            <button
+              type="button"
+              key={option.value}
+              aria-pressed={scopeSwitch.value === option.value}
+              onClick={() => scopeSwitch.onChange(option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="collection-surface">
         <div className="collection-toolbar">
           <div className="collection-toolbar__bar">
-            <span className="collection-toolbar__title">
+            <button
+              type="button"
+              className="collection-toolbar__toggle request-filters-toggle"
+              aria-expanded={filtersOpen}
+              aria-controls="request-filter-controls"
+              aria-label={activeFilterCount > 0 ? `Filters, ${activeFilterCount} active` : 'Filters'}
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
               <SlidersIcon size={15} />
               <span>Filters</span>
               {activeFilterCount > 0 && (
-                <span className="collection-filter-badge" aria-label={`${activeFilterCount} active filters`}>
+                <span className="collection-filter-badge" aria-hidden="true">
                   {activeFilterCount}
                 </span>
               )}
-            </span>
+              <ChevronDownIcon size={14} />
+            </button>
             <div className="collection-toolbar__actions">
               {activeFilterCount > 0 && (
                 <button type="button" className="collection-toolbar__clear" onClick={() => setFilters({})}>
@@ -162,16 +146,6 @@ export function RequestCollection({
                   <span>Clear filters</span>
                 </button>
               )}
-              <button
-                type="button"
-                className="collection-toolbar__toggle"
-                aria-expanded={filtersOpen}
-                aria-controls="request-filter-controls"
-                onClick={() => setFiltersOpen((open) => !open)}
-              >
-                <span>{filtersOpen ? 'Hide filters' : 'Show filters'}</span>
-                <ChevronDownIcon size={14} />
-              </button>
             </div>
           </div>
 
@@ -230,7 +204,7 @@ export function RequestCollection({
               <span>Period</span>
               <span>Decision</span>
             </div>
-            <div className="request-list request-list--flush" aria-label={scopeTitle}>
+            <div className="request-list request-list--flush" aria-label={listLabel}>
               {requests.map((item) => (
                 <button
                   type="button"
@@ -243,7 +217,7 @@ export function RequestCollection({
                   <span className="request-list-heading"><strong className="request-list-title">{item.requestedConditions.initiativeCode} · {item.requestedConditions.initiativeName}</strong></span>
                   <span>{item.requestedConditions.groupName} · {item.requestedConditions.resourceProfileName}</span>
                   <span className="tabular-cell">{formatDateRange(item.requestedConditions.startDate, item.requestedConditions.endDate)}</span>
-                  <span className={decisionStatusBadgeClass(item.decisionState)}>{decisionStates.find((state) => state.value === item.decisionState)?.label ?? item.decisionState}</span>
+                  <span className={decisionStatusBadgeClass(item.decisionState)}>{decisionStateLabel(item.decisionState)}</span>
                 </button>
               ))}
             </div>

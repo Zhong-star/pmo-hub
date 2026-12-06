@@ -353,6 +353,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/resource-allocation/v1/submissions/{id}/lines/{lineId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Dismiss a batch line that failed definitively (cannot be undone) */
+        patch: operations["ResourceAllocationSubmissionController_updateLine"];
+        trace?: never;
+    };
     "/api/resource-allocation/v1/submissions/{id}": {
         parameters: {
             query?: never;
@@ -1361,6 +1378,8 @@ export interface components {
             receivedAt: string;
             lineCount: number;
             counts: components["schemas"]["SubmissionCountsDto"];
+            /** @description Distinct lines of this batch that failed definitively and have no closure (ADR-028). */
+            openFailures: number;
         };
         ResourceSubmissionCollectionResponseDto: {
             items: components["schemas"]["ResourceSubmissionResponseDto"][];
@@ -1392,8 +1411,12 @@ export interface components {
             reason?: string;
             /** Format: date-time */
             removedAt?: string;
-            /** @enum {string} */
+            /**
+             * @description Decision state of the created request. Batch line listings report the current state while the request remains in operation.
+             * @enum {string}
+             */
             decisionState?: "WAITING_FOR_PRESENTATION" | "PENDING_TEAM_DECISION" | "APPROVED_WITH_CHANGES" | "APPROVED" | "DENIED" | "PRE_N3" | "ESCALATION" | "REQUIRES_REVALIDATION" | "CANCELLED";
+            /** @description Requested conditions of the created request. Batch line listings report the current conditions while the request remains in operation. */
             requestedConditions?: components["schemas"]["ResourceRequestConditionsDto"];
         };
         SubmittedConditionsDto: {
@@ -1436,10 +1459,34 @@ export interface components {
             /** Format: date-time */
             completedAt?: string;
             requestOutcome?: string | components["schemas"]["SubmissionRequestOutcomeDto"];
+            /**
+             * @description Strong version for If-Match on line commands; the ETag is its quoted value.
+             * @example 2
+             */
+            version: number;
+            /**
+             * @description Present when a definitive failure was closed (ADR-028). A FAILED line without closure is an open failure.
+             * @enum {string}
+             */
+            closure?: "dismissed" | "retried";
+            /** Format: date-time */
+            closedAt?: string;
+            /**
+             * Format: uuid
+             * @description The newer attempt that closed this line as retried.
+             */
+            retriedByLineId?: string;
         };
         ResourceSubmissionLineCollectionResponseDto: {
             items: components["schemas"]["ResourceSubmissionLineResponseDto"][];
             page: components["schemas"]["CursorPageInfoDto"];
+        };
+        UpdateSubmissionLineRequestDto: {
+            /**
+             * @description Dismiss an open definitive failure. Dismissal cannot be undone.
+             * @enum {string}
+             */
+            closure: "dismissed";
         };
         ResourceRequestAuditEventResponseDto: {
             /** Format: uuid */
@@ -4299,6 +4346,109 @@ export interface operations {
             };
             /** @description The submission does not exist for this user. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ResourceAllocationProblemDto"];
+                };
+            };
+            /** @description An unexpected server error occurred. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ResourceAllocationProblemDto"];
+                };
+            };
+            /** @description The Resource Allocation database is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ResourceAllocationProblemDto"];
+                };
+            };
+        };
+    };
+    ResourceAllocationSubmissionController_updateLine: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Strong ETag version from the latest batch line representation. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+                lineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": components["schemas"]["UpdateSubmissionLineRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceSubmissionLineResponseDto"];
+                };
+            };
+            /** @description If-Match or the closure is missing or invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ResourceAllocationProblemDto"];
+                };
+            };
+            /** @description A local Hub profile is required. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ResourceAllocationProblemDto"];
+                };
+            };
+            /** @description An active Resource Allocation person record is required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ResourceAllocationProblemDto"];
+                };
+            };
+            /** @description The batch line does not exist in this batch for this user. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ResourceAllocationProblemDto"];
+                };
+            };
+            /** @description The batch line version changed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ResourceAllocationProblemDto"];
+                };
+            };
+            /** @description The line is not an open definitive failure (received, processing, uncertain, succeeded, or already closed). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

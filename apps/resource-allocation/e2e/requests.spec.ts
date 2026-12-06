@@ -135,13 +135,13 @@ test('opens a linked request, edits it, confirms withdrawal, and shows its retai
 
   await page.goto(`/resource-allocation/?requestId=${requestId}`);
   await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'ITDM-61' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'ITDM-61' })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`requestId=${requestId}`));
   await page.getByRole('button', { name: 'Close detail' }).click();
   await expect(page).not.toHaveURL(/requestId=/);
   await page.getByRole('button', { name: /ITDM-61 · Resource planning/ }).click();
   await expect(page).toHaveURL(new RegExp(`requestId=${requestId}`));
-  const detail = page.getByRole('region', { name: 'ITDM-61' });
+  const detail = page.getByRole('dialog', { name: 'ITDM-61' });
   await expect(detail.getByRole('region', { name: 'Requested conditions' })).toContainText('Original scope.');
   const editButton = detail.getByRole('button', { name: 'Edit request' });
   await editButton.click();
@@ -153,7 +153,7 @@ test('opens a linked request, edits it, confirms withdrawal, and shows its retai
   await expect(comment).toHaveValue('Original scope.');
   await comment.fill('Updated scope before withdrawal.');
   await editDialog.getByRole('button', { name: 'Save request changes' }).click();
-  await expect(page.getByText(/original submission and expiry dates were preserved/i)).toBeVisible();
+  await expect(page.getByText(/original request date and expiry date were preserved/i)).toBeVisible();
   await expect(editDialog).toHaveCount(0);
   await expect(editButton).toBeFocused();
   expect(patchHeaders?.['if-match']).toBe('"1"');
@@ -171,6 +171,8 @@ test('opens a linked request, edits it, confirms withdrawal, and shows its retai
   await dialog.getByRole('button', { name: 'Confirm withdrawal' }).click();
 
   await expect(page.getByRole('heading', { name: 'Request audit' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'ITDM-61' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Request audit' })).toBeFocused();
   await expect(page.locator('.request-audit-event')).toContainText('The plan was changed.');
   await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible();
   await expect(page.getByText('No operational requests match these filters.')).toBeVisible();
@@ -180,6 +182,85 @@ test('opens a linked request, edits it, confirms withdrawal, and shows its retai
   expect(withdrawalKeys).toHaveLength(2);
   expect(withdrawalKeys[1]).toBe(withdrawalKeys[0]);
   expect(withdrawalBody).toEqual({ reason: 'The plan was changed.' });
+});
+
+test('opens request detail in a drawer over the list and returns focus to the originating row', async ({ page }) => {
+  await installAccessAndSelections(page);
+  const missingId = '0f0e8a4e-5d0c-4c1e-9d43-1b1f0c3f7e11';
+  await page.route(`${apiRoot}/requests**`, async (route: Route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/requests')) {
+      await route.fulfill({ json: { items: [record()], page: { nextCursor: null, limit: 50 } } });
+      return;
+    }
+    if (url.pathname.endsWith(`/requests/${requestId}`)) {
+      await route.fulfill({ headers: { etag: '"1"' }, json: record() });
+      return;
+    }
+    await route.fulfill({ status: 404, contentType: 'application/problem+json', json: { status: 404, code: 'RESOURCE_NOT_FOUND' } });
+  });
+
+  // An unknown or inaccessible request link shows a notice and drops the parameter; a request link wins over tab=batches.
+  await page.goto(`/resource-allocation/?page=requests&tab=batches&requestId=${missingId}`);
+  await expect(page.getByRole('tab', { name: 'Requests' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('alert')).toContainText('That request could not be opened. It no longer exists or you do not have access to it.');
+  await expect(page).not.toHaveURL(/requestId=/);
+  await expect(page).not.toHaveURL(/tab=batches/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const row = page.getByRole('button', { name: /ITDM-61 · Resource planning/ });
+  const list = page.locator('.request-list');
+  const widthBefore = await list.evaluate((element) => element.getBoundingClientRect().width);
+  const drawer = page.getByRole('dialog', { name: 'ITDM-61' });
+
+  // Close button
+  await row.click();
+  await expect(drawer).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(await list.evaluate((element) => element.getBoundingClientRect().width)).toBe(widthBefore);
+  await drawer.getByRole('button', { name: 'Close detail' }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(row).toBeFocused();
+  await expect(page).not.toHaveURL(/requestId=/);
+
+  // Escape
+  await row.click();
+  await expect(drawer).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(drawer).toHaveCount(0);
+  await expect(row).toBeFocused();
+
+  // Click outside the drawer, on the dimmed list
+  await row.click();
+  await expect(drawer).toBeVisible();
+  const box = await drawer.boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.click(Math.max(10, box!.x - 200), box!.y + 300);
+  await expect(drawer).toHaveCount(0);
+  await expect(row).toBeFocused();
+
+  // An operation opens its modal over the drawer; Escape closes only the modal and focus returns into the drawer.
+  await row.click();
+  const withdraw = drawer.getByRole('button', { name: 'Withdraw request' });
+  await withdraw.click();
+  const withdrawDialog = page.getByRole('dialog', { name: 'Withdraw this request?' });
+  await expect(withdrawDialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(withdrawDialog).toHaveCount(0);
+  await expect(drawer).toBeVisible();
+  await expect(withdraw).toBeFocused();
+  await withdraw.click();
+  await withdrawDialog.getByRole('button', { name: 'Keep request' }).click();
+  await expect(withdrawDialog).toHaveCount(0);
+  await expect(withdraw).toBeFocused();
+
+  // A reload keeps the drawer open from the URL.
+  await expect(page).toHaveURL(new RegExp(`requestId=${requestId}`));
+  await page.reload();
+  await expect(drawer).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(drawer).toHaveCount(0);
+  await expect(row).toBeFocused();
 });
 
 test('shows requested conditions, corrected approval conditions, and the resulting allocation in request detail', async ({ page }) => {
@@ -227,7 +308,7 @@ test('shows requested conditions, corrected approval conditions, and the resulti
   });
 
   await page.goto(`/resource-allocation/?requestId=${requestId}`);
-  const detail = page.getByRole('region', { name: 'ITDM-61' });
+  const detail = page.getByRole('dialog', { name: 'ITDM-61' });
   await expect(detail.getByRole('region', { name: 'Requested conditions' }).getByText('API Engineering')).toBeVisible();
   const approved = detail.getByRole('region', { name: 'Approved conditions' });
   await expect(approved.getByText('Platform Integration')).toBeVisible();
@@ -316,7 +397,7 @@ test('shows a pending proposal and accepts it only through the versioned accepta
   });
 
   await page.goto(`/resource-allocation/?requestId=${requestId}`);
-  const detail = page.getByRole('region', { name: 'ITDM-61' });
+  const detail = page.getByRole('dialog', { name: 'ITDM-61' });
   await expect(detail.getByRole('region', { name: 'Requested conditions' })).toContainText('Jan 5, 2027 – Jan 28, 2027');
   const proposed = detail.getByRole('region', { name: 'Proposed conditions' });
   await expect(proposed).toContainText('Jan 12, 2027 – Feb 4, 2027');
@@ -377,7 +458,7 @@ test('does not offer acceptance when the API has closed the window', async ({ pa
   });
 
   await page.goto(`/resource-allocation/?requestId=${requestId}`);
-  const detail = page.getByRole('region', { name: 'ITDM-61' });
+  const detail = page.getByRole('dialog', { name: 'ITDM-61' });
   await expect(detail.getByRole('button', { name: 'Accept proposed conditions' })).toHaveCount(0);
   await expect(detail.getByText(/acceptance is unavailable/i)).toBeVisible();
   await expect(detail).toContainText('The system confirms eligible proposals automatically when the 72-hour response deadline is reached.');
@@ -454,7 +535,7 @@ test('reports automatic confirmation when the acceptance reaches the deadline', 
   });
 
   await page.goto(`/resource-allocation/?requestId=${requestId}`);
-  const detail = page.getByRole('region', { name: 'ITDM-61' });
+  const detail = page.getByRole('dialog', { name: 'ITDM-61' });
   await detail.getByRole('button', { name: 'Accept proposed conditions' }).click();
 
   await expect(page.getByText('The proposal was automatically confirmed when the 72-hour response deadline was reached.')).toBeVisible();
@@ -496,7 +577,7 @@ test('explains that a proposal in revalidation cannot be accepted', async ({ pag
   });
 
   await page.goto(`/resource-allocation/?requestId=${requestId}`);
-  const detail = page.getByRole('region', { name: 'ITDM-61' });
+  const detail = page.getByRole('dialog', { name: 'ITDM-61' });
   await expect(detail.getByRole('button', { name: 'Accept proposed conditions' })).toHaveCount(0);
   await expect(detail.getByRole('button', { name: 'Cancel request' })).toHaveCount(0);
   await expect(detail.getByRole('heading', { name: 'Requires revalidation' })).toBeVisible();
@@ -560,7 +641,7 @@ test('lets a requester cancel revalidation with a reason and sends the current v
   });
 
   await page.goto(`/resource-allocation/?requestId=${requestId}`);
-  const detail = page.getByRole('region', { name: 'ITDM-61' });
+  const detail = page.getByRole('dialog', { name: 'ITDM-61' });
   await expect(detail.getByRole('heading', { name: 'Requires revalidation' })).toBeVisible();
   await expect(detail.getByText('Origin: Pending group decision')).toBeVisible();
   await expect(detail.getByText('The requested resource profile is inactive.')).toBeVisible();
@@ -609,7 +690,7 @@ test('preserves edited text after temporary and version-conflict failures until 
   });
 
   await page.goto(`/resource-allocation/?requestId=${requestId}`);
-  const detail = page.getByRole('region', { name: 'ITDM-61' });
+  const detail = page.getByRole('dialog', { name: 'ITDM-61' });
   await expect(detail).toBeVisible();
   await detail.getByRole('button', { name: 'Edit request' }).click();
   await expect(detail.getByLabel(/Resource profile/)).toHaveValue(profileId);
@@ -684,19 +765,86 @@ test('lets leadership switch to visible requests and consult denied or changed d
 
   await page.goto('/resource-allocation/');
   await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible();
-  const requestView = page.getByRole('combobox', { name: 'Request view' });
-  await expect(requestView).toBeVisible();
-  await requestView.selectOption('visible');
+  await expect(page.getByRole('combobox', { name: 'Request view' })).toHaveCount(0);
+  const scopeSwitch = page.getByRole('group', { name: 'Request scope' });
+  const mineOption = scopeSwitch.getByRole('button', { name: 'My requests' });
+  const visibleOption = scopeSwitch.getByRole('button', { name: 'Requests in my scope' });
+  await expect(mineOption).toHaveAttribute('aria-pressed', 'true');
+  await expect(visibleOption).toHaveAttribute('aria-pressed', 'false');
+  expect((await visibleOption.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await visibleOption.click();
   await expect(page.getByRole('heading', { name: 'Requests in my scope' })).toBeVisible();
+  await expect(visibleOption).toHaveAttribute('aria-pressed', 'true');
+  await expect(mineOption).toHaveAttribute('aria-pressed', 'false');
   await page.getByRole('button', { name: /ITDM-61.*Denied/s }).click();
-  const deniedDetail = page.getByRole('region', { name: 'ITDM-61' });
+  const deniedDetail = page.getByRole('dialog', { name: 'ITDM-61' });
   await expect(deniedDetail.getByText('Consultation only.')).toBeVisible();
   await expect(deniedDetail.getByText('The requested capacity is unavailable.')).toBeVisible();
   await expect(deniedDetail.getByRole('button', { name: /Contest denial|Cancel request|Save request changes|Withdraw request/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Close detail' }).click();
   await page.getByRole('button', { name: /ITDM-61.*Approved with changes/s }).click();
-  const changedDetail = page.getByRole('region', { name: 'ITDM-61' });
+  const changedDetail = page.getByRole('dialog', { name: 'ITDM-61' });
   await expect(changedDetail.getByText('Consultation only.')).toBeVisible();
   await expect(changedDetail).toContainText('The start date was moved.');
   await expect(changedDetail.getByRole('button', { name: /Accept proposed conditions|Contest proposed changes|Cancel request|Save request changes|Withdraw request/ })).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`requestId=${changedId}`));
+
+  // The detail drawer is modal, so it closes before the scope can change.
+  await page.keyboard.press('Escape');
+  await expect(changedDetail).toHaveCount(0);
+  await expect(page).not.toHaveURL(/requestId=/);
+  await mineOption.click();
+  await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible();
+  await expect(mineOption).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /ITDM-61/ })).toHaveCount(0);
+
+  // The scope switch belongs to the Requests tab only.
+  await page.getByRole('tab', { name: /Batches/ }).click();
+  await expect(scopeSwitch).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Requests' }).click();
+  await expect(scopeSwitch).toBeVisible();
+});
+
+test('keeps filters collapsed by default, counts active filters, and offers no scope switch to requesters', async ({ page }) => {
+  await installAccessAndSelections(page);
+  const requestQueries: URLSearchParams[] = [];
+  await page.route(`${apiRoot}/requests**`, async (route: Route) => {
+    const url = new URL(route.request().url());
+    if (route.request().method() === 'GET' && url.pathname.endsWith('/requests')) {
+      requestQueries.push(url.searchParams);
+      await route.fulfill({ json: { items: [record()], page: { nextCursor: null, limit: 50 } } });
+      return;
+    }
+    await route.fallback();
+  });
+
+  await page.goto('/resource-allocation/?page=requests');
+  await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /ITDM-61/ })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Request scope' })).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Request view' })).toHaveCount(0);
+
+  const filtersButton = page.getByRole('button', { name: /^Filters/ });
+  await expect(filtersButton).toHaveAccessibleName('Filters');
+  await expect(filtersButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByLabel('Decision')).toBeHidden();
+  expect((await filtersButton.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+
+  await filtersButton.click();
+  await expect(filtersButton).toHaveAttribute('aria-expanded', 'true');
+  await page.getByLabel('Decision').selectOption('DENIED');
+  await expect(filtersButton).toHaveAccessibleName('Filters, 1 active');
+  await page.getByLabel('Group').selectOption(groupId);
+  await expect(filtersButton).toHaveAccessibleName('Filters, 2 active');
+  await expect(filtersButton.locator('.collection-filter-badge')).toHaveText('2');
+  await expect.poll(() => requestQueries.some((query) => query.get('decisionState') === 'DENIED' && query.get('groupId') === groupId)).toBe(true);
+
+  await filtersButton.click();
+  await expect(filtersButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByLabel('Decision')).toBeHidden();
+  await expect(filtersButton).toHaveAccessibleName('Filters, 2 active');
+
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(filtersButton).toHaveAccessibleName('Filters');
+  await expect(filtersButton.locator('.collection-filter-badge')).toHaveCount(0);
 });

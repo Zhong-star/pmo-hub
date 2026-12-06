@@ -8,12 +8,15 @@ import {
   Inject,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   Res,
 } from '@nestjs/common';
 import {
   ApiAcceptedResponse,
+  ApiBadRequestResponse,
+  ApiConsumes,
   ApiExtraModels,
   ApiForbiddenResponse,
   ApiHeader,
@@ -24,6 +27,7 @@ import {
   ApiResponse,
   ApiSecurity,
   ApiTags,
+  ApiUnprocessableEntityResponse,
   getSchemaPath,
 } from '@nestjs/swagger';
 import { ProtectedResourceProblems } from '../access/problem-response.decorator';
@@ -51,6 +55,7 @@ import {
   ResourceSubmissionLineResponseDto,
   ResourceSubmissionLineCollectionResponseDto,
   ResourceSubmissionResponseDto,
+  UpdateSubmissionLineRequestDto,
 } from './submission-request.dto';
 
 interface ResponseWithHeaders {
@@ -123,6 +128,30 @@ export class ResourceAllocationSubmissionController {
     @Query('cursor') cursor?: string,
   ) {
     return this.submissionService.listLines(localUserId, id, { limit, cursor });
+  }
+
+  @Patch(':id/lines/:lineId')
+  @ApiOperation({ summary: 'Dismiss a batch line that failed definitively (cannot be undone)' })
+  @ApiSecurity('localProfile')
+  @ApiConsumes('application/merge-patch+json')
+  @ApiHeader({ name: 'If-Match', required: true, description: 'Strong ETag version from the latest batch line representation.' })
+  @ApiOkResponse({ type: ResourceSubmissionLineResponseDto, headers: { ETag: { schema: { type: 'string', example: '"2"' } } } })
+  @ApiBadRequestResponse({ description: 'If-Match or the closure is missing or invalid.' })
+  @ApiForbiddenResponse({ description: 'An active Resource Allocation person record is required.' })
+  @ApiNotFoundResponse({ description: 'The batch line does not exist in this batch for this user.' })
+  @ApiResponse({ status: 412, description: 'The batch line version changed.' })
+  @ApiUnprocessableEntityResponse({ description: 'The line is not an open definitive failure (received, processing, uncertain, succeeded, or already closed).' })
+  async updateLine(
+    @Headers(localProfileHeader) localUserId: string | undefined,
+    @Headers('if-match') ifMatch: string | undefined,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('lineId', new ParseUUIDPipe()) lineId: string,
+    @Body(validatedBody(UpdateSubmissionLineRequestDto)) input: UpdateSubmissionLineRequestDto,
+    @Res({ passthrough: true }) response: ResponseWithHeaders,
+  ) {
+    const line = await this.submissionService.updateLine(localUserId, id, lineId, ifMatch, input);
+    response.setHeader('ETag', `"${line.version}"`);
+    return line;
   }
 
   @Get(':id')

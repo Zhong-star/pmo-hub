@@ -1,24 +1,12 @@
-import { type RequestDecisionState, type ResourceRequestItem } from '../requestApi';
+import { type ResourceRequestItem } from '../requestApi';
 import { formatBusinessTimestamp, formatDateRange } from '../timeAndHours';
 import { requestResponsibleLabel, revalidationImpedimentLabel, revalidationOriginLabel } from '../revalidation';
-import { enumLabel } from '../labels';
-
-const decisionStates: Array<{ value: RequestDecisionState; label: string }> = [
-  { value: 'WAITING_FOR_PRESENTATION', label: 'Waiting for presentation' },
-  { value: 'PENDING_TEAM_DECISION', label: 'Pending team decision' },
-  { value: 'APPROVED_WITH_CHANGES', label: 'Approved with changes' },
-  { value: 'APPROVED', label: 'Approved' },
-  { value: 'DENIED', label: 'Denied' },
-  { value: 'PRE_N3', label: 'Pre N3' },
-  { value: 'ESCALATION', label: 'Escalation' },
-  { value: 'REQUIRES_REVALIDATION', label: 'Requires revalidation' },
-  { value: 'CANCELLED', label: 'Cancelled' },
-];
+import { decisionStateLabel, enumLabel } from '../labels';
 
 export function RequestMetadata({ item, confirmationLabel }: { item: ResourceRequestItem; confirmationLabel: string | null }) {
   return (
     <div className="request-metadata">
-      <span><strong>Decision</strong>{decisionStates.find((state) => state.value === item.decisionState)?.label ?? item.decisionState}</span>
+      <span><strong>Decision</strong>{decisionStateLabel(item.decisionState)}</span>
       <span><strong>Submitted</strong>{formatBusinessTimestamp(item.receivedAt)}</span>
       <span><strong>Waiting expiry</strong>{formatBusinessTimestamp(item.expirationDueAt)}</span>
       {item.decisionState === 'APPROVED_WITH_CHANGES' && item.dueAt && <span><strong>Response deadline (São Paulo)</strong>{formatBusinessTimestamp(item.dueAt)}</span>}

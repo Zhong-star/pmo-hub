@@ -260,7 +260,7 @@ test('restores the current area and drawer draft when browser back is canceled',
 
 test('keeps the request edit draft and focus when closing the edit dialog is canceled', async ({ page }) => {
   await openWithProfile(page, user, `/resource-allocation/?page=requests&requestId=${editableRequest.id}`);
-  await page.getByRole('region', { name: 'ITDM-1' }).getByRole('button', { name: 'Edit request' }).click();
+  await page.getByRole('dialog', { name: 'ITDM-1' }).getByRole('button', { name: 'Edit request' }).click();
   const editDialog = page.getByRole('dialog', { name: 'Edit request' });
   const weeklyHours = editDialog.getByLabel('Weekly hours');
   await weeklyHours.fill('24');
@@ -323,7 +323,7 @@ for (const queue of ['Admin exceptions', 'Revalidation queue']) {
 
 test('protects the request edit draft on cancel and native reload', async ({ page }) => {
   await openWithProfile(page, user, `/resource-allocation/?page=requests&requestId=${editableRequest.id}`);
-  await page.getByRole('region', { name: 'ITDM-1' }).getByRole('button', { name: 'Edit request' }).click();
+  await page.getByRole('dialog', { name: 'ITDM-1' }).getByRole('button', { name: 'Edit request' }).click();
   const detailWeeklyHours = page.getByRole('dialog', { name: 'Edit request' }).getByLabel('Weekly hours');
   await detailWeeklyHours.fill('22');
 

@@ -183,7 +183,7 @@ test('opens an owned notification in the scoped request detail view', async ({ p
   await page.getByRole('link', { name: /Open related request: Your request was received/ }).click();
   await expect(page).toHaveURL(new RegExp(`requestId=${requestId}`));
   await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible();
-  const requestDetail = page.getByRole('region', { name: 'ITDM-70' });
+  const requestDetail = page.getByRole('dialog', { name: 'ITDM-70' });
   await expect(requestDetail).toBeVisible();
   await expect(requestDetail.getByRole('region', { name: 'Requested conditions' })).toContainText('Original request text.');
 });
