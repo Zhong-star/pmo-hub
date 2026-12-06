@@ -43,7 +43,7 @@ test('submits through the real API and shows the PostgreSQL worker result', asyn
   await expect(page.getByText(displayedRange(dateAfterBusinessDays(10), dateAfterBusinessDays(20)))).toBeVisible();
   await page.getByRole('button', { name: 'Send 1 request' }).click();
 
-  await expect(page.getByRole('status').filter({ hasText: /Submission .* was received/ })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Request batch received. Lines keep processing if you close this page.' })).toBeVisible();
   await expect(page.getByText('Request created.')).toBeVisible({ timeout: 90_000 });
   await expect(page.getByText('Succeeded', { exact: true })).toBeVisible();
   await expect(page.getByText(/Current outcome:/)).toBeVisible();

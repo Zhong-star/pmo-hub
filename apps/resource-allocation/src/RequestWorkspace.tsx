@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { PageHeader } from '../../shared-ui/src/PageHeader';
+import { PlusIcon } from '../../shared-ui/src/Icons';
 import type { ResourceAllocationRole } from './accessApi';
-import type { RequestAuditEvent, ResourceRequestCollection } from './requestApi';
+import type { RequestAuditEvent, RequestScope, ResourceRequestCollection } from './requestApi';
 import type { SubmissionLine, SubmissionReceipt, SubmissionSummary } from './submissionApi';
-import { readNewRequestDrawerOpen } from './navigation';
+import { readNewRequestDrawerOpen, readRequestWorkspaceTab, type RequestWorkspaceTab } from './navigation';
+import { handleTabListKeyDown } from './tabNavigation';
 import { useNavigationProtection } from './NavigationProtection';
 import { readOutbox } from './submissionOutbox';
 import { NewRequestDrawer, type RetryLineDraft } from './request-workspace/NewRequestDrawer';
@@ -47,6 +50,19 @@ function updateAuditUrl(requestId: string | null) {
   window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
+function updateTabUrl(tab: RequestWorkspaceTab) {
+  const url = new URL(window.location.href);
+  url.searchParams.set('page', 'requests');
+  if (tab === 'batches') url.searchParams.set('tab', 'batches');
+  else url.searchParams.delete('tab');
+  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+}
+
+const workspaceTabs: Array<{ id: RequestWorkspaceTab; label: string }> = [
+  { id: 'requests', label: 'Requests' },
+  { id: 'batches', label: 'Batches' },
+];
+
 function updateNewRequestUrl(open: boolean) {
   const url = new URL(window.location.href);
   url.searchParams.set('page', 'requests');
@@ -58,6 +74,8 @@ function updateNewRequestUrl(open: boolean) {
 export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }: RequestWorkspaceProps) {
   const { guardNavigation } = useNavigationProtection();
   const newRequestButtonRef = useRef<HTMLButtonElement>(null);
+  const [activeTab, setActiveTab] = useState<RequestWorkspaceTab>(() => readRequestWorkspaceTab(window.location.search));
+  const [requestScope, setRequestScope] = useState<RequestScope>('mine');
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(() => querySelectedRequestId());
   const [selectedSummaryItem, setSelectedSummaryItem] = useState<ResourceRequestCollection['items'][number] | null>(null);
   const [auditRequestId, setAuditRequestId] = useState<string | null>(() => querySelectedAuditId());
@@ -73,6 +91,7 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
 
   useEffect(() => {
     function onPopState() {
+      setActiveTab(readRequestWorkspaceTab(window.location.search));
       setSelectedRequestId(querySelectedRequestId());
       setSelectedSummaryItem(null);
       setAuditRequestId(querySelectedAuditId());
@@ -81,6 +100,21 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  const canSwitchRequestScope = role !== 'ALLOCATION_USER';
+  const effectiveRequestScope: RequestScope = canSwitchRequestScope ? requestScope : 'mine';
+  const scopeTitle = effectiveRequestScope === 'visible'
+    ? role === 'ALLOCATION_ADMIN' ? 'All requests' : 'Requests in my scope'
+    : 'My requests';
+  const pageTitle = activeTab === 'requests' ? scopeTitle : 'My requests';
+
+  function selectTab(tab: RequestWorkspaceTab) {
+    if (tab === activeTab) return;
+    guardNavigation(() => {
+      setActiveTab(tab);
+      updateTabUrl(tab);
+    });
+  }
 
   function openRequest(item: ResourceRequestCollection['items'][number]) {
     if (item.id === selectedRequestId) return;
@@ -159,7 +193,9 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
 
   function handleSubmitted(receipt: SubmissionReceipt) {
     setSelectedSubmissionId(receipt.id);
-    setSubmissionNotice(`Submission ${receipt.id} was received. Line processing can continue after you close this page.`);
+    setSubmissionNotice('Request batch received. Lines keep processing if you close this page.');
+    setActiveTab('batches');
+    updateTabUrl('batches');
     setRetryDraft(null);
     setIsNewRequestOpen(false);
     updateNewRequestUrl(false);
@@ -167,6 +203,40 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
 
   return (
     <section className="request-workspace" aria-labelledby="my-requests-title">
+      <PageHeader
+        titleId="my-requests-title"
+        title={pageTitle}
+        description={activeTab === 'batches'
+          ? 'Each request batch you send is kept here. Review its batch lines and retry failed lines.'
+          : effectiveRequestScope === 'visible'
+            ? 'Consult operational requests in the groups currently visible to your role. Other requesters’ records are read-only.'
+            : 'Review your requests, update a request that is waiting for presentation, or withdraw it with a reason.'}
+        actions={(
+          <div className="request-panel-heading__actions">
+            {canSwitchRequestScope && activeTab === 'requests' && (
+              <label className="form-field request-scope-control">
+                <span>Request view</span>
+                <select aria-label="Request view" value={requestScope} onChange={(event) => {
+                  setRequestScope(event.target.value as RequestScope);
+                  clearSelection();
+                }}>
+                  <option value="mine">My requests</option>
+                  <option value="visible">{role === 'ALLOCATION_ADMIN' ? 'All requests' : 'Requests in my scope'}</option>
+                </select>
+              </label>
+            )}
+            <button
+              ref={newRequestButtonRef}
+              type="button"
+              className="primary-button ui-inline-btn request-new-button"
+              onClick={openNewRequest}
+            >
+              <PlusIcon size={15} />
+              <span>New request</span>
+            </button>
+          </div>
+        )}
+      />
       {!isNewRequestOpen && hasUnconfirmedOutbox && (
         <div className="unknown-receipt" role="alert">
           <div>
@@ -178,41 +248,78 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
           </button>
         </div>
       )}
-      <div className={`request-browse${selectedRequestId ? ' request-browse--with-detail' : ''}`}>
-      <RequestCollection
-        localUserId={localUserId}
-        role={role}
-        selectedRequestId={selectedRequestId}
-        notice={notice}
-        newRequestButtonRef={newRequestButtonRef}
-        onOpenNewRequest={openNewRequest}
-        onOpenRequest={openRequest}
-        onClearSelection={clearSelection}
-        onAccessDenied={onAccessDenied}
-        onRefreshStateChange={setListRefreshFailed}
-      />
-      <RequestDetail
-        localUserId={localUserId}
-        personId={personId}
-        requestId={selectedRequestId}
-        listRefreshFailed={listRefreshFailed}
-        summaryItem={selectedSummaryItem}
-        onClose={closeRequest}
-        onDetailNotFound={handleDetailNotFound}
-        onAccessDenied={onAccessDenied}
-        onNotice={setNotice}
-        onWithdrawn={onWithdrawn}
-      />
+      <div className="request-workspace-tabs request-queue-tabs" role="tablist" aria-label="My requests views">
+        {workspaceTabs.map((tab) => (
+          <button
+            type="button"
+            role="tab"
+            key={tab.id}
+            id={`request-workspace-tab-${tab.id}`}
+            aria-selected={activeTab === tab.id}
+            aria-controls={`request-workspace-panel-${tab.id}`}
+            tabIndex={activeTab === tab.id ? 0 : -1}
+            onKeyDown={handleTabListKeyDown}
+            onClick={() => selectTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
-      <RequestAudit localUserId={localUserId} requestId={auditRequestId} onClose={closeAudit} onAccessDenied={onAccessDenied} />
-      <SubmissionHistory
-        localUserId={localUserId}
-        selectedSubmissionId={selectedSubmissionId}
-        onSelectSubmission={setSelectedSubmissionId}
-        notice={submissionNotice}
-        onRetryLine={handleRetryLine}
-        onAccessDenied={onAccessDenied}
-      />
+      <div
+        role="tabpanel"
+        id="request-workspace-panel-requests"
+        aria-labelledby="request-workspace-tab-requests"
+        className="request-workspace-panel"
+        hidden={activeTab !== 'requests'}
+      >
+        {activeTab === 'requests' && (
+          <>
+            <div className={`request-browse${selectedRequestId ? ' request-browse--with-detail' : ''}`}>
+              <RequestCollection
+                localUserId={localUserId}
+                requestScope={effectiveRequestScope}
+                listLabel={scopeTitle}
+                selectedRequestId={selectedRequestId}
+                notice={notice}
+                onOpenRequest={openRequest}
+                onAccessDenied={onAccessDenied}
+                onRefreshStateChange={setListRefreshFailed}
+              />
+              <RequestDetail
+                localUserId={localUserId}
+                personId={personId}
+                requestId={selectedRequestId}
+                listRefreshFailed={listRefreshFailed}
+                summaryItem={selectedSummaryItem}
+                onClose={closeRequest}
+                onDetailNotFound={handleDetailNotFound}
+                onAccessDenied={onAccessDenied}
+                onNotice={setNotice}
+                onWithdrawn={onWithdrawn}
+              />
+            </div>
+            <RequestAudit localUserId={localUserId} requestId={auditRequestId} onClose={closeAudit} onAccessDenied={onAccessDenied} />
+          </>
+        )}
+      </div>
+      <div
+        role="tabpanel"
+        id="request-workspace-panel-batches"
+        aria-labelledby="request-workspace-tab-batches"
+        className="request-workspace-panel"
+        hidden={activeTab !== 'batches'}
+      >
+        {activeTab === 'batches' && (
+          <SubmissionHistory
+            localUserId={localUserId}
+            selectedSubmissionId={selectedSubmissionId}
+            onSelectSubmission={setSelectedSubmissionId}
+            notice={submissionNotice}
+            onRetryLine={handleRetryLine}
+            onAccessDenied={onAccessDenied}
+          />
+        )}
+      </div>
       <NewRequestDrawer
         open={isNewRequestOpen}
         localUserId={localUserId}

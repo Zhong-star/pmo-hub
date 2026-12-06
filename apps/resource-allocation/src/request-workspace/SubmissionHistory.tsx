@@ -1,6 +1,5 @@
 import { useEffect, useMemo } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { RefreshCwIcon } from '../../../shared-ui/src/Icons';
 import { formatBusinessTimestamp, formatDateRange } from '../timeAndHours';
 import {
   getSubmission,
@@ -12,6 +11,7 @@ import {
   type SubmissionSummary,
 } from '../submissionApi';
 import { hasSubmissionAccessError } from '../submissionOutbox';
+import { decisionStateLabel } from '../labels';
 import { rowsFromPages, useRequestSelectionQuery } from './shared';
 
 interface SubmissionHistoryProps {
@@ -77,25 +77,14 @@ function SubmissionResults({
   return (
     <section className="submission-results" aria-labelledby="submission-results-heading">
       <div className="submission-results-heading">
-        <div>
-          <h3 id="submission-results-heading">Submission results</h3>
-        </div>
-        <button
-          type="button"
-          className="secondary-button ui-inline-btn"
-          onClick={() => { void detailQuery.refetch(); void linesQuery.refetch(); }}
-          disabled={detailQuery.isFetching || linesQuery.isFetching}
-        >
-          <RefreshCwIcon size={15} />
-          <span>Refresh results</span>
-        </button>
+        <h3 id="submission-results-heading">Batch lines</h3>
       </div>
 
-      {detailQuery.isPending && <p role="status">Loading submission details…</p>}
+      {detailQuery.isPending && <p role="status">Loading request batch…</p>}
       {detailQuery.isError && (
         <div className="form-error" role="alert">
-          <p>Submission details could not be loaded. Refresh to check the latest result.</p>
-          <button type="button" className="text-button" onClick={() => void detailQuery.refetch()}>Try again</button>
+          <p>The request batch could not be loaded.</p>
+          <button type="button" className="text-button" onClick={() => void detailQuery.refetch()} disabled={detailQuery.isFetching}>Try again</button>
         </div>
       )}
       {detailQuery.data && (
@@ -106,20 +95,20 @@ function SubmissionResults({
           <span>{detailQuery.data.counts.received + detailQuery.data.counts.processing} pending</span>
         </div>
       )}
-      {linesQuery.isPending && <p role="status">Loading line results…</p>}
+      {linesQuery.isPending && <p role="status">Loading batch lines…</p>}
       {linesQuery.isError && (
         <div className="form-error" role="alert">
-          <p>Line results could not be loaded. Your submission remains saved. Try again.</p>
-          <button type="button" className="text-button" onClick={() => void linesQuery.refetch()}>Try again</button>
+          <p>Batch lines could not be loaded. The request batch remains saved.</p>
+          <button type="button" className="text-button" onClick={() => void linesQuery.refetch()} disabled={linesQuery.isFetching}>Try again</button>
         </div>
       )}
-      {linesQuery.isSuccess && count === 0 && <p className="empty-state">No request lines are available yet.</p>}
+      {linesQuery.isSuccess && count === 0 && <p className="empty-state">No batch lines are available yet.</p>}
       {linesQuery.isSuccess && count > 0 && (
         <div className="submission-line-results">
           {lines.map((line, index) => {
             const outcomeState = typeof line.requestOutcome === 'string'
               ? line.requestOutcome
-              : line.requestOutcome?.decisionState
+              : (line.requestOutcome?.decisionState && decisionStateLabel(line.requestOutcome.decisionState))
                 ?? (line.requestOutcome?.status === 'REMOVED'
                   ? `Removed from operation${line.requestOutcome.action ? ` · ${line.requestOutcome.action.toLowerCase().replaceAll('_', ' ')}` : ''}`
                   : line.requestOutcome?.status);
@@ -132,9 +121,9 @@ function SubmissionResults({
             const profileName = profiles.find((profile) => profile.id === line.submittedConditions.resourceProfileId)?.name
               ?? line.submittedConditions.resourceProfileId;
             return (
-              <article className="submission-result-row" key={line.id}>
+              <article className="submission-result-row" key={line.id} aria-labelledby={`batch-line-${line.id}`}>
                 <div className="submission-result-topline">
-                  <h4>Request line {index + 1}</h4>
+                  <h4 id={`batch-line-${line.id}`}>Batch line {index + 1}</h4>
                   <span className={`status-badge status-badge-${line.status.toLowerCase()}`}>
                     {submissionStatus(line.status)}
                   </span>
@@ -215,22 +204,13 @@ export function SubmissionHistory({
     : submissions[0]?.id ?? null;
 
   return (
-    <section className="submission-panel submission-history-panel" aria-labelledby="my-submissions-heading">
-      <div className="submission-panel-heading">
-        <div>
-          <h2 id="my-submissions-heading">Request batches</h2>
-          <p className="supporting-copy">Each batch you send is saved here. Review line results and retry failed lines.</p>
-        </div>
-        <button type="button" className="secondary-button" onClick={() => void submissionsQuery.refetch()} disabled={submissionsQuery.isFetching}>
-          Refresh submissions
-        </button>
-      </div>
+    <div className="submission-panel submission-history-panel">
 
       {notice && <p className="inline-success" role="status">{notice}</p>}
-      {submissionsQuery.isPending && <p role="status">Loading your submissions…</p>}
+      {submissionsQuery.isPending && <p role="status">Loading your request batches…</p>}
       {submissionsQuery.isError && !submissionsQuery.isFetchNextPageError && !hasSubmissionAccessError(submissionsQuery.error) && (
         <div className="form-error" role="alert">
-          <p>Saved submissions could not be loaded. You can retry without losing the current form.</p>
+          <p>Request batches could not be loaded. You can retry without losing the current form.</p>
           <button
             type="button"
             className="text-button"
@@ -246,7 +226,7 @@ export function SubmissionHistory({
       )}
       {submissions.length > 0 && (
         <>
-          <div className="submission-list" aria-label="Saved submissions">
+          <div className="submission-list" aria-label="Request batches">
             {submissions.map((submission) => (
               <button
                 key={submission.id}
@@ -272,12 +252,12 @@ export function SubmissionHistory({
               onClick={() => void submissionsQuery.fetchNextPage()}
               disabled={submissionsQuery.isFetching || (submissionsQuery.isError && !submissionsQuery.isFetchNextPageError)}
             >
-              {submissionsQuery.isFetchingNextPage ? 'Loading…' : 'Load more submissions'}
+              {submissionsQuery.isFetchingNextPage ? 'Loading…' : 'Load more request batches'}
             </button>
           )}
           {submissionsQuery.isFetchNextPageError && (
             <div className="form-error load-more-error" role="alert">
-              <p>More saved submissions could not be loaded. Existing results are still available.</p>
+              <p>More request batches could not be loaded. Loaded batches are still available.</p>
               <button
                 type="button"
                 className="text-button"
@@ -301,6 +281,6 @@ export function SubmissionHistory({
           )}
         </>
       )}
-    </section>
+    </div>
   );
 }

@@ -153,7 +153,7 @@ export function RequestEditWithdrawal({
       editForm.reset(formValues(updatedDetail));
       setEditOpen(false);
       onVersionChange(updated.version);
-      onNotice('Your request was updated. The original submission and expiry dates were preserved.');
+      onNotice('Your request was updated. The original request date and expiry date were preserved.');
       await invalidateRequestSurfaces(queryClient, { localUserId, requestId: item.id, preserveDetail: true });
     } catch (error) {
       if (hasAccessError(error)) {
@@ -232,7 +232,7 @@ export function RequestEditWithdrawal({
       {editOpen && (
       <ModalDialog
         title="Edit request"
-        description="Change the requested conditions. The original submission and expiry dates are preserved."
+        description="Change the requested conditions. The original request date and expiry date are preserved."
         size="lg"
         returnFocus={() => editButtonRef.current}
         onRequestClose={closeEdit}

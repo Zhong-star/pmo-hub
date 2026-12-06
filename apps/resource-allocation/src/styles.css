@@ -583,6 +583,8 @@ h1 {
 .request-queue-tabs button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font-weight: 650; font-size: 13.5px; cursor: pointer; transition: background-color var(--transition-fast), color var(--transition-fast); }
 .request-queue-tabs button[aria-selected="true"] { border-bottom-color: var(--link); color: var(--link); }
 .request-queue-tabs button:hover { background: var(--surface-subtle); color: var(--link-hover); }
+.request-workspace > .page-header { margin-bottom: 0; }
+.request-workspace-tabs { margin: 0; }
 .request-exception-stage-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; border-bottom: 1px solid var(--border); }
 .request-exception-stage-tabs button { min-height: var(--control-height); padding: 0 14px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font-weight: 650; font-size: 13.5px; cursor: pointer; }
 .request-exception-stage-tabs button[aria-selected="true"] { border-bottom-color: var(--warning-accent); color: var(--warning-text); }

@@ -68,7 +68,7 @@ test('approves with changes, takes the contest to Pre N3, and resolves it into t
   await requesterPage.getByRole('button', { name: 'Review submission' }).click();
   await expect(requesterPage.getByRole('heading', { name: 'Review your requests' })).toBeVisible();
   await requesterPage.getByRole('button', { name: 'Send 1 request' }).click();
-  await expect(requesterPage.getByRole('status').filter({ hasText: /Submission .* was received/ })).toBeVisible();
+  await expect(requesterPage.getByRole('status').filter({ hasText: 'Request batch received. Lines keep processing if you close this page.' })).toBeVisible();
   const created = requesterPage.getByText('Request created.');
   await expect(created).toBeVisible({ timeout: 90_000 });
   const requestId = await created.getAttribute('data-request-id');

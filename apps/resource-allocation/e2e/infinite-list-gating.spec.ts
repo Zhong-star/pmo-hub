@@ -214,8 +214,8 @@ test('gates Request batches Load more and Try again buttons during active fetche
     await route.fulfill({ json: { items: [submissionItem('sub-1')], page: { nextCursor: 'sub-page-2', limit: 50 } } });
   });
 
-  await page.goto('/resource-allocation/?page=requests');
-  const panel = page.getByRole('region', { name: 'Request batches' });
+  await page.goto('/resource-allocation/?page=requests&tab=batches');
+  const panel = page.getByRole('tabpanel', { name: 'Batches' });
   const loadMoreButton = panel.locator('.load-submissions-button');
 
   await expect(panel.locator('.submission-list-item').first()).toBeVisible();
@@ -223,14 +223,14 @@ test('gates Request batches Load more and Try again buttons during active fetche
 
   // Fail page 2 -> localized error only, sub-1 stays visible, no top-level banner
   await loadMoreButton.click();
-  await expect(panel.getByText('More saved submissions could not be loaded.')).toBeVisible();
-  await expect(panel.getByText('Saved submissions could not be loaded. You can retry without losing the current form.')).toHaveCount(0);
+  await expect(panel.getByText('More request batches could not be loaded.')).toBeVisible();
+  await expect(panel.getByText('Request batches could not be loaded. You can retry without losing the current form.')).toHaveCount(0);
   await expect(panel.locator('.submission-list-item').first()).toBeVisible();
 
   const localizedRetry = panel.locator('.load-more-error').getByRole('button', { name: 'Try again' });
   await expect(localizedRetry).toBeEnabled();
 
-  // Hold localized retry in flight -> both Load more submissions and localized Try again must be disabled
+  // Hold localized retry in flight -> both Load more request batches and localized Try again must be disabled
   page2Gate = new Promise<void>((resolve) => { unblockPage2 = resolve; });
   await localizedRetry.click();
   await expect(loadMoreButton).toBeDisabled();
@@ -239,14 +239,14 @@ test('gates Request batches Load more and Try again buttons during active fetche
   page2Gate = null;
   await expect(localizedRetry).toBeEnabled();
 
-  // Background refresh failure -> top-level banner appears and Load more submissions is disabled
+  // Background refresh failure -> top-level banner appears and Load more request batches is disabled
   failRefresh = true;
   await page.clock.fastForward(30_000);
-  await expect(panel.getByText('Saved submissions could not be loaded. You can retry without losing the current form.')).toBeVisible();
+  await expect(panel.getByText('Request batches could not be loaded. You can retry without losing the current form.')).toBeVisible();
   await expect(loadMoreButton).toBeDisabled();
 
-  // Top-level Try again is disabled while refetching, then recovers and re-enables Load more submissions
-  const topRetry = panel.locator('.form-error').filter({ hasText: 'Saved submissions could not be loaded. You can retry without losing the current form.' }).getByRole('button', { name: 'Try again' });
+  // Top-level Try again is disabled while refetching, then recovers and re-enables Load more request batches
+  const topRetry = panel.locator('.form-error').filter({ hasText: 'Request batches could not be loaded. You can retry without losing the current form.' }).getByRole('button', { name: 'Try again' });
   refreshGate = new Promise<void>((resolve) => { unblockRefresh = resolve; });
   failRefresh = false;
   failPage2 = false;
@@ -255,7 +255,7 @@ test('gates Request batches Load more and Try again buttons during active fetche
   unblockRefresh?.();
   refreshGate = null;
 
-  await expect(panel.getByText('Saved submissions could not be loaded. You can retry without losing the current form.')).toHaveCount(0);
+  await expect(panel.getByText('Request batches could not be loaded. You can retry without losing the current form.')).toHaveCount(0);
   await expect(loadMoreButton).toBeEnabled();
   await loadMoreButton.click();
   await expect(panel.locator('.submission-list-item')).toHaveCount(2);

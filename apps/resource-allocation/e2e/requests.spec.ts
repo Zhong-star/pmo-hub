@@ -153,7 +153,7 @@ test('opens a linked request, edits it, confirms withdrawal, and shows its retai
   await expect(comment).toHaveValue('Original scope.');
   await comment.fill('Updated scope before withdrawal.');
   await editDialog.getByRole('button', { name: 'Save request changes' }).click();
-  await expect(page.getByText(/original submission and expiry dates were preserved/i)).toBeVisible();
+  await expect(page.getByText(/original request date and expiry date were preserved/i)).toBeVisible();
   await expect(editDialog).toHaveCount(0);
   await expect(editButton).toBeFocused();
   expect(patchHeaders?.['if-match']).toBe('"1"');
