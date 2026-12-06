@@ -258,7 +258,7 @@ test('gates Request batches Load more and Try again buttons during active fetche
   await expect(panel.getByText('Saved submissions could not be loaded. You can retry without losing the current form.')).toHaveCount(0);
   await expect(loadMoreButton).toBeEnabled();
   await loadMoreButton.click();
-  await expect(panel.getByText('sub-2', { exact: false }).first()).toBeVisible();
+  await expect(panel.locator('.submission-list-item')).toHaveCount(2);
 });
 
 test('keeps loaded notifications visible and gates pagination retry while another page is loading', async ({ page }) => {
