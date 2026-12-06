@@ -87,8 +87,8 @@ export function ClosureDialog({ lesson, onConfirm, onReload, onClose }: ClosureD
       <div className="draft-editor-form">
         <div className="draft-editor-heading">
           <div className="draft-editor-heading__meta">
-            <p className="draft-editor-eyebrow">Lesson #{lesson.id} · version {lesson.version}</p>
-            <h2 id="close-lesson-title">Close lesson</h2>
+            <h2 id="close-lesson-title">Close this lesson?</h2>
+            <p className="draft-editor-meta">Lesson #{lesson.id}</p>
           </div>
           <button
             ref={closeRef}
@@ -103,7 +103,7 @@ export function ClosureDialog({ lesson, onConfirm, onReload, onClose }: ClosureD
         </div>
         <div className="draft-editor-body">
           <p id="close-lesson-explanation">
-            You are closing version {lesson.version} of “{lesson.title}”. It will remain in the Lessons Library with its original approval date.
+            You are closing version {lesson.version} of “{lesson.title}”. It stays in the Lessons library with its original approval date.
           </p>
           {requestError && <p className="draft-editor-error" role="alert">{requestError}</p>}
           {hasVersionConflict && (
@@ -122,12 +122,12 @@ export function ClosureDialog({ lesson, onConfirm, onReload, onClose }: ClosureD
             Keep published
           </button>
           <button
-            className="draft-editor-primary"
+            className="draft-editor-primary draft-editor-danger"
             type="button"
             disabled={isClosing || isReloading || hasVersionConflict}
             onClick={() => void confirmClosure()}
           >
-            {isClosing ? 'Closing…' : 'Confirm closure'}
+            {isClosing ? 'Closing…' : 'Close lesson'}
           </button>
         </div>
       </div>

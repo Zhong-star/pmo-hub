@@ -14,10 +14,10 @@ import type { RequestQueueCode, RequestQueueFilters, RequestQueueItem, RequestQu
 import { getQueueSelections, getRequestQueue, REQUEST_QUEUES_QUERY_ROOT, RequestQueueRequestError } from '../requestQueueApi';
 import { RequestDecisionApiError } from '../requestDecisionApi';
 import { invalidateRequestSurfaces } from '../requestSurfaces';
-import { businessDate, formatBusinessTimestamp } from '../timeAndHours';
+import { businessDate, formatBusinessTimestamp, formatDateRange } from '../timeAndHours';
 import { requestResponsibleLabel } from '../revalidation';
 import { useNavigationFormProtection, useNavigationProtection } from '../NavigationProtection';
-import { ModalDialog } from '../ModalDialog';
+import { ModalDialog } from '../../../shared-ui/src/ModalDialog';
 import { enumLabel } from '../labels';
 
 export type QueueFilterValues = Omit<RequestQueueFilters, 'decisionState'>;
@@ -222,7 +222,7 @@ export function RequestQueueCard({
       <dl className="request-queue-details">
         <div><dt>Group</dt><dd>{conditions.groupName ?? 'Group unavailable'}</dd></div>
         <div><dt>Resource profile</dt><dd>{conditions.resourceProfileName ?? 'Profile unavailable'}</dd></div>
-        <div><dt>Period</dt><dd>{conditions.startDate ?? '—'} to {conditions.endDate ?? '—'}</dd></div>
+        <div><dt>Period</dt><dd>{formatDateRange(conditions.startDate, conditions.endDate)}</dd></div>
         <div><dt>Weekly hours</dt><dd>{conditions.weeklyHours ?? '—'}</dd></div>
         <div><dt>Next responsible</dt><dd>{responsible || 'No active group leaders'}</dd></div>
         <div><dt>Received</dt><dd>{formatBusinessTimestamp(item.receivedAt)}</dd></div>
@@ -237,8 +237,8 @@ export function RequestQueueCard({
           The requested start date has already passed. Open Approve request to propose a valid future period starting on or after the 72-hour acceptance deadline with an explanation.
         </p>
       )}
-      {conditions.comment && <p className="request-queue-comment">{conditions.comment}</p>}
-      {children}
+      {conditions.comment && <dl className="request-queue-comment"><dt>Requester comment</dt><dd>{conditions.comment}</dd></dl>}
+      <div className="request-queue-card__actions">{children}</div>
     </article>
   );
 }

@@ -51,7 +51,7 @@ function withHistoryPosition(state: unknown, position: number) {
 const navigationItems: Array<{ page: ResourceAllocationPage; label: string }> = [
   { page: 'requests', label: 'Requests' },
   { page: 'request-queues', label: 'Request queues' },
-  { page: 'allocations', label: 'Allocations and capacity' },
+  { page: 'allocations', label: 'Allocations' },
   { page: 'capacity', label: 'Capacity' },
   { page: 'administration', label: 'Administration' },
 ];
@@ -383,6 +383,8 @@ function ResourceAllocationApp() {
         onChangeProfile={profileId ? changeProfile : undefined}
         theme={theme}
         onThemeChange={selectTheme}
+        moduleName="Tech Resource Allocation"
+        roleName={canDisplayWorkspace && role ? roleLabel(role) : undefined}
         actions={canDisplayWorkspace && canUseModuleData && profileId ? (
           <NotificationsMenu
             localUserId={profileId}
@@ -417,12 +419,6 @@ function ResourceAllocationApp() {
 
           <main ref={workspacePanel} id="main-content" className="workspace-panel" tabIndex={-1}>
             {navigationNotice && <p className="supporting-copy" role="status">{navigationNotice}</p>}
-            <header className="module-workspace-heading">
-              <BriefcaseIcon size={15} />
-              <h1>Tech Resource Allocation</h1>
-              {role && <p className="module-role">{roleLabel(role)}</p>}
-            </header>
-
             {moduleDataAccessBlocked ? (
               <div className="form-error admin-access-revoked" role="alert">
                 <p>Your module data access could not be confirmed. Protected records have been cleared.</p>
@@ -543,6 +539,10 @@ function ResourceAllocationApp() {
                     {accessQuery.isFetching ? 'Checking access…' : 'Try again'}
                   </button>
                 </div>
+              )}
+
+              {(profileId === null || (accessQuery.isError && (isMissingProfile(accessQuery.error) || isDenied(accessQuery.error)))) && (
+                <a className="primary-button access-back-link" href="/">Back to PMO Hub</a>
               )}
             </section>
           </div>

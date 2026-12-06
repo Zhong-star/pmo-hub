@@ -34,15 +34,17 @@ function hours(value: number): string {
   return `${oneDecimal.format(value)} h`;
 }
 
+const NOT_CONFIGURED = 'Not configured';
+
 function capacityText(figures: CapacityComparisonFigures): string {
-  if (figures.capacityHours === null) return 'Capacity not configured';
+  if (figures.capacityHours === null) return NOT_CONFIGURED;
   const known = `${hours(figures.capacityHours)} · ${oneDecimal.format(figures.capacityFte ?? 0)} FTE`;
   return figures.complete ? known : `${known} known`;
 }
 
 function utilizationText(figures: CapacityComparisonFigures): string {
   if (figures.utilizationPercent !== null) return `${oneDecimal.format(figures.utilizationPercent)}%`;
-  if (figures.capacityHours === null) return 'No percentage (not configured)';
+  if (figures.capacityHours === null) return NOT_CONFIGURED;
   if (!figures.complete) return 'Incomplete';
   return 'No percentage (zero capacity)';
 }
@@ -53,14 +55,21 @@ function classificationLabel(value: 'INTERNAL' | 'THIRD_PARTY' | null): string {
   return 'Unclassified';
 }
 
+/** A missing value shows a dash; the words stay available to screen readers. */
+function MissingValue({ text }: { text: string }) {
+  return text === NOT_CONFIGURED
+    ? <><span aria-hidden="true">—</span><span className="sr-only">{text}</span></>
+    : <>{text}</>;
+}
+
 function FigureCells({ figures }: { figures: CapacityComparisonFigures }) {
   return (
     <>
       <td>{hours(figures.plannedHours)}</td>
       <td>{figures.suspendedHours > 0 ? hours(figures.suspendedHours) : '—'}</td>
-      <td className={figures.capacityHours === null ? 'capacity-compare-missing' : undefined}>{capacityText(figures)}</td>
+      <td className={figures.capacityHours === null ? 'capacity-compare-missing' : undefined}><MissingValue text={capacityText(figures)} /></td>
       <td className={figures.utilizationPercent === null ? 'capacity-compare-missing' : figures.utilizationPercent > 100 ? 'capacity-compare-over' : undefined}>
-        {utilizationText(figures)}
+        <MissingValue text={utilizationText(figures)} />
       </td>
     </>
   );
@@ -144,6 +153,11 @@ export function CapacityComparison({ localUserId, filters, onAccessDenied }: Cap
     refetchOnWindowFocus: true,
   });
 
+  const weeks = query.data?.weeks ?? [];
+  const noCapacity = weeks.length > 0 && weeks.every((week) => week.groups.length > 0 && week.total.capacityHours === null);
+  const hasIncomplete = weeks.some((week) => week.groups.some((group) => [group.total, ...group.profiles.flatMap((profile) => [profile.total, ...profile.classifications])]
+    .some((figures) => figures.capacityHours !== null && !figures.complete && figures.utilizationPercent === null)));
+
   useEffect(() => {
     if (query.error instanceof CapacityRequestError && (query.error.status === 401 || query.error.status === 403)) onAccessDenied();
   }, [onAccessDenied, query.error]);
@@ -172,7 +186,7 @@ export function CapacityComparison({ localUserId, filters, onAccessDenied }: Cap
         </label>
         <div className="capacity-compare-nav">
           <button type="button" className="secondary-button" onClick={() => setWeekStart(addDays(weekStart, -7))}>Previous week</button>
-          <button type="button" className="secondary-button" onClick={() => setWeekStart(currentWeek)} disabled={weekStart === currentWeek}>Current week</button>
+          <button type="button" className="secondary-button" aria-pressed={weekStart === currentWeek} onClick={() => setWeekStart(currentWeek)}>Current week</button>
           <button type="button" className="secondary-button" onClick={() => setWeekStart(addDays(weekStart, 7))}>Next week</button>
         </div>
       </div>
@@ -183,10 +197,16 @@ export function CapacityComparison({ localUserId, filters, onAccessDenied }: Cap
           <button type="button" className="secondary-button" onClick={() => void query.refetch()} disabled={query.isFetching}>Try again</button>
         </div>
       )}
+      {query.isSuccess && noCapacity && (
+        <div className="capacity-compare-notice" role="status">
+          <p>No capacity is configured for this scope and period, so utilization can’t be calculated. Use Add capacity at the top of the page to set it up.</p>
+        </div>
+      )}
       {query.isSuccess && query.data.weeks.map((week) => <WeekTable key={week.weekStart} week={week} vacationIncluded={query.data.vacationIncluded} />)}
       <p className="capacity-compare-legend">
-        “Incomplete” means some weekdays, a classification, or Unclassified load lack capacity, so no percentage is shown; known values stay visible.
-        Utilization above 100% is shown without blocking or alerts.
+        A dash means no capacity is configured.
+        {hasIncomplete && ' “Incomplete” means some weekdays, a classification, or Unclassified load lack capacity, so no percentage is shown; known values stay visible.'}
+        {' '}Utilization above 100% is shown without blocking or alerts.
       </p>
     </section>
   );

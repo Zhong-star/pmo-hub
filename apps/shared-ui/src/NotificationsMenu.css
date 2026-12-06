@@ -7,7 +7,7 @@
   position: relative;
   display: inline-grid;
   width: 40px;
-  height: 40px;
+  height: var(--control-height);
   place-items: center;
   padding: 0;
   border: 1px solid transparent;
@@ -86,7 +86,7 @@
 .notifications-menu__mark-read,
 .notifications-menu__load-more,
 .notifications-menu__retry {
-  min-height: 36px;
+  min-height: var(--control-height);
   padding: 6px 12px;
   border: 1px solid var(--surface-border);
   border-radius: var(--control-radius);
@@ -150,7 +150,7 @@
 }
 
 .notifications-menu__item.is-unread {
-  background: var(--surface-highlight);
+  background: transparent;
 }
 
 .notifications-menu__item-meta {
@@ -163,7 +163,7 @@
 
 .notifications-menu__event-type {
   font-weight: 700;
-  color: var(--link);
+  color: var(--muted);
 }
 
 .notifications-menu__read-state {
@@ -243,8 +243,8 @@
 
 @media (max-width: 520px) {
   .notifications-menu__trigger {
-    width: 36px;
-    height: 36px;
+    width: var(--control-height);
+    height: var(--control-height);
   }
 
   .notifications-menu__panel {
@@ -256,4 +256,21 @@
   .notifications-menu__trigger {
     transition: none;
   }
+}
+
+/* Unread: a dot before the event type and a bold summary, no tinted row. */
+.notifications-menu__item.is-unread .notifications-menu__event-type::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--text-heading);
+  vertical-align: 1px;
+}
+
+.notifications-menu__item.is-unread .notifications-menu__summary {
+  font-weight: 650;
+  color: var(--text-heading);
 }

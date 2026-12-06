@@ -129,7 +129,7 @@ export class HomeShortcut {
   @ApiProperty({ type: String, enum: HOME_TARGET_PAGES, example: 'library' })
   id!: HomeTargetPage;
 
-  @ApiProperty({ type: String, example: 'Lessons Library' })
+  @ApiProperty({ type: String, example: 'Lessons library' })
   label!: string;
 
   @ApiProperty({ type: String, example: 'Search and explore published lessons.' })

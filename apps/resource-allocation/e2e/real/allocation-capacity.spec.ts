@@ -107,7 +107,7 @@ test('records operational work, Vacation, and a direct allocation, then compares
   // 40 / 5 × 2 = 16 h kept apart; capacity 2 FTE × 8 h × 5 days = 80 h; utilization 22 / 80 = 27.5%.
   await leaderPage.getByRole('link', { name: 'Capacity', exact: true }).first().click();
   await expect(leaderPage.getByRole('heading', { name: 'Weekly comparison' })).toBeVisible();
-  await expect(leaderPage.getByRole('button', { name: 'Current week' })).toBeDisabled();
+  await expect(leaderPage.getByRole('button', { name: 'Current week' })).toHaveAttribute('aria-pressed', 'true');
   const week = leaderPage.getByRole('region', { name: `Week of ${displayedDate(monday)} – ${displayedDate(addDays(monday, 6))}` });
   await expect(week).toBeVisible();
 

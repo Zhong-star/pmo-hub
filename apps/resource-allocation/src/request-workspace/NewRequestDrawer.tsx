@@ -7,7 +7,7 @@ import { NOTIFICATIONS_QUERY_ROOT } from '../notificationsApi';
 import { REQUESTS_QUERY_ROOT } from '../requestApi';
 import { REQUEST_QUEUES_QUERY_ROOT } from '../requestQueueApi';
 import { useNavigationFormProtection, useNavigationProtection } from '../NavigationProtection';
-import { businessDate, normalizeWeeklyHours } from '../timeAndHours';
+import { businessDate, normalizeWeeklyHours, formatDateRange } from '../timeAndHours';
 import {
   createSubmission,
   SUBMISSIONS_QUERY_ROOT,
@@ -86,7 +86,7 @@ function requestErrorMessage(error: unknown) {
       return error.message || 'The batch could not be accepted. Review the fields and try again.';
     }
     if (error.status === 409) {
-      return 'This send key already has a different result. Keep this batch unchanged and refresh My submissions before trying again.';
+      return 'This send key already has a different result. Keep this batch unchanged and refresh Request batches before trying again.';
     }
   }
   return 'The receipt could not be confirmed. Keep this page open or recover the same submission after reloading.';
@@ -603,7 +603,7 @@ function NewRequestDrawerContent({
                               {editingIndex === null ? 'Discard draft' : 'Cancel'}
                             </button>
                           )}
-                          <button type="submit" className="primary-button ui-inline-btn" disabled={lineSubmitting || (editingIndex === null && fields.length >= 100)}>
+                          <button type="submit" className="secondary-button ui-inline-btn" disabled={lineSubmitting || (editingIndex === null && fields.length >= 100)}>
                             {editingIndex === null && <PlusIcon size={15} />}
                             <span>{editingIndex === null ? 'Add request line' : 'Save changes'}</span>
                           </button>
@@ -650,7 +650,7 @@ function NewRequestDrawerContent({
                           </div>
                           <p className="submission-result-conditions">
                             {groups.find((group) => group.id === field.groupId)?.name ?? field.groupId}
-                            {' · '}{field.startDate} to {field.endDate}
+                            {' · '}{formatDateRange(field.startDate, field.endDate)}
                             {' · '}{normalizeWeeklyHours(field.weeklyHours).value?.toFixed(1)} hours per week
                           </p>
                           {field.comment.trim() && <p className="submission-result-comment">{field.comment.trim()}</p>}
@@ -662,7 +662,6 @@ function NewRequestDrawerContent({
               ) : (
                 <form id="request-batch-send" className="submission-review" aria-labelledby="submission-review-heading" onSubmit={onSend} noValidate>
                   <div>
-                    <p className="eyebrow">Final check</p>
                     <h3 id="submission-review-heading">Review your requests</h3>
                     <p>{selectedInitiative?.code} — {selectedInitiative?.name} · {selectedCategoryLabel}</p>
                   </div>
@@ -678,7 +677,7 @@ function NewRequestDrawerContent({
                             <tr key={`${line.groupId}:${line.startDate}:${index}`}>
                               <td>{index + 1}</td>
                               <td>{group?.name} · {profile?.name}</td>
-                              <td>{line.startDate} to {line.endDate}</td>
+                              <td>{formatDateRange(line.startDate, line.endDate)}</td>
                               <td>{weeklyHours?.toFixed(1)} hours per week</td>
                               <td>{line.comment.trim() || '—'}</td>
                             </tr>
@@ -704,7 +703,7 @@ function NewRequestDrawerContent({
                 </div>
                 <div className="request-drawer__footer-actions">
                   <button type="button" className="secondary-button" onClick={handleRequestClose} disabled={isSubmitting || createMutation.isPending}>
-                    Close
+                    Cancel
                   </button>
                   <button form="request-batch-review" type="submit" className="primary-button" disabled={isSubmitting || lineSubmitting || linePending || fields.length === 0}>
                     Review submission

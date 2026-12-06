@@ -31,9 +31,10 @@ test('opens Resource Allocation from the Hub, survives refresh, returns, and fol
   await resourceAllocationLink.click();
 
   await expect(page).toHaveURL(/\/resource-allocation\/?\?page=requests$/);
-  await expect(page.getByRole('heading', { name: 'Tech Resource Allocation' })).toBeVisible();
+  await expect(page.locator('.hub-header__module-name')).toHaveText('Tech Resource Allocation');
+  await expect(page.getByRole('heading', { name: 'Requests', level: 1 })).toBeVisible();
   await expect(page.getByText('Local Developer')).toBeVisible();
-  await expect(page.locator('.module-role')).toHaveText('User');
+  await expect(page.locator('.hub-header__role')).toHaveText('User');
   await page.reload();
   await expect(page.getByText('Local Developer')).toBeVisible();
 
@@ -52,9 +53,9 @@ test('opens Resource Allocation from the Hub, survives refresh, returns, and fol
   await expect(page.getByRole('heading', { name: 'Welcome, Local Contributor' })).toBeVisible();
   await page.getByRole('link', { name: 'Open Tech Resource Allocation' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Tech Resource Allocation' })).toBeVisible();
+  await expect(page.locator('.hub-header__module-name')).toHaveText('Tech Resource Allocation');
   await expect(page.getByText('Local Contributor')).toBeVisible();
-  await expect(page.locator('.module-role')).toHaveText('Moderator');
+  await expect(page.locator('.hub-header__role')).toHaveText('Moderator');
   await expect(page.getByText('Local Developer')).toHaveCount(0);
   expect(selectedProfiles.slice(0, 2)).toContain('local-developer');
   expect(selectedProfiles.at(-1)).toBe('local-contributor');
@@ -70,7 +71,7 @@ test('direct access without a selected profile returns users to the Hub', async 
   await page.goto('/resource-allocation/');
   await expect(page.getByRole('heading', { name: 'Select a local profile in PMO Hub' })).toBeVisible();
   expect(accessRequests).toBe(0);
-  await page.getByRole('link', { name: 'PMO Hub' }).click();
+  await page.getByRole('link', { name: 'Back to PMO Hub' }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('combobox', { name: 'Local profile' })).toBeVisible();
 });

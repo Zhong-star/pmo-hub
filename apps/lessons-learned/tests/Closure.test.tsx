@@ -108,7 +108,7 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-describe('PMO closure from the Lessons Library', () => {
+describe('PMO closure from the Lessons library', () => {
   it('requires explicit confirmation and refreshes the Library with the original approval date', async () => {
     const approved = libraryLesson();
     const closed = libraryLesson({ status: 'Closed', version: 7 });
@@ -130,20 +130,20 @@ describe('PMO closure from the Lessons Library', () => {
     renderLibrary();
 
     const row = await screen.findByRole('row', { name: /Close a published lesson/ });
-    expect(within(row).getByText('Approved')).toBeInTheDocument();
+    expect(within(row).queryByText('Approved')).not.toBeInTheDocument();
     await user.click(within(row).getByRole('link', { name: 'View Close a published lesson' }));
     const details = await screen.findByRole('dialog', { name: 'Published lesson details' });
-    await user.click(within(details).getByRole('button', { name: 'Close lesson' }));
+    await user.click(within(details).getByRole('button', { name: 'Close this lesson…' }));
 
-    const confirmation = await screen.findByRole('dialog', { name: 'Close lesson' });
+    const confirmation = await screen.findByRole('dialog', { name: 'Close this lesson?' });
     expect(within(confirmation).getByText(/version 6 of “Close a published lesson”/)).toBeInTheDocument();
-    await user.click(within(confirmation).getByRole('button', { name: 'Confirm closure' }));
+    await user.click(within(confirmation).getByRole('button', { name: 'Close lesson' }));
 
     await waitFor(() => expect(closeLesson).toHaveBeenCalledWith('local-pmo', approved.id, { version: 6 }));
     await waitFor(() => expect(within(screen.getByRole('row', { name: /Close a published lesson/ })).getByText('Closed')).toBeInTheDocument());
     expect(within(screen.getByRole('row', { name: /Close a published lesson/ })).getByRole('time'))
       .toHaveAttribute('datetime', approved.approvedAt);
-    expect(screen.queryByRole('dialog', { name: 'Close lesson' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Close this lesson?' })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Published lesson details' })).not.toBeInTheDocument();
   });
 
@@ -165,17 +165,17 @@ describe('PMO closure from the Lessons Library', () => {
     const row = await screen.findByRole('row', { name: /Close a published lesson/ });
     await user.click(within(row).getByRole('link', { name: 'View Close a published lesson' }));
     const details = await screen.findByRole('dialog', { name: 'Published lesson details' });
-    await user.click(within(details).getByRole('button', { name: 'Close lesson' }));
-    const confirmation = await screen.findByRole('dialog', { name: 'Close lesson' });
-    await user.click(within(confirmation).getByRole('button', { name: 'Confirm closure' }));
+    await user.click(within(details).getByRole('button', { name: 'Close this lesson…' }));
+    const confirmation = await screen.findByRole('dialog', { name: 'Close this lesson?' });
+    await user.click(within(confirmation).getByRole('button', { name: 'Close lesson' }));
 
     expect(await within(confirmation).findByRole('alert')).toHaveTextContent(/Reload the current version/);
-    expect(within(confirmation).getByRole('button', { name: 'Confirm closure' })).toBeDisabled();
+    expect(within(confirmation).getByRole('button', { name: 'Close lesson' })).toBeDisabled();
     await user.click(within(confirmation).getByRole('button', { name: 'Reload current version' }));
 
     expect(await screen.findByText('Close a published lesson, current version')).toBeInTheDocument();
     expect(getLibraryLessonDetails).toHaveBeenCalledTimes(2);
-    expect(screen.queryByRole('dialog', { name: 'Close lesson' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Close this lesson?' })).not.toBeInTheDocument();
     expect(closeLesson).toHaveBeenCalledTimes(1);
   });
 });

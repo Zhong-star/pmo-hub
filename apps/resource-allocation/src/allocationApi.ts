@@ -144,6 +144,8 @@ export type CreateAllocationInput = Omit<AllocationCreationBody, 'category'> & {
 type SelectionPeoplePath = '/api/resource-allocation/v1/people';
 type SelectionProfilesPath = '/api/resource-allocation/v1/resource-profiles';
 type SelectionInitiativesPath = '/api/resource-allocation/v1/initiatives';
+type SelectionGroupsPath = '/api/resource-allocation/v1/groups';
+export type AllocationFilterGroupOption = ApiResponse<SelectionGroupsPath, 'get'>['items'][number];
 export type AllocationPersonOption = ApiResponse<SelectionPeoplePath, 'get'>['items'][number];
 export type AllocationProfileOption = ApiResponse<SelectionProfilesPath, 'get'>['items'][number];
 export type AllocationInitiativeOption = ApiResponse<SelectionInitiativesPath, 'get'>['items'][number];
@@ -194,7 +196,7 @@ export async function createAllocation(
 }
 
 async function loadAllSelectionPages<Item>(
-  path: SelectionPeoplePath | SelectionProfilesPath | SelectionInitiativesPath,
+  path: SelectionPeoplePath | SelectionProfilesPath | SelectionInitiativesPath | SelectionGroupsPath,
   localUserId: string,
   groupId?: string,
 ): Promise<Item[]> {
@@ -250,6 +252,21 @@ export async function getGroupAllocationOptions(localUserId: string, groupId: st
 export async function getInitiativeOptions(localUserId: string): Promise<AllocationInitiativeOption[]> {
   try {
     return await loadAllSelectionPages<AllocationInitiativeOption>('/api/resource-allocation/v1/initiatives', localUserId);
+  } catch (error) {
+    return throwApiRequestError(error, AllocationRequestError);
+  }
+}
+
+/** Choices for the Allocations filters, so people filter by name instead of typing IDs. */
+export async function getAllocationFilterOptions(localUserId: string) {
+  try {
+    const [people, groups, profiles, initiatives] = await Promise.all([
+      loadAllSelectionPages<AllocationPersonOption>('/api/resource-allocation/v1/people', localUserId),
+      loadAllSelectionPages<AllocationFilterGroupOption>('/api/resource-allocation/v1/groups', localUserId),
+      loadAllSelectionPages<AllocationProfileOption>('/api/resource-allocation/v1/resource-profiles', localUserId),
+      loadAllSelectionPages<AllocationInitiativeOption>('/api/resource-allocation/v1/initiatives', localUserId),
+    ]);
+    return { people, groups, profiles, initiatives };
   } catch (error) {
     return throwApiRequestError(error, AllocationRequestError);
   }

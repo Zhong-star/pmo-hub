@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { PageHeader } from '../../shared-ui/src/PageHeader';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import {
@@ -9,7 +10,7 @@ import {
   TargetIcon,
   UsersIcon,
 } from '../../shared-ui/src/Icons';
-import { ModalDialog } from './ModalDialog';
+import { ModalDialog } from '../../shared-ui/src/ModalDialog';
 import { useNavigationFormProtection, useNavigationProtection } from './NavigationProtection';
 import { handleTabListKeyDown } from './tabNavigation';
 import { ALLOCATIONS_QUERY_ROOT } from './allocationApi';
@@ -313,12 +314,7 @@ function Administration({ localUserId, onAccessDenied }: AdministrationProps) {
 
   return (
     <section className="administration-card" aria-labelledby="administration-title">
-      <div className="administration-heading">
-        <div>
-          <h2 id="administration-title">Administration</h2>
-          <p className="supporting-copy">Manage people, groups, resource profiles, and initiatives.</p>
-        </div>
-      </div>
+      <PageHeader titleId="administration-title" title="Administration" description="Manage people, groups, resource profiles, and initiatives." />
 
       <div className="admin-tabs" role="tablist" aria-label="Administrative records">
         {collectionOrder.map((collection) => (
@@ -471,7 +467,7 @@ function RecordTable({
 
   function editButton(record: AdminRecord & { id: string }) {
     return (
-      <button className="text-button ui-inline-btn" type="button" aria-label={`Edit ${collectionSingularLabels[collection]} ${recordLabel(collection, record)}`} onClick={(event) => onEdit(record, event.currentTarget)}>
+      <button className="secondary-button ui-inline-btn" type="button" aria-label={`Edit ${collectionSingularLabels[collection]} ${recordLabel(collection, record)}`} onClick={(event) => onEdit(record, event.currentTarget)}>
         <EditIcon size={14} />
         <span>Edit</span>
       </button>

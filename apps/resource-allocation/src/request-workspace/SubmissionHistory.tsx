@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { RefreshCwIcon } from '../../../shared-ui/src/Icons';
-import { formatBusinessTimestamp } from '../timeAndHours';
+import { formatBusinessTimestamp, formatDateRange } from '../timeAndHours';
 import {
   getSubmission,
   getSubmissionCollection,
@@ -79,7 +79,6 @@ function SubmissionResults({
       <div className="submission-results-heading">
         <div>
           <h3 id="submission-results-heading">Submission results</h3>
-          <p className="field-help">Submission ID: <code>{submissionId}</code></p>
         </div>
         <button
           type="button"
@@ -141,11 +140,11 @@ function SubmissionResults({
                   </span>
                 </div>
                 <p className="submission-result-conditions">
-                  <strong>{groupName}</strong> · {profileName} · {line.submittedConditions.startDate} to {line.submittedConditions.endDate}
+                  <strong>{groupName}</strong> · {profileName} · {formatDateRange(line.submittedConditions.startDate, line.submittedConditions.endDate)}
                   · {displayedHours} hours per week
                 </p>
                 {line.submittedConditions.comment && <p className="submission-result-comment">{line.submittedConditions.comment}</p>}
-                {line.status === 'SUCCEEDED' && line.requestId && <p className="submission-result-detail">Request created: <code>{line.requestId}</code></p>}
+                {line.status === 'SUCCEEDED' && line.requestId && <p className="submission-result-detail" data-request-id={line.requestId}>Request created.</p>}
                 {line.status === 'SUCCEEDED' && outcomeState && <p className="submission-result-detail">Current outcome: {outcomeState}</p>}
                 {line.requestOutcome && typeof line.requestOutcome === 'object' && line.requestOutcome.status === 'REMOVED' && line.requestId && (
                   <>
@@ -219,9 +218,8 @@ export function SubmissionHistory({
     <section className="submission-panel submission-history-panel" aria-labelledby="my-submissions-heading">
       <div className="submission-panel-heading">
         <div>
-          <p className="eyebrow">Saved sends</p>
-          <h2 id="my-submissions-heading">My submissions</h2>
-          <p className="supporting-copy">Review line results and continue processing after closing this page.</p>
+          <h2 id="my-submissions-heading">Request batches</h2>
+          <p className="supporting-copy">Each batch you send is saved here. Review line results and retry failed lines.</p>
         </div>
         <button type="button" className="secondary-button" onClick={() => void submissionsQuery.refetch()} disabled={submissionsQuery.isFetching}>
           Refresh submissions
@@ -259,7 +257,7 @@ export function SubmissionHistory({
               >
                 <span className="submission-list-title">
                   <strong>Request batch</strong>
-                  <small>{submission.id}</small>
+                  <small>{submission.counts.received + submission.counts.processing + submission.counts.succeeded + submission.counts.failed} lines</small>
                 </span>
                 <span>{formatBusinessTimestamp(submission.receivedAt)}</span>
                 <span>{submission.counts.succeeded} succeeded · {submission.counts.failed} failed</span>

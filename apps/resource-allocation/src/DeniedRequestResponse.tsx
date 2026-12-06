@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useNavigationFormProtection } from './NavigationProtection';
-import { ModalDialog } from './ModalDialog';
+import { ModalDialog } from '../../shared-ui/src/ModalDialog';
 import { NOTIFICATIONS_QUERY_ROOT } from './notificationsApi';
 import { cancelRequest, contestRequest, getRequestHistory, RequestDecisionApiError, type RequestDecisionResult } from './requestDecisionApi';
 import { REQUESTS_QUERY_ROOT, type ResourceRequestItem } from './requestApi';
@@ -168,7 +168,7 @@ export function DeniedRequestResponse({ localUserId, item, readOnly = false, dis
               </button>
             )}
             {(canCancelDenial || canCancelRevalidation) && (
-              <button type="button" className="secondary-button" aria-haspopup="dialog" aria-expanded={activeAction === 'cancel'} disabled={actionDisabled} onClick={() => { setErrorMessage(''); setActiveAction('cancel'); }}>
+              <button type="button" className="danger-button" aria-haspopup="dialog" aria-expanded={activeAction === 'cancel'} disabled={actionDisabled} onClick={() => { setErrorMessage(''); setActiveAction('cancel'); }}>
                 Cancel request
               </button>
             )}
@@ -201,7 +201,7 @@ export function DeniedRequestResponse({ localUserId, item, readOnly = false, dis
               {errorMessage && <div className="form-error" role="alert"><p>{errorMessage}</p></div>}
               <div className="form-actions request-actions">
                 <button type="button" className="secondary-button" onClick={closeAction} disabled={form.formState.isSubmitting}>Keep request</button>
-                <button type="submit" className="primary-button" disabled={actionDisabled || form.formState.isSubmitting}>
+                <button type="submit" className={activeAction === 'cancel' ? 'danger-solid-button' : 'primary-button'} disabled={actionDisabled || form.formState.isSubmitting}>
                   {form.formState.isSubmitting ? 'Saving…' : activeAction === 'contest' ? 'Submit contest' : 'Confirm cancellation'}
                 </button>
               </div>

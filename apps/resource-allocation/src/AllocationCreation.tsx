@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { useNavigationFormProtection } from './NavigationProtection';
-import { ModalDialog } from './ModalDialog';
+import { ModalDialog } from '../../shared-ui/src/ModalDialog';
 import { businessDate, formatCalendarDate, normalizeWeeklyHours } from './timeAndHours';
 import {
   ALLOCATIONS_QUERY_ROOT,
@@ -62,10 +62,10 @@ function isFieldName(value: string): value is FieldName {
   return (fieldNames as readonly string[]).includes(value);
 }
 
-function emptyForm(): CreationForm {
+function emptyForm(target: Target): CreationForm {
   const today = businessDate();
   return {
-    target: 'self',
+    target,
     groupId: '',
     personId: '',
     category: '',
@@ -109,7 +109,9 @@ export function AllocationCreation({ localUserId, personId, role, groupId, onAcc
   const [attempt, setAttempt] = useState<CreationAttempt | null>(null);
   const firstFieldRef = useRef<HTMLSelectElement | null>(null);
   const reviewHeadingRef = useRef<HTMLHeadingElement | null>(null);
-  const form = useForm<CreationForm>({ defaultValues: emptyForm(), mode: 'onSubmit', reValidateMode: 'onChange' });
+  // A leader without a group cannot allocate to themselves, so start on the choice that works.
+  const canAllocateSelf = Boolean(groupId);
+  const form = useForm<CreationForm>({ defaultValues: emptyForm(leader && !canAllocateSelf ? 'direct' : 'self'), mode: 'onSubmit', reValidateMode: 'onChange' });
   const { register, control, handleSubmit, setValue, setError, getValues, formState } = form;
   const values = useWatch({ control }) as CreationForm;
   const target = values.target ?? 'self';
@@ -143,7 +145,7 @@ export function AllocationCreation({ localUserId, personId, role, groupId, onAcc
     ),
     onSuccess: ({ allocation }) => {
       setAttempt(null);
-      form.reset(emptyForm());
+      form.reset(emptyForm(leader && !canAllocateSelf ? 'direct' : 'self'));
       onCreated(allocation);
     },
     onError: (error) => {
@@ -238,11 +240,14 @@ export function AllocationCreation({ localUserId, personId, role, groupId, onAcc
           {leader && (
             <fieldset className="allocation-create-target">
               <legend>Allocate</legend>
-              <label><input type="radio" value="self" {...targetRegistration} /> Myself</label>
+              <label><input type="radio" value="self" disabled={!canAllocateSelf} aria-describedby={canAllocateSelf ? undefined : 'allocation-self-unavailable'} {...targetRegistration} /> Myself</label>
               <label><input type="radio" value="direct" {...targetRegistration} /> A person in my scope</label>
+              {!canAllocateSelf && (
+                <p id="allocation-self-unavailable" className="field-help allocation-create-target__help">Your profile is not linked to a group, so you cannot record your own allocations.</p>
+              )}
             </fieldset>
           )}
-          {target === 'self' && !groupId && (
+          {!leader && target === 'self' && !groupId && (
             <p className="form-error" role="alert">Your profile is not linked to a group, so you cannot record your own allocations. Ask an Admin to add you to a group.</p>
           )}
           <div className="allocation-create-grid">
@@ -389,8 +394,8 @@ export function AllocationCreation({ localUserId, personId, role, groupId, onAcc
           </div>
           {errorMessage && step === 'edit' && <div className="form-error" role="alert"><p>{errorMessage}</p></div>}
           <div className="allocation-form-actions">
-            <button type="submit" className="primary-button" disabled={target === 'self' && !groupId}>Review allocation</button>
             <button type="button" className="secondary-button" onClick={() => guardClose(onClose)}>Cancel</button>
+            <button type="submit" className="primary-button" disabled={target === 'self' && !groupId}>Review allocation</button>
           </div>
         </form>
       )}
@@ -420,10 +425,10 @@ export function AllocationCreation({ localUserId, personId, role, groupId, onAcc
             </div>
           )}
           <div className="allocation-form-actions">
+            <button type="button" className="secondary-button" onClick={() => setStep('edit')} disabled={createMutation.isPending}>Edit details</button>
             <button type="button" className="primary-button" onClick={() => void confirm()} disabled={createMutation.isPending}>
               {createMutation.isPending ? 'Recording…' : attempt && createMutation.isError ? 'Retry recording' : 'Record allocation'}
             </button>
-            <button type="button" className="secondary-button" onClick={() => setStep('edit')} disabled={createMutation.isPending}>Edit details</button>
           </div>
         </div>
       )}

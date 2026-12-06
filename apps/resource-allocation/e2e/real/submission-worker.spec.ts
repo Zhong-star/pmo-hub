@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { displayedRange } from './support/business-calendar';
 
 const profileStorageKey = 'pmo-hub.local-user-id';
 const businessTimeZone = 'America/Sao_Paulo';
@@ -39,11 +40,11 @@ test('submits through the real API and shows the PostgreSQL worker result', asyn
   await page.getByRole('button', { name: 'Add request line' }).click();
   await page.getByRole('button', { name: 'Review submission' }).click();
   await expect(page.getByRole('heading', { name: 'Review your requests' })).toBeVisible();
-  await expect(page.getByText(`${dateAfterBusinessDays(10)} to ${dateAfterBusinessDays(20)}`)).toBeVisible();
+  await expect(page.getByText(displayedRange(dateAfterBusinessDays(10), dateAfterBusinessDays(20)))).toBeVisible();
   await page.getByRole('button', { name: 'Send 1 request' }).click();
 
   await expect(page.getByRole('status').filter({ hasText: /Submission .* was received/ })).toBeVisible();
-  await expect(page.getByText(/Request created:/)).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByText('Request created.')).toBeVisible({ timeout: 90_000 });
   await expect(page.getByText('Succeeded', { exact: true })).toBeVisible();
   await expect(page.getByText(/Current outcome:/)).toBeVisible();
 });

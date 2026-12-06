@@ -64,7 +64,7 @@ test('keeps Requests unmounted and clears Allocations when a refresh confirms ac
 
   await page.goto('/resource-allocation/?page=allocations');
   const requests = page.getByRole('heading', { name: 'My requests' });
-  const allocations = page.getByRole('heading', { name: 'Allocations and capacity' });
+  const allocations = page.getByRole('heading', { name: 'Allocations' });
   await expect(requests).toHaveCount(0);
   await expect(allocations).toBeVisible();
   await expect(page.getByRole('button', { name: 'View allocation ITDM-69' })).toBeVisible();
@@ -154,8 +154,8 @@ test('filters authorized allocations by inclusive effective overlap and shows we
   });
 
   await page.goto('/resource-allocation/?page=allocations');
-  const panel = page.getByRole('region', { name: 'Allocations and capacity' });
-  await expect(panel.getByRole('heading', { name: 'Allocations and capacity' })).toBeVisible();
+  const panel = page.getByRole('region', { name: 'Allocations' });
+  await expect(panel.getByRole('heading', { name: 'Allocations' })).toBeVisible();
   await expect(panel.getByText('25 hours/week', { exact: true })).toBeVisible();
   await expect(panel.getByRole('cell', { name: '20 hours/week', exact: true })).toBeVisible();
   expect(loadDates).toContain('2026-11-20');
@@ -163,7 +163,6 @@ test('filters authorized allocations by inclusive effective overlap and shows we
   await panel.getByLabel('Effective period from').fill('2026-11-18');
   await panel.getByLabel('Effective period to').fill('2026-11-18');
   await panel.getByLabel('Operational state').selectOption('IN_PROGRESS');
-  await panel.getByRole('button', { name: 'Filter', exact: true }).click();
   await expect.poll(() => listedFilters.some((filters) =>
     filters.get('periodStart') === '2026-11-18'
     && filters.get('periodEnd') === '2026-11-18'
@@ -211,7 +210,7 @@ test('protects a dirty allocation action before closing or switching actions', a
   });
 
   await page.goto('/resource-allocation/?page=allocations');
-  const panel = page.getByRole('region', { name: 'Allocations and capacity' });
+  const panel = page.getByRole('region', { name: 'Allocations' });
   await panel.getByRole('button', { name: 'View allocation ITDM-69' }).click();
   const detail = panel.getByRole('region', { name: 'Allocation details' });
   await detail.getByRole('button', { name: 'Resume' }).click();
@@ -220,7 +219,7 @@ test('protects a dirty allocation action before closing or switching actions', a
   await reason.fill('Wait until the maintenance window is approved.');
 
   const actionDialog = (name: string) => page.getByRole('dialog', { name });
-  const closeAction = actionForm.getByRole('button', { name: 'Close', exact: true });
+  const closeAction = actionForm.getByRole('button', { name: 'Cancel', exact: true });
   await closeAction.click();
   await expect(reason).toHaveValue('Wait until the maintenance window is approved.');
   await expect(actionDialog('Resume allocation')).toBeVisible();
@@ -245,7 +244,7 @@ test('protects a dirty allocation action before closing or switching actions', a
 
   const newReason = actionForm.getByRole('textbox', { name: 'Reason' });
   await newReason.fill('Close the suspended allocation after approval.');
-  await actionForm.getByRole('button', { name: 'Close', exact: true }).click();
+  await actionForm.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(actionForm).toHaveCount(0);
   expect(dialogMessages).toHaveLength(4);
 
@@ -296,7 +295,7 @@ test('blocks closing or switching allocation actions while a save is pending', a
   });
 
   await page.goto('/resource-allocation/?page=allocations');
-  const panel = page.getByRole('region', { name: 'Allocations and capacity' });
+  const panel = page.getByRole('region', { name: 'Allocations' });
   await panel.getByRole('button', { name: 'View allocation ITDM-69' }).click();
   const detail = panel.getByRole('region', { name: 'Allocation details' });
   await detail.getByRole('button', { name: 'Resume' }).click();
@@ -307,7 +306,7 @@ test('blocks closing or switching allocation actions while a save is pending', a
   await saveStarted;
   await expect(actionForm.getByRole('button', { name: 'Saving…' })).toBeVisible();
 
-  await actionForm.getByRole('button', { name: 'Close', exact: true }).click();
+  await actionForm.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Resume allocation' })).toBeVisible();
   await expect(reason).toHaveValue('Resume after maintenance approval.');
   await page.keyboard.press('Escape');
@@ -367,7 +366,7 @@ test('preserves the reason after a stale version and refreshes before another co
   });
 
   await page.goto('/resource-allocation/?page=allocations');
-  const panel = page.getByRole('region', { name: 'Allocations and capacity' });
+  const panel = page.getByRole('region', { name: 'Allocations' });
   await panel.getByRole('button', { name: 'View allocation ITDM-69' }).click();
   const detail = panel.getByRole('region', { name: 'Allocation details' });
   await detail.getByRole('button', { name: 'Suspend' }).click();
@@ -430,7 +429,7 @@ test('retries a lost allocation command with the same idempotency key and reason
   });
 
   await page.goto('/resource-allocation/?page=allocations');
-  const panel = page.getByRole('region', { name: 'Allocations and capacity' });
+  const panel = page.getByRole('region', { name: 'Allocations' });
   await panel.getByRole('button', { name: 'View allocation ITDM-69' }).click();
   const detail = panel.getByRole('region', { name: 'Allocation details' });
   await detail.getByRole('button', { name: 'Suspend' }).click();
@@ -486,7 +485,7 @@ test('refreshes allocation views every 30 seconds and pauses actions when backgr
   });
 
   await page.goto('/resource-allocation/?page=allocations');
-  const panel = page.getByRole('region', { name: 'Allocations and capacity' });
+  const panel = page.getByRole('region', { name: 'Allocations' });
   await panel.getByRole('button', { name: 'View allocation ITDM-69' }).click();
   const detail = panel.getByRole('region', { name: 'Allocation details' });
   await expect(detail.getByText('Version 7')).toBeVisible();

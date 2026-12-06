@@ -788,7 +788,7 @@
             "localProfile": []
           }
         ],
-        "summary": "List module lessons for PMO Drafts, optionally filtered by author, project, type, status, and search",
+        "summary": "List module lessons for PMO drafts, optionally filtered by author, project, type, status, and search",
         "tags": [
           "Lessons"
         ]
@@ -1560,7 +1560,7 @@
             "localProfile": []
           }
         ],
-        "summary": "List project snapshots used by published Lessons Library entries",
+        "summary": "List project snapshots used by published Lessons library entries",
         "tags": [
           "Lessons"
         ]
@@ -5322,7 +5322,7 @@
             "name": "sort",
             "required": false,
             "in": "query",
-            "description": "Sort order for the PMO Dashboard list.",
+            "description": "Sort order for the PMO dashboard list.",
             "schema": {
               "enum": [
                 "activity",
@@ -5367,7 +5367,7 @@
             }
           },
           "400": {
-            "description": "Invalid PMO Dashboard query parameter.",
+            "description": "Invalid PMO dashboard query parameter.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5492,7 +5492,7 @@
         ],
         "summary": "Get PMO operational dashboard with 30-day UTC summary cards and filtered lessons",
         "tags": [
-          "PMO Dashboard"
+          "PMO dashboard"
         ]
       }
     },
@@ -7068,7 +7068,7 @@
           },
           "label": {
             "type": "string",
-            "example": "Lessons Library"
+            "example": "Lessons library"
           },
           "description": {
             "type": "string",
@@ -7851,6 +7851,10 @@
           "actorId": {
             "type": "string"
           },
+          "actorName": {
+            "type": "string",
+            "description": "Display name of the person who caused the event, or the profile id when unknown."
+          },
           "eventType": {
             "type": "string",
             "enum": [
@@ -8032,6 +8036,10 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "updatedByName": {
+            "type": "string",
+            "description": "Display name of the last editor, or the profile id when unknown."
           },
           "history": {
             "type": "array",

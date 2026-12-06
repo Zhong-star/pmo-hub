@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PageHeader } from '../../shared-ui/src/PageHeader';
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -17,6 +18,8 @@ import type {
   ProfileSummary,
 } from './api';
 
+import { formatTimestamp } from '../../shared-ui/src/format';
+import { lessonStatusClass, lessonStatusLabel } from './labels';
 export type ProfileProjectFilter =
   | { kind: 'any' }
   | { kind: 'without-project' }
@@ -41,11 +44,7 @@ function readProjectOptionValue(value: string): ProfileProjectFilter {
 }
 
 function formatUtcTimestamp(timestamp: string): string {
-  return `${new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(timestamp))} UTC`;
+  return formatTimestamp(timestamp);
 }
 
 function getRoleLabel(role: 'LESSONS_USER' | 'LESSONS_MODERATOR'): string {
@@ -56,13 +55,6 @@ function isPublishedLesson(lesson: LibraryLesson): boolean {
   return (lesson.status === 'Approved' || lesson.status === 'Closed') && Boolean(lesson.approvedAt);
 }
 
-function statusPillClass(status: LibraryLesson['status']): string {
-  if (status === 'Approved') return 'lesson-status-pill lesson-status-pill--approved';
-  if (status === 'PMOEvaluation') return 'lesson-status-pill lesson-status-pill--evaluation';
-  if (status === 'Closed') return 'lesson-status-pill lesson-status-pill--closed';
-  if (status === 'Archived') return 'lesson-status-pill lesson-status-pill--archived';
-  return 'lesson-status-pill lesson-status-pill--open';
-}
 
 type ProfileSearchViewProps = {
   profiles?: ProfileSummary[];
@@ -90,12 +82,7 @@ export function ProfileSearchView({
 
   return (
     <>
-      <div className="submissions-header">
-        <div>
-          <h1 id="page-title" tabIndex={-1}>Profiles</h1>
-          <p className="intro">Search authorized module members and inspect their public contributions.</p>
-        </div>
-      </div>
+      <PageHeader title="Profiles" description="Find people in Lessons Learned and see what they have published." />
 
       <div className="profiles-search-bar" role="group" aria-label="Search profiles">
         <div className="collection-filter-field collection-filter-field--search">
@@ -231,7 +218,7 @@ export function ContributorProfileView({
   return (
     <>
       <div className="profile-back-bar">
-        <button type="button" className="draft-cancel ui-inline-btn" onClick={onBack}>
+        <button type="button" className="back-link back-link--button" onClick={onBack}>
           <ArrowLeftIcon size={15} />
           <span>{backLabel}</span>
         </button>
@@ -433,7 +420,7 @@ export function ContributorProfileView({
                           <td className="tabular-cell">#{lesson.id}</td>
                           <td>{lesson.projectName ?? 'No project'}</td>
                           <td>{lesson.lessonType ?? 'Not specified'}</td>
-                          <td><span className={statusPillClass(lesson.status)}>{lesson.status === 'PMOEvaluation' ? 'PMO Evaluation' : lesson.status}</span></td>
+                          <td><span className={lessonStatusClass(lesson.status)}>{lessonStatusLabel(lesson.status)}</span></td>
                           <td className="tabular-cell">
                             <time dateTime={displayDate}>{formatUtcTimestamp(displayDate)}</time>
                           </td>

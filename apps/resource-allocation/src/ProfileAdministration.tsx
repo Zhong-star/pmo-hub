@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { PageHeader } from '../../shared-ui/src/PageHeader';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { EditIcon, PlusIcon } from '../../shared-ui/src/Icons';
-import { ModalDialog } from './ModalDialog';
+import { ModalDialog } from '../../shared-ui/src/ModalDialog';
 import {
   AdministrationRequestError,
   createAdminResource,
@@ -122,14 +123,11 @@ export function ProfileAdministration({ localUserId, role, onAccessDenied }: Pro
 
   return (
     <section className="administration-card" aria-labelledby="profile-administration-title">
-      <div className="administration-heading">
-        <div>
-          <h2 id="profile-administration-title">Resource profiles</h2>
-          <p className="supporting-copy">
-            Manage profiles in your current {role === 'ALLOCATION_MODERATOR' ? 'group' : 'group scope'}. Existing allocations and capacity remain unchanged when a profile is deactivated.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        titleId="profile-administration-title"
+        title="Resource profiles"
+        description={`Manage profiles in your current ${role === 'ALLOCATION_MODERATOR' ? 'group' : 'group scope'}. Existing allocations and capacity remain unchanged when a profile is deactivated.`}
+      />
 
       <section className="admin-record-panel" aria-labelledby="managed-profile-list-title">
         <div className="admin-panel-heading">
@@ -188,7 +186,7 @@ export function ProfileAdministration({ localUserId, role, onAccessDenied }: Pro
                       <td>{activeBadge(profile.active)}</td>
                       <td>
                         <button
-                          className="text-button ui-inline-btn"
+                          className="secondary-button ui-inline-btn"
                           type="button"
                           aria-label={`Edit resource profile ${profile.name}`}
                           onClick={() => openEditor({ mode: 'edit', id: profile.id })}

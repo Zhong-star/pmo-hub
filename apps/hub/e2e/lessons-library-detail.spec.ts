@@ -31,12 +31,12 @@ test('published Library detail supports direct and list navigation with role che
   await expect(authorDetails.getByText('Local Contributor', { exact: true })).toBeVisible();
   await expect(authorDetails.getByText('No checklist owner had been assigned.', { exact: true })).toBeVisible();
   await expect(authorDetails.getByRole('heading', { name: 'History' })).toBeVisible();
-  await expect(authorDetails.getByRole('button', { name: 'Close lesson', exact: true })).toHaveCount(0);
+  await expect(authorDetails.getByRole('button', { name: 'Close this lesson…' })).toHaveCount(0);
   expect((await getLibraryLesson(request, published.id)).viewCount).toBe(0);
 
   await authorDetails.getByRole('button', { name: 'Close published lesson details' }).click();
   await expect(page).toHaveURL(/\?page=library$/);
-  await expect(page.getByRole('heading', { name: 'Lessons Library' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lessons library' })).toBeVisible();
   const listLink = page.getByRole('link', { name: `View ${title}` });
   await expect(listLink).toHaveAttribute('href', new RegExp(`page=library&lesson=${published.id}`));
   const listPanel = page.locator('main');
@@ -60,7 +60,7 @@ test('published Library detail supports direct and list navigation with role che
   await expect.poll(async () => (await getLibraryLesson(request, published.id)).viewCount).toBe(2);
   await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/\?page=library$/);
-  await expect(page.getByRole('heading', { name: 'Lessons Library' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Lessons library' })).toBeFocused();
   await page.goForward();
   await expect(page.getByRole('dialog', { name: 'Published lesson details' })).toBeVisible();
   await expect.poll(async () => (await getLibraryLesson(request, published.id)).viewCount).toBe(2);
@@ -69,13 +69,13 @@ test('published Library detail supports direct and list navigation with role che
   const contributorDetails = page.getByRole('dialog', { name: 'Published lesson details' });
   await expect(contributorDetails).toBeVisible();
   await expect(contributorDetails.getByRole('heading', { name: 'History' })).toHaveCount(0);
-  await expect(contributorDetails.getByRole('button', { name: 'Close lesson', exact: true })).toHaveCount(0);
+  await expect(contributorDetails.getByRole('button', { name: 'Close this lesson…' })).toHaveCount(0);
 
   await setProfileAndOpenLesson(page, 'local-pmo', published.id);
   const pmoDetails = page.getByRole('dialog', { name: 'Published lesson details' });
   await expect(pmoDetails.getByRole('heading', { name: 'History' })).toBeVisible();
-  await pmoDetails.getByRole('button', { name: 'Close lesson', exact: true }).click();
-  await page.getByRole('dialog', { name: 'Close lesson' }).getByRole('button', { name: 'Confirm closure' }).click();
+  await pmoDetails.getByRole('button', { name: 'Close this lesson…' }).click();
+  await page.getByRole('dialog', { name: 'Close this lesson?' }).getByRole('button', { name: 'Close lesson' }).click();
   await expect(page).toHaveURL(/\?page=library$/);
   await expect.poll(async () => getLibraryLesson(request, published.id, 'local-pmo')).toMatchObject({
     status: 'Closed',

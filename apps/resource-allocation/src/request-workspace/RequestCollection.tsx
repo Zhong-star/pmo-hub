@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { PageHeader } from '../../../shared-ui/src/PageHeader';
 import {
   ChevronDownIcon,
   PlusIcon,
@@ -10,6 +11,7 @@ import { REQUESTS_QUERY_ROOT, getRequestCollection, type RequestDecisionState, t
 import type { ResourceAllocationRole } from '../accessApi';
 import { useRequestSelectionQuery, rowsFromPages, hasAccessError } from './shared';
 
+import { formatDateRange } from '../timeAndHours';
 const decisionStates: Array<{ value: RequestDecisionState; label: string }> = [
   { value: 'WAITING_FOR_PRESENTATION', label: 'Waiting for presentation' },
   { value: 'PENDING_TEAM_DECISION', label: 'Pending team decision' },
@@ -106,14 +108,13 @@ export function RequestCollection({
 
   return (
     <div className="request-panel">
-      <div className="request-panel-heading">
-        <div>
-          <h2 id="my-requests-title">{scopeTitle}</h2>
-          <p>{effectiveRequestScope === 'visible'
-            ? 'Consult operational requests in the groups currently visible to your role. Other requesters’ records are read-only.'
-            : 'Review your requests, update a request that is waiting for presentation, or withdraw it with a reason.'}</p>
-        </div>
-
+      <PageHeader
+        titleId="my-requests-title"
+        title={scopeTitle}
+        description={effectiveRequestScope === 'visible'
+          ? 'Consult operational requests in the groups currently visible to your role. Other requesters’ records are read-only.'
+          : 'Review your requests, update a request that is waiting for presentation, or withdraw it with a reason.'}
+        actions={(
         <div className="request-panel-heading__actions">
           {canSwitchRequestScope && (
             <label className="form-field request-scope-control">
@@ -137,7 +138,8 @@ export function RequestCollection({
             <span>New request</span>
           </button>
         </div>
-      </div>
+        )}
+      />
 
       {notice && <p className="inline-success" role="status">{notice}</p>}
 
@@ -235,11 +237,12 @@ export function RequestCollection({
                   key={item.id}
                   className={`request-list-item${selectedRequestId === item.id ? ' request-list-item-selected' : ''}`}
                   aria-pressed={selectedRequestId === item.id}
+                  data-request-id={item.id}
                   onClick={() => onOpenRequest(item)}
                 >
-                  <span className="request-list-heading"><strong>{item.requestedConditions.initiativeCode} · {item.requestedConditions.initiativeName}</strong><small>{item.id}</small></span>
+                  <span className="request-list-heading"><strong className="request-list-title">{item.requestedConditions.initiativeCode} · {item.requestedConditions.initiativeName}</strong></span>
                   <span>{item.requestedConditions.groupName} · {item.requestedConditions.resourceProfileName}</span>
-                  <span className="tabular-cell">{item.requestedConditions.startDate} to {item.requestedConditions.endDate}</span>
+                  <span className="tabular-cell">{formatDateRange(item.requestedConditions.startDate, item.requestedConditions.endDate)}</span>
                   <span className={decisionStatusBadgeClass(item.decisionState)}>{decisionStates.find((state) => state.value === item.decisionState)?.label ?? item.decisionState}</span>
                 </button>
               ))}

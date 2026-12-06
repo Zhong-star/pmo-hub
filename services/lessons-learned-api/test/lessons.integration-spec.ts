@@ -242,7 +242,7 @@ describe('Lessons Learned draft registration', () => {
     )).toEqual([{ event_type: 'Created' }, { event_type: 'Cancelled' }]);
   });
 
-  it('filters My Submissions across every status without exposing another profile’s lessons and returns own detail history', async () => {
+  it('filters My submissions across every status without exposing another profile’s lessons and returns own detail history', async () => {
     const server = request(app!.getHttpServer());
     const create = async (profileId: string, title: string, project: boolean, lessonType: string) => server
       .post('/api/lessons-learned/v1/lessons')

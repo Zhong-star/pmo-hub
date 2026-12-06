@@ -9,6 +9,7 @@ import {
   type LessonCommentItem,
 } from './api';
 
+import { formatTimestamp } from '../../shared-ui/src/format';
 type LessonCommentsSectionProps = {
   lessonId: number;
   profileId: string;
@@ -23,12 +24,7 @@ const MAX_MODERATION_REASON_LENGTH = 1000;
 const COMMENTS_PAGE_LIMIT = 20;
 
 function formatTimestampUtc(value: string): string {
-  const formatted = new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(value));
-  return `${formatted} UTC`;
+  return formatTimestamp(value);
 }
 
 function getFieldError(error: unknown, field: string): string | null {

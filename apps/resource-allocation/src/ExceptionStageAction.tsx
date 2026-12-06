@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import type { RequestQueueItem } from './requestQueueApi';
 import { useNavigationFormProtection } from './NavigationProtection';
 import { enumLabel } from './labels';
-import { ModalDialog } from './ModalDialog';
+import { ModalDialog } from '../../shared-ui/src/ModalDialog';
 
 interface ExceptionStageActionProps {
   item: RequestQueueItem;
@@ -42,7 +42,7 @@ export function ExceptionStageAction({ item, action, disabled, open, onToggle, o
 
   return (
     <div className="request-exception-stage-action">
-      <button type="button" className="secondary-button" aria-haspopup="dialog" aria-expanded={open} onClick={toggleAction} disabled={disabled}>
+      <button type="button" className={action === 'cancel' ? 'danger-button' : 'secondary-button'} aria-haspopup="dialog" aria-expanded={open} onClick={toggleAction} disabled={disabled}>
         {buttonLabel}
       </button>
       {open && (
@@ -69,7 +69,7 @@ export function ExceptionStageAction({ item, action, disabled, open, onToggle, o
           </label>
           <div className="form-actions">
             <button type="button" className="secondary-button" onClick={toggleAction} disabled={disabled}>Keep request in queue</button>
-            <button type="submit" className={action === 'cancel' ? 'secondary-button' : 'primary-button'} disabled={disabled || form.formState.isSubmitting}>
+            <button type="submit" className={action === 'cancel' ? 'danger-solid-button' : 'primary-button'} disabled={disabled || form.formState.isSubmitting}>
               {form.formState.isSubmitting ? progressLabel : submitLabel}
             </button>
           </div>

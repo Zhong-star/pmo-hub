@@ -80,7 +80,7 @@ test('Lessons Learned navigation stays beside Home at 1280 × 720 and after desk
   await expect(navigation).toBeHidden();
 });
 
-test('My Submissions scrolls inside the desktop panel and opens the draft editor', async ({ page }) => {
+test('My submissions scrolls inside the desktop panel and opens the draft editor', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 700 });
   await page.addInitScript(() => localStorage.setItem('pmo-hub.local-user-id', 'local-contributor'));
   await page.route('**/api/lessons-learned/v1/lessons/mine', (route) => route.fulfill({
@@ -96,7 +96,7 @@ test('My Submissions scrolls inside the desktop panel and opens the draft editor
   const sidebar = page.getByRole('complementary', { name: 'Lessons Learned navigation' });
   const header = page.getByRole('banner');
   await expect(page.getByText('Layout test lesson 30', { exact: true })).toBeAttached();
-  await expect(sidebar.getByRole('link', { name: 'My Submissions' })).toHaveAttribute('aria-current', 'page');
+  await expect(sidebar.getByRole('link', { name: 'My submissions' })).toHaveAttribute('aria-current', 'page');
 
   const headerBefore = await header.boundingBox();
   const sidebarBefore = await sidebar.boundingBox();

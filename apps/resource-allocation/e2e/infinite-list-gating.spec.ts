@@ -165,7 +165,7 @@ test('keeps loaded selection options without a top-level banner on next-page fai
   await expect(initiativeSelect).toContainText('ITDM-2 — Beta');
 });
 
-test('gates My submissions Load more and Try again buttons during active fetches and background refresh failures', async ({ page }) => {
+test('gates Request batches Load more and Try again buttons during active fetches and background refresh failures', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-21T12:00:00.000Z') });
   await installBaselineRoutes(page);
 
@@ -215,17 +215,17 @@ test('gates My submissions Load more and Try again buttons during active fetches
   });
 
   await page.goto('/resource-allocation/?page=requests');
-  const panel = page.getByRole('region', { name: 'My submissions' });
+  const panel = page.getByRole('region', { name: 'Request batches' });
   const loadMoreButton = panel.locator('.load-submissions-button');
 
-  await expect(panel.getByText('sub-1', { exact: false }).first()).toBeVisible();
+  await expect(panel.locator('.submission-list-item').first()).toBeVisible();
   await expect(loadMoreButton).toBeEnabled();
 
   // Fail page 2 -> localized error only, sub-1 stays visible, no top-level banner
   await loadMoreButton.click();
   await expect(panel.getByText('More saved submissions could not be loaded.')).toBeVisible();
   await expect(panel.getByText('Saved submissions could not be loaded. You can retry without losing the current form.')).toHaveCount(0);
-  await expect(panel.getByText('sub-1', { exact: false }).first()).toBeVisible();
+  await expect(panel.locator('.submission-list-item').first()).toBeVisible();
 
   const localizedRetry = panel.locator('.load-more-error').getByRole('button', { name: 'Try again' });
   await expect(localizedRetry).toBeEnabled();
@@ -258,7 +258,7 @@ test('gates My submissions Load more and Try again buttons during active fetches
   await expect(panel.getByText('Saved submissions could not be loaded. You can retry without losing the current form.')).toHaveCount(0);
   await expect(loadMoreButton).toBeEnabled();
   await loadMoreButton.click();
-  await expect(panel.getByText('sub-2', { exact: false }).first()).toBeVisible();
+  await expect(panel.locator('.submission-list-item')).toHaveCount(2);
 });
 
 test('keeps loaded notifications visible and gates pagination retry while another page is loading', async ({ page }) => {

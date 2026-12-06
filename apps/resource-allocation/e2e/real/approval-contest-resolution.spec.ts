@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ensureInitiative, prepareTeam } from './support/admin-preparation';
-import { addDays, businessDateAfterHours, businessToday } from './support/business-calendar';
+import { addDays, businessDateAfterHours, businessToday, displayedRange } from './support/business-calendar';
 import { localAdminUserId, openPageAs } from './support/local-identity';
 
 // A run suffix keeps the journey's group, people, and ITDM apart from other journeys and earlier runs.
@@ -19,7 +19,7 @@ function queueCard(page: Page) {
 }
 
 function requestDetail(page: Page) {
-  return page.getByRole('region', { name: initiativeCode, exact: true });
+  return page.getByRole('region', { name: `${initiativeCode} · ${initiativeName}`, exact: true });
 }
 
 /** The detail shows the decision as the visible text "Decision" followed by the state label. */
@@ -69,9 +69,9 @@ test('approves with changes, takes the contest to Pre N3, and resolves it into t
   await expect(requesterPage.getByRole('heading', { name: 'Review your requests' })).toBeVisible();
   await requesterPage.getByRole('button', { name: 'Send 1 request' }).click();
   await expect(requesterPage.getByRole('status').filter({ hasText: /Submission .* was received/ })).toBeVisible();
-  const created = requesterPage.getByText(/Request created:/);
+  const created = requesterPage.getByText('Request created.');
   await expect(created).toBeVisible({ timeout: 90_000 });
-  const requestId = (await created.textContent())?.match(/[0-9a-f-]{36}/i)?.[0];
+  const requestId = await created.getAttribute('data-request-id');
   expect(requestId).toBeTruthy();
 
   // Admin: refers the request from the presentation queue to the group's leadership.
@@ -87,7 +87,7 @@ test('approves with changes, takes the contest to Pre N3, and resolves it into t
   await leaderPage.goto(`/resource-allocation/?queue=team-decision&requestId=${requestId}`);
   await expect(leaderPage.getByRole('tab', { name: 'Group decision queue' })).toHaveAttribute('aria-selected', 'true');
   const leaderCard = queueCard(leaderPage);
-  await expect(leaderCard).toContainText(`${requestedStart} to ${requestedEnd}`);
+  await expect(leaderCard).toContainText(displayedRange(requestedStart, requestedEnd));
   await leaderCard.getByRole('button', { name: 'Approve request' }).click();
   const approval = leaderCard.getByRole('form', { name: `Approve request ${requestId}` });
   await approval.getByLabel('Eligible person').selectOption({ label: requester.displayName });
@@ -105,7 +105,7 @@ test('approves with changes, takes the contest to Pre N3, and resolves it into t
   const detail = requestDetail(requesterPage);
   await expect(decisionState(detail, 'Approved with changes')).toBeVisible();
   const proposal = detail.getByRole('region', { name: 'Proposed conditions', exact: true });
-  await expect(proposal).toContainText(`${proposedStart} to ${proposedEnd}`);
+  await expect(proposal).toContainText(displayedRange(proposedStart, proposedEnd));
   await expect(proposal).toContainText('16 hours per week');
   await expect(proposal).toContainText('Approval explanation: The team can start one week later with more weekly hours.');
   await detail.getByRole('button', { name: 'Contest proposed changes' }).click();
@@ -142,11 +142,11 @@ test('approves with changes, takes the contest to Pre N3, and resolves it into t
   await expect(detail.getByRole('region', { name: 'Approved conditions', exact: true })).toBeVisible();
   const allocated = detail.getByRole('region', { name: 'Approved allocation', exact: true });
   await expect(allocated).toContainText(requester.displayName);
-  await expect(allocated).toContainText(`${requestedStart} to ${requestedEnd}`);
+  await expect(allocated).toContainText(displayedRange(requestedStart, requestedEnd));
   await expect(allocated).toContainText('12 hours per week');
 
   await requesterPage.goto('/resource-allocation/?page=allocations');
-  await expect(requesterPage.getByRole('heading', { name: 'Allocations and capacity' })).toBeVisible();
+  await expect(requesterPage.getByRole('heading', { name: 'Allocations' })).toBeVisible();
   const allocation = requesterPage.getByRole('button', { name: `View allocation ${initiativeCode} · ${initiativeName} for ${requester.displayName}` });
   await expect(allocation).toBeVisible({ timeout: 30_000 });
   await allocation.click();

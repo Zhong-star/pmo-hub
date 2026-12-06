@@ -164,9 +164,9 @@ describe('Notifications menu and D7/D8 behaviors', () => {
     const menu = await screen.findByRole('region', { name: 'Notifications' });
     expect(within(menu).getByText(/No notifications yet/i)).toBeInTheDocument();
 
-    // Close and navigate to Lessons Library -> badge updates via HTTP reload on navigation
+    // Close and navigate to Lessons library -> badge updates via HTTP reload on navigation
     await user.keyboard('{Escape}');
-    await user.click(screen.getByRole('link', { name: 'Lessons Library' }));
+    await user.click(screen.getByRole('link', { name: 'Lessons library' }));
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Notifications \(1 unread\)/i })).toBeInTheDocument();

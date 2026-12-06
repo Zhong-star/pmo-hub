@@ -362,7 +362,7 @@ describe('Lessons Learned votes', () => {
       .expect(404);
   });
 
-  it('sorts Lessons Library by most-voted (votesCount DESC, approvedAt DESC, id ASC) while preserving filters and cursor pagination', async () => {
+  it('sorts Lessons library by most-voted (votesCount DESC, approvedAt DESC, id ASC) while preserving filters and cursor pagination', async () => {
     const server = request(app!.getHttpServer());
     const alphaOlder = await createPublishedLesson('Alpha older one vote', {
       projectId: 'LOCAL-PROJECT-001', projectName: 'Fictional Atlas Modernization', lessonType: 'Future Prevention',

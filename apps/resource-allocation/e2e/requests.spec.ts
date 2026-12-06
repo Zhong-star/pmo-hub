@@ -235,7 +235,7 @@ test('shows requested conditions, corrected approval conditions, and the resulti
   await expect(approved.getByText('The corrected profile best matches the work.')).toBeVisible();
   const allocation = detail.getByRole('region', { name: 'Approved allocation' });
   await expect(allocation.getByText('Alex Resource')).toBeVisible();
-  await expect(allocation.getByText('2027-01-05 to 2027-01-28')).toBeVisible();
+  await expect(allocation.getByText('Jan 5, 2027 – Jan 28, 2027')).toBeVisible();
   await expect(allocation.getByText('12 hours per week')).toBeVisible();
 });
 
@@ -317,9 +317,9 @@ test('shows a pending proposal and accepts it only through the versioned accepta
 
   await page.goto(`/resource-allocation/?requestId=${requestId}`);
   const detail = page.getByRole('region', { name: 'ITDM-61' });
-  await expect(detail.getByRole('region', { name: 'Requested conditions' })).toContainText('2027-01-05 to 2027-01-28');
+  await expect(detail.getByRole('region', { name: 'Requested conditions' })).toContainText('Jan 5, 2027 – Jan 28, 2027');
   const proposed = detail.getByRole('region', { name: 'Proposed conditions' });
-  await expect(proposed).toContainText('2027-01-12 to 2027-02-04');
+  await expect(proposed).toContainText('Jan 12, 2027 – Feb 4, 2027');
   await expect(proposed).toContainText('18 hours per week');
   await expect(proposed).toContainText('The team can start later and provide additional weekly capacity.');
   await expect(detail.getByText('Response deadline')).toBeVisible();

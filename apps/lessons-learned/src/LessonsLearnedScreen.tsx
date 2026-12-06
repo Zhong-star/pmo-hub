@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { PageHeader } from '../../shared-ui/src/PageHeader';
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { WorkspaceSidebar } from '../../shared-ui/src/WorkspaceSidebar';
 import { HubHeader } from '../../shared-ui/src/HubHeader';
@@ -7,7 +8,6 @@ import {
   BookOpenIcon,
   ChevronDownIcon,
   EditIcon,
-  EyeIcon,
   FileTextIcon,
   HomeIcon,
   InboxIcon,
@@ -86,6 +86,8 @@ import { getLibraryLessonHref, useLibraryNavigation } from './useLibraryNavigati
 import { useLessonViewTracking } from './useLessonViewTracking';
 import { useLocalProfileSelection, type InteractionEndReason } from './useLocalProfileSelection';
 
+import { formatTimestamp } from '../../shared-ui/src/format';
+import { lessonStatusClass, lessonStatusLabel } from './labels';
 const HISTORY_POSITION_KEY = '__pmoHubLessonsLearnedHistoryPosition';
 
 function getReadErrorLabel(error: unknown): string | undefined {
@@ -106,11 +108,11 @@ function readContributorProfileId(): string | null {
 }
 
 function getOriginLabelForPage(page: ModulePage): string {
-  if (page === 'library') return 'Back to Lessons Library';
-  if (page === 'my-submissions') return 'Back to My Submissions';
-  if (page === 'pmo-drafts') return 'Back to PMO Drafts';
-  if (page === 'evaluation-queue') return 'Back to Evaluation Queue';
-  if (page === 'pmo-dashboard') return 'Back to PMO Dashboard';
+  if (page === 'library') return 'Back to Lessons library';
+  if (page === 'my-submissions') return 'Back to My submissions';
+  if (page === 'pmo-drafts') return 'Back to PMO drafts';
+  if (page === 'evaluation-queue') return 'Back to Evaluation queue';
+  if (page === 'pmo-dashboard') return 'Back to PMO dashboard';
   if (page === 'home') return 'Back to Home';
   return 'Back to Profiles';
 }
@@ -149,24 +151,10 @@ function withHistoryPosition(state: unknown, position: number): Record<string, u
 }
 
 function formatUpdatedAt(timestamp: string): string {
-  return `${new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(timestamp))} UTC`;
+  return formatTimestamp(timestamp);
 }
 
-function getLessonStatusClass(status: LessonDraft['status']): string {
-  if (status === 'Approved') return 'lesson-status-pill lesson-status-pill--approved';
-  if (status === 'PMOEvaluation') return 'lesson-status-pill lesson-status-pill--evaluation';
-  if (status === 'Closed') return 'lesson-status-pill lesson-status-pill--closed';
-  if (status === 'Archived') return 'lesson-status-pill lesson-status-pill--archived';
-  return 'lesson-status-pill lesson-status-pill--open';
-}
 
-function getLessonStatusLabel(status: LessonDraft['status']): string {
-  return status === 'PMOEvaluation' ? 'PMO Evaluation' : status;
-}
 
 type SubmissionProjectFilter =
   | { kind: 'any' }
@@ -738,7 +726,10 @@ export function LessonsLearnedScreen() {
     : isPmoEvaluationQueuePage
       ? getProjectFilterOptions(projectsQuery.data ?? [], (evaluationProjectsQuery.data ?? []).map(({ id, name }) => ({ projectId: id, projectName: name })))
       : getProjectFilterOptions(projectsQuery.data ?? [], projectOptionsQuery.data ?? []);
-  const authorFilterOptions = [...new Set((projectOptionsQuery.data ?? []).map(({ authorId }) => authorId))].sort();
+  const authorFilterOptions = [...new Map((projectOptionsQuery.data ?? [])
+    .map(({ authorId, authorName }) => [authorId, authorName ?? authorId] as const)).entries()]
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
   const currentSubmissionsQuery = isPmoDraftsPage
     ? pmoDraftsQuery
     : isPmoEvaluationQueuePage ? evaluationQueueQuery : isLibraryPage ? libraryQuery : submissionsQuery;
@@ -922,6 +913,7 @@ export function LessonsLearnedScreen() {
     if (!profileId) throw new Error('Select a profile before rejecting a lesson.');
     const rejected = await rejectLessonRequest(profileId, lessonId, input);
     await refreshSubmissionQueries(profileId, lessonId);
+    setSelectedSubmissionId(null);
     return rejected;
   }
 
@@ -1092,6 +1084,8 @@ export function LessonsLearnedScreen() {
         onChangeProfile={selectedProfileId ? changeProfile : undefined}
         theme={theme}
         onThemeChange={selectTheme}
+        moduleName="Lessons Learned"
+        roleName={isHomePage && home ? (isPmo ? 'PMO' : 'Contributor') : undefined}
         actions={isHomePage && selectedProfileId && hasHomeOverview ? (
           <NotificationsMenu
             profileId={selectedProfileId}
@@ -1129,7 +1123,7 @@ export function LessonsLearnedScreen() {
               onClick={(event) => navigateTo('my-submissions', event)}
             >
               <FileTextIcon size={17} />
-              <span>My Submissions</span>
+              <span>My submissions</span>
             </a>
             <a
               href="/lessons-learned/?page=library"
@@ -1137,7 +1131,7 @@ export function LessonsLearnedScreen() {
               onClick={(event) => navigateTo('library', event)}
             >
               <BookOpenIcon size={17} />
-              <span>Lessons Library</span>
+              <span>Lessons library</span>
             </a>
             {hasHomeOverview && (
               <a
@@ -1156,7 +1150,7 @@ export function LessonsLearnedScreen() {
                 onClick={(event) => navigateTo('pmo-drafts', event)}
               >
                 <EditIcon size={17} />
-                <span>PMO Drafts</span>
+                <span>PMO drafts</span>
               </a>
             )}
             {isPmo && (
@@ -1166,7 +1160,7 @@ export function LessonsLearnedScreen() {
                 onClick={(event) => navigateTo('evaluation-queue', event)}
               >
                 <InboxIcon size={17} />
-                <span>Evaluation Queue</span>
+                <span>Evaluation queue</span>
               </a>
             )}
             {isPmo && hasHomeOverview && (
@@ -1176,7 +1170,7 @@ export function LessonsLearnedScreen() {
                 onClick={(event) => navigateTo('pmo-dashboard', event)}
               >
                 <BarChartIcon size={17} />
-                <span>PMO Dashboard</span>
+                <span>PMO dashboard</span>
               </a>
             )}
           </WorkspaceSidebar>
@@ -1268,7 +1262,7 @@ export function LessonsLearnedScreen() {
                   <span className="status-indicator is-unavailable" aria-hidden="true" />
                   <div>
                     <h1 id="page-title">Access denied</h1>
-                    <p>The {modulePage === 'pmo-dashboard' ? 'PMO Dashboard' : 'PMO Review Queue'} is restricted to PMO moderators.</p>
+                    <p>The {modulePage === 'pmo-dashboard' ? 'PMO dashboard' : 'Evaluation queue'} is restricted to PMO moderators.</p>
                     <a
                       className="primary-link"
                       href="/lessons-learned/"
@@ -1372,21 +1366,19 @@ export function LessonsLearnedScreen() {
                     />
                   ) : (
                     <>
-                  <div className="submissions-header">
-                    <div>
-                      <h1 id="page-title" tabIndex={-1}>{isLibraryPage
-                        ? 'Lessons Library'
-                        : isPmoEvaluationQueuePage ? 'Evaluation Queue'
-                          : isPmoDraftsPage ? 'PMO Drafts' : 'My Submissions'}</h1>
-                      {!isLibraryPage && (
-                        <p className="intro">{isPmoEvaluationQueuePage
-                          ? 'Oldest submission first.'
-                          : isPmoDraftsPage
-                            ? 'Only Open lessons can be edited or cancelled.'
-                            : 'Open drafts can be edited or cancelled.'}</p>
-                      )}
-                    </div>
-                    {!isPmoReviewListPage && (
+                  <PageHeader
+                    title={isLibraryPage
+                      ? 'Lessons library'
+                      : isPmoEvaluationQueuePage ? 'Evaluation queue'
+                        : isPmoDraftsPage ? 'PMO drafts' : 'My submissions'}
+                    description={isLibraryPage
+                      ? 'Approved lessons from every project.'
+                      : isPmoEvaluationQueuePage
+                        ? 'Submitted lessons waiting for PMO evaluation, oldest first.'
+                        : isPmoDraftsPage
+                          ? 'Only Open lessons can be edited or cancelled.'
+                          : 'Open drafts can be edited or cancelled.'}
+                    actions={!isPmoReviewListPage ? (
                       <button className="draft-action ui-inline-btn" type="button" disabled={isSavingCurrentDraft} onClick={() => {
                         setSelectedDraft(null);
                         setIsCreateFormOpen(true);
@@ -1394,8 +1386,8 @@ export function LessonsLearnedScreen() {
                         <PlusIcon size={16} />
                         <span>Create lesson</span>
                       </button>
-                    )}
-                  </div>
+                    ) : undefined}
+                  />
 
                   {isLibraryPage && !isLegacyLibrary && hasHomeOverview && (
                     <RankingsSection
@@ -1404,7 +1396,7 @@ export function LessonsLearnedScreen() {
                       isError={rankingsQuery.isError}
                       onRetry={() => void rankingsQuery.refetch()}
                       onOpenLesson={openLibraryLessonFromList}
-                      onOpenContributor={(userId) => openContributorProfile(userId, { page: 'library', label: 'Back to Lessons Library' })}
+                      onOpenContributor={(userId) => openContributorProfile(userId, { page: 'library', label: 'Back to Lessons library' })}
                     />
                   )}
 
@@ -1444,7 +1436,7 @@ export function LessonsLearnedScreen() {
                           </button>
                         </div>
                       </div>
-                      <div id="library-filter-controls" className="collection-toolbar__controls" role="group" aria-label="Search, filter, and sort Lessons Library" hidden={!filtersOpen}>
+                      <div id="library-filter-controls" className="collection-toolbar__controls" role="group" aria-label="Search, filter, and sort Lessons library" hidden={!filtersOpen}>
                         <div className="collection-filter-field collection-filter-field--search">
                           <label htmlFor="library-search">Search title or ID</label>
                           <div className="search-field-wrap">
@@ -1554,8 +1546,8 @@ export function LessonsLearnedScreen() {
                           </div>
                         </div>
                         <div id="submission-filter-controls" className="collection-toolbar__controls" role="group" aria-label={isPmoEvaluationQueuePage
-                          ? 'Filter Evaluation Queue'
-                          : isPmoDraftsPage ? 'Filter PMO Drafts' : 'Filter My Submissions'} hidden={!filtersOpen}>
+                          ? 'Filter Evaluation queue'
+                          : isPmoDraftsPage ? 'Filter PMO drafts' : 'Filter My submissions'} hidden={!filtersOpen}>
                           <div className="collection-filter-field collection-filter-field--search">
                             <label htmlFor="submission-search">Search title or ID</label>
                             <div className="search-field-wrap">
@@ -1600,7 +1592,7 @@ export function LessonsLearnedScreen() {
                             <select id="submission-status" value={submissionStatus} onChange={(event) => setSubmissionStatus(event.target.value as LessonDraft['status'] | '')}>
                               <option value="">Any status</option>
                               <option value="Open">Open</option>
-                              <option value="PMOEvaluation">PMO Evaluation</option>
+                              <option value="PMOEvaluation">PMO evaluation</option>
                               <option value="Approved">Approved</option>
                               <option value="Closed">Closed</option>
                               <option value="Archived">Archived</option>
@@ -1615,8 +1607,8 @@ export function LessonsLearnedScreen() {
                                 onChange={(event) => setSubmissionAuthorFilter(event.target.value)}
                               >
                                 <option value="">Any author</option>
-                                {authorFilterOptions.map((authorId) => (
-                                  <option key={authorId} value={authorId}>{authorId}</option>
+                                {authorFilterOptions.map((author) => (
+                                  <option key={author.id} value={author.id}>{author.name}</option>
                                 ))}
                               </select>
                             </div>
@@ -1644,16 +1636,16 @@ export function LessonsLearnedScreen() {
                     ? 'Loading published lessons…'
                     : isPmoEvaluationQueuePage
                       ? 'Loading the evaluation queue…'
-                      : isPmoDraftsPage ? 'Loading PMO Drafts…' : 'Loading your submissions…'}</p>}
+                      : isPmoDraftsPage ? 'Loading PMO drafts…' : 'Loading your submissions…'}</p>}
                   {currentSubmissionsQuery.isError && !pagedQuery?.isFetchNextPageError && (
                     <div className="draft-error collection-surface__error" role="alert">
                       <p>{submissionsReadError ?? (currentSubmissionsQuery.data
                         ? 'Could not refresh. Showing the last loaded results.'
                         : isLibraryPage
-                        ? 'The Lessons Library could not be loaded.'
+                        ? 'The Lessons library could not be loaded.'
                         : isPmoEvaluationQueuePage
                           ? 'The evaluation queue could not be loaded.'
-                          : isPmoDraftsPage ? 'PMO Drafts could not be loaded.' : 'Your submissions could not be loaded.')}</p>
+                          : isPmoDraftsPage ? 'PMO drafts could not be loaded.' : 'Your submissions could not be loaded.')}</p>
                       <button className="draft-cancel" type="button" onClick={() => void currentSubmissionsQuery.refetch()}>Retry</button>
                     </div>
                   )}
@@ -1690,13 +1682,13 @@ export function LessonsLearnedScreen() {
                             <th scope="col">Author</th>
                             <th scope="col">Project</th>
                             <th scope="col">Type</th>
-                            <th scope="col">Status</th>
+                            {!isLibraryPage && <th scope="col">Status</th>}
                             {isLibraryPage && <th scope="col">Approved</th>}
                             {isLibraryPage && !isLegacyLibrary && <th scope="col">Views</th>}
                             {isLibraryPage && !isLegacyLibrary && hasHomeOverview && <th scope="col">Votes</th>}
                             {isLibraryPage && !isLegacyLibrary && hasHomeOverview && <th scope="col">Comments</th>}
                             {isPmoDraftsPage && <th scope="col">Updated</th>}
-                            {isPmoReviewListPage && <th scope="col">Actions</th>}
+                            {isPmoDraftsPage && <th scope="col">Actions</th>}
                           </tr>
                         </thead>
                         <tbody>
@@ -1728,6 +1720,9 @@ export function LessonsLearnedScreen() {
                                     {draft.title}
                                   </button>
                                 )}
+                                {isLibraryPage && draft.status === 'Closed' && (
+                                  <span className={`${lessonStatusClass(draft.status)} library-closed-badge`}>{lessonStatusLabel(draft.status)}</span>
+                                )}
                                 {isLibraryPage && (
                                   <p className="library-description">{draft.situationObserved || 'No description available.'}</p>
                                 )}
@@ -1739,15 +1734,15 @@ export function LessonsLearnedScreen() {
                                     type="button"
                                     className="author-profile-link"
                                     aria-label={`View profile of ${draft.authorName ?? draft.authorId}`}
-                                    onClick={() => openContributorProfile(draft.authorId, { page: 'library', label: 'Back to Lessons Library' })}
+                                    onClick={() => openContributorProfile(draft.authorId, { page: 'library', label: 'Back to Lessons library' })}
                                   >
                                     {draft.authorName ?? draft.authorId}
                                   </button>
-                                ) : isLibraryPage ? draft.authorName ?? draft.authorId : draft.authorId}
+                                ) : draft.authorName ?? draft.authorId}
                               </td>
                               <td>{draft.projectName ?? 'No project'}</td>
                               <td>{draft.lessonType ?? 'Not specified'}</td>
-                              <td><span className={getLessonStatusClass(draft.status)}>{getLessonStatusLabel(draft.status)}</span></td>
+                              {!isLibraryPage && <td><span className={lessonStatusClass(draft.status)}>{lessonStatusLabel(draft.status)}</span></td>}
                               {isLibraryPage && <td className="tabular-cell">{draft.approvedAt
                                 ? <time dateTime={draft.approvedAt}>{formatUpdatedAt(draft.approvedAt)}</time>
                                 : 'Not available'}</td>}
@@ -1774,7 +1769,7 @@ export function LessonsLearnedScreen() {
                               )}
                               {isLibraryPage && !isLegacyLibrary && hasHomeOverview && <td className="tabular-cell">{isLibraryLesson(draft) ? draft.commentCount : 0}</td>}
                               {isPmoDraftsPage && <td className="tabular-cell"><time dateTime={draft.updatedAt}>{formatUpdatedAt(draft.updatedAt)}</time></td>}
-                              {isPmoReviewListPage && <td>
+                              {isPmoDraftsPage && <td>
                                 <div className="submission-actions">
                                   {draft.status === 'Open' && (
                                     <>
@@ -1801,16 +1796,6 @@ export function LessonsLearnedScreen() {
                                       </button>
                                     </>
                                   )}
-                                  {isPmoEvaluationQueuePage && draft.status === 'PMOEvaluation' && (
-                                    <button
-                                      className="draft-cancel table-action-btn"
-                                      type="button"
-                                      onClick={() => setSelectedRejectionDraft(draft)}
-                                      aria-label={`Reject ${draft.title}`}
-                                    >
-                                      Reject
-                                    </button>
-                                  )}
                                 </div>
                               </td>}
                             </tr>
@@ -1834,10 +1819,18 @@ export function LessonsLearnedScreen() {
                         <li key={draft.id}>
                           <div className="draft-list__main">
                             <div className="draft-list__title-row">
-                              <p className="draft-title">{draft.title}</p>
-                              <span className={getLessonStatusClass(draft.status)}>{getLessonStatusLabel(draft.status)}</span>
+                              <button
+                                className="submission-title-link draft-title"
+                                type="button"
+                                onClick={() => setSelectedSubmissionId(draft.id)}
+                                aria-label={`View ${draft.title}`}
+                                data-lesson-view-id={draft.id}
+                              >
+                                {draft.title}
+                              </button>
+                              <span className={lessonStatusClass(draft.status)}>{lessonStatusLabel(draft.status)}</span>
                             </div>
-                            <p className="draft-meta">{draft.status === 'Open' ? 'Draft' : 'Lesson'} #{draft.id} · {draft.status}</p>
+                            <p className="draft-meta">{draft.status === 'Open' ? 'Draft' : 'Lesson'} #{draft.id} · {lessonStatusLabel(draft.status)}</p>
                             {(draft.projectName || draft.lessonType) && (
                               <p className="draft-meta">{[draft.projectName, draft.lessonType].filter(Boolean).join(' · ')}</p>
                             )}
@@ -1871,29 +1864,8 @@ export function LessonsLearnedScreen() {
                                 <EditIcon size={14} />
                                 <span>Reopen</span>
                               </button>
-                              <button
-                                className="draft-cancel table-action-btn ui-inline-btn"
-                                type="button"
-                                onClick={() => setSelectedSubmissionId(draft.id)}
-                                aria-label={`View ${draft.title}`}
-                                data-lesson-view-id={draft.id}
-                              >
-                                <EyeIcon size={14} />
-                                <span>View</span>
-                              </button>
                             </div>
-                          ) : (
-                            <button
-                              className="draft-cancel table-action-btn ui-inline-btn"
-                              type="button"
-                              onClick={() => setSelectedSubmissionId(draft.id)}
-                              aria-label={`View ${draft.title}`}
-                              data-lesson-view-id={draft.id}
-                            >
-                              <EyeIcon size={14} />
-                              <span>View</span>
-                            </button>
-                          )}
+                          ) : null}
                         </li>
                       ))}
                     </ul>
@@ -2017,6 +1989,7 @@ export function LessonsLearnedScreen() {
                     else setSelectedSubmissionId(null);
                   }}
                   onReturn={isPmo && (isPmoEvaluationQueuePage || modulePage === 'home') ? setSelectedReturnLesson : undefined}
+                  onReject={isPmo && isPmoEvaluationQueuePage ? setSelectedRejectionDraft : undefined}
                   isLibrarySurface={isLibraryPage && libraryDetailId !== null}
                   onToggleVote={hasHomeOverview ? (lesson) => void toggleLessonVote(lesson) : undefined}
                   isVotePending={pendingVoteIds.has(isLibraryPage && libraryDetailId !== null

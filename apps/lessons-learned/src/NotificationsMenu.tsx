@@ -11,17 +11,13 @@ import {
   type LessonNotificationPage,
 } from './api';
 
-const utcDateTimeFormatter = new Intl.DateTimeFormat('en-US', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'UTC',
-});
+import { formatTimestamp } from '../../shared-ui/src/format';
 const notificationBatchLimit = 100;
 
 function formatUtcTimestamp(value: string): string {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return value;
-  return `${utcDateTimeFormatter.format(parsed)} UTC`;
+  return formatTimestamp(parsed);
 }
 
 function getEventTypeLabel(eventType: LessonNotificationEventType): string {

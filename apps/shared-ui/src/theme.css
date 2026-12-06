@@ -27,11 +27,12 @@
   --primary-hover: #0c55c7;
   --primary-text: #fff;
   --radius-sm: 4px;
-  --card-radius: 10px;
-  --control-radius: 7px;
-  --button-radius: 7px;
+  --card-radius: 8px;
+  --control-radius: 6px;
+  --button-radius: 6px;
+  --control-height: 44px;
   --card-shadow: 0 1px 2px rgb(9 30 66 / 6%);
-  --text-page-title: clamp(22px, 2.5vw, 26px);
+  --text-page-title: 24px;
   --text-section-title: 17px;
   --text-body: 14px;
   --text-sm: 13px;
@@ -58,3 +59,61 @@
   --primary-hover: #3c82e8;
   --card-shadow: none;
 }
+
+/* Semantic palette shared by every module: status badges, notices and danger actions. */
+:root {
+  --border-strong: #c8cdd5;
+  --control-border: #c8cdd5;
+  --border-accent: #8ab8ff;
+  --accent-border-soft: #cce0ff;
+  --accent-soft: #e9f2fe;
+  --accent-ring: #cce0ff;
+  --neutral-background: var(--surface-muted);
+  --neutral-text: var(--muted);
+  --success-background: #e3f3ed;
+  --success-background-soft: #eff9f5;
+  --success-border: #b5dccd;
+  --success-border-soft: #cfdfdf;
+  --success-text: #17674f;
+  --success-indicator: #168064;
+  --success-ring: #d9eee7;
+  --warning-background: #fff9ec;
+  --warning-border: #e7d4a6;
+  --warning-text: #624a20;
+  --warning-accent: #b87921;
+  --error-background: #fff5f2;
+  --error-border: #e7c5bd;
+  --error-text: #8d2d22;
+  --danger-background: #c9372c;
+  --danger-hover: #ae2e24;
+  --danger-text: #fff;
+}
+
+:root[data-theme='dark'] {
+  --border-strong: #4a505b;
+  --control-border: #4a505b;
+  --border-accent: #8ab8ff;
+  --accent-border-soft: #355682;
+  --accent-soft: #1d3150;
+  --accent-ring: #355682;
+  --neutral-background: var(--surface-muted);
+  --neutral-text: var(--muted);
+  --success-background: #193b31;
+  --success-background-soft: #1d382f;
+  --success-border: #3f7661;
+  --success-border-soft: #3d5b50;
+  --success-text: #91d8b8;
+  --success-indicator: #49be94;
+  --success-ring: #28513f;
+  --warning-background: #423516;
+  --warning-border: #79632d;
+  --warning-text: #f0d18c;
+  --warning-accent: #e0a84f;
+  --error-background: #42241f;
+  --error-border: #805148;
+  --error-text: #ffb3a8;
+  --danger-background: #c9372c;
+  --danger-hover: #e2483d;
+  --danger-text: #fff;
+}
+

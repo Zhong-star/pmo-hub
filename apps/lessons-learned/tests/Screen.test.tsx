@@ -215,16 +215,16 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
 
-    expect(await screen.findByRole('heading', { name: 'My Submissions' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My submissions' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Reopen Improve release handover' }));
     expect(screen.getByRole('dialog', { name: 'Edit lesson' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Improve release handover');
     expect(getMySubmissions).toHaveBeenCalledWith('local-contributor');
   });
 
-  it('shows PMO Drafts with an Open default and rows that identify each lesson', async () => {
+  it('shows PMO drafts with an Open default and rows that identify each lesson', async () => {
     const openDraft = lessonDraft({
       id: 41,
       title: 'PMO review handover',
@@ -242,9 +242,9 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-pmo');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'PMO Drafts' }));
+    await user.click(screen.getByRole('link', { name: 'PMO drafts' }));
 
-    expect(await screen.findByRole('heading', { name: 'PMO Drafts' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'PMO drafts' })).toBeInTheDocument();
     expect(getPmoDrafts).toHaveBeenCalledWith('local-pmo', { status: 'Open' });
     const row = screen.getByRole('row', { name: /PMO review handover/ });
     expect(within(row).getByText('#41')).toBeInTheDocument();
@@ -259,13 +259,13 @@ describe('Lessons Learned access check', () => {
     expect(getPmoDrafts).toHaveBeenCalledWith('local-pmo', {});
   });
 
-  it('does not expose PMO Drafts or request the private list for a Contributor deep link', async () => {
+  it('does not expose PMO drafts or request the private list for a Contributor deep link', async () => {
     vi.mocked(getHome).mockResolvedValue(contributor);
 
     renderScreen('local-contributor', 0, 'pmo-drafts');
 
     expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'PMO Drafts' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'PMO drafts' })).not.toBeInTheDocument();
     expect(getPmoDrafts).not.toHaveBeenCalled();
   });
 
@@ -285,10 +285,10 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-pmo');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'Evaluation Queue' }));
+    await user.click(screen.getByRole('link', { name: 'Evaluation queue' }));
 
-    expect(await screen.findByRole('heading', { name: 'Evaluation Queue' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Evaluation Queue' })).toHaveAttribute('aria-current', 'page');
+    expect(await screen.findByRole('heading', { name: 'Evaluation queue' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Evaluation queue' })).toHaveAttribute('aria-current', 'page');
     expect(getPmoEvaluationQueue).toHaveBeenCalledWith('local-pmo', {}, { paged: 'true', cursor: undefined });
 
     const table = screen.getByRole('table', { name: 'Lessons awaiting PMO evaluation, oldest submission first' });
@@ -330,7 +330,7 @@ describe('Lessons Learned access check', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Confirm return' }));
 
     expect(returnLesson).toHaveBeenCalledWith('local-pmo', lesson.id, { version: lesson.version, guidance });
-    expect(await screen.findByRole('heading', { name: 'Evaluation Queue' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Evaluation queue' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Return lesson' })).not.toBeInTheDocument();
   });
 
@@ -359,16 +359,16 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-pmo');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'Evaluation Queue' }));
+    await user.click(screen.getByRole('link', { name: 'Evaluation queue' }));
     await user.click(await screen.findByRole('button', { name: `View ${evaluation.title}` }));
     const details = await screen.findByRole('dialog', { name: 'Lesson details' });
     await user.click(within(details).getByRole('button', { name: 'Edit lesson' }));
 
     const editor = await screen.findByRole('dialog', { name: 'Edit lesson' });
-    expect(within(editor).queryByRole('button', { name: 'Submit for PMO Review' })).not.toBeInTheDocument();
+    expect(within(editor).queryByRole('button', { name: 'Submit for PMO review' })).not.toBeInTheDocument();
     await user.clear(within(editor).getByRole('textbox', { name: 'Title' }));
     await user.type(within(editor).getByRole('textbox', { name: 'Title' }), 'Evaluation corrected by PMO');
-    await user.click(within(editor).getByRole('button', { name: 'Save Draft' }));
+    await user.click(within(editor).getByRole('button', { name: 'Save draft' }));
 
     expect(await within(editor).findByText('Draft saved.', { exact: true })).toBeInTheDocument();
     expect(updateLessonDraft).toHaveBeenCalledWith('local-pmo', evaluation.id, expect.objectContaining({
@@ -410,7 +410,7 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-pmo');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'Evaluation Queue' }));
+    await user.click(screen.getByRole('link', { name: 'Evaluation queue' }));
     await user.click(await screen.findByRole('button', { name: `View ${evaluation.title}` }));
     const details = await screen.findByRole('dialog', { name: 'Lesson details' });
     await user.click(within(details).getByRole('button', { name: 'Edit lesson' }));
@@ -422,7 +422,7 @@ describe('Lessons Learned access check', () => {
     const situation = within(editor).getByRole('textbox', { name: 'Situation observed' });
     await user.clear(situation);
     await user.type(situation, 'The approved runbook was absent from the handover.');
-    await user.click(within(editor).getByRole('button', { name: 'Save Draft' }));
+    await user.click(within(editor).getByRole('button', { name: 'Save draft' }));
 
     expect(await within(editor).findByText('Correct the indicated fields before saving. Your changes are still here.'))
       .toBeInTheDocument();
@@ -437,6 +437,7 @@ describe('Lessons Learned access check', () => {
     let isRejected = false;
     vi.mocked(getHome).mockResolvedValue(pmo);
     vi.mocked(getPmoEvaluationQueue).mockImplementation(async () => isRejected ? [] : [submitted]);
+    vi.mocked(getLessonDetails).mockResolvedValue(lessonDetails({ ...submitted }));
     vi.mocked(rejectLesson).mockImplementation(async () => {
       isRejected = true;
       return archived;
@@ -446,9 +447,12 @@ describe('Lessons Learned access check', () => {
     renderScreen('local-pmo', 0, 'evaluation-queue');
     const table = await screen.findByRole('table', { name: 'Lessons awaiting PMO evaluation, oldest submission first' });
     const row = within(table).getByRole('row', { name: /Duplicate rollout guidance/ });
-    await user.click(within(row).getByRole('button', { name: 'Reject Duplicate rollout guidance' }));
+    expect(within(row).queryByRole('button', { name: /^Reject/ })).not.toBeInTheDocument();
+    await user.click(within(row).getByRole('button', { name: 'View Duplicate rollout guidance' }));
+    const details = await screen.findByRole('dialog', { name: 'Lesson details' });
+    await user.click(await within(details).findByRole('button', { name: 'Reject…' }));
 
-    const dialog = screen.getByRole('dialog', { name: 'Reject lesson' });
+    const dialog = await screen.findByRole('dialog', { name: 'Reject lesson' });
     const reason = within(dialog).getByRole('textbox', { name: 'Reason for rejection' });
     expect(reason).toHaveAttribute('maxLength', '1000');
     await user.click(within(dialog).getByRole('button', { name: 'Confirm rejection' }));
@@ -466,8 +470,8 @@ describe('Lessons Learned access check', () => {
     expect(screen.queryByRole('dialog', { name: 'Reject lesson' })).not.toBeInTheDocument();
   });
 
-  it('shows the rejection reason in the author’s My Submissions history', async () => {
-    const archived = lessonDraft({ id: 84, title: 'Rejected lesson in My Submissions', status: 'Archived', updatedBy: 'local-pmo', version: 3 });
+  it('shows the rejection reason in the author’s My submissions history', async () => {
+    const archived = lessonDraft({ id: 84, title: 'Rejected lesson in My submissions', status: 'Archived', updatedBy: 'local-pmo', version: 3 });
     const reason = 'This lesson duplicates existing guidance.';
     vi.mocked(getHome).mockResolvedValue(contributor);
     vi.mocked(getMySubmissions).mockResolvedValue([archived]);
@@ -482,7 +486,7 @@ describe('Lessons Learned access check', () => {
     const user = userEvent.setup();
 
     renderScreen('local-contributor', 0, 'my-submissions');
-    await screen.findByRole('heading', { name: 'My Submissions' });
+    await screen.findByRole('heading', { name: 'My submissions' });
     await user.click(await screen.findByRole('button', { name: `View ${archived.title}` }));
 
     const details = await screen.findByRole('dialog', { name: 'Lesson details' });
@@ -495,8 +499,8 @@ describe('Lessons Learned access check', () => {
     renderScreen('local-contributor', 0, 'evaluation-queue');
 
     expect(await screen.findByRole('heading', { name: 'Access denied' })).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('The PMO Review Queue is restricted to PMO moderators.');
-    expect(screen.queryByRole('link', { name: 'Evaluation Queue' })).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('The Evaluation queue is restricted to PMO moderators.');
+    expect(screen.queryByRole('link', { name: 'Evaluation queue' })).not.toBeInTheDocument();
     expect(getPmoEvaluationQueue).not.toHaveBeenCalled();
   });
 
@@ -517,12 +521,12 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor', 0, 'library');
 
-    expect(await screen.findByRole('heading', { name: 'Lessons Library' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Lessons library' })).toBeInTheDocument();
     await waitFor(() => expect(getLibrary).toHaveBeenCalledWith('local-contributor', { paged: 'true', cursor: undefined }));
-    expect(screen.getByRole('link', { name: 'Lessons Library' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Lessons library' })).toHaveAttribute('aria-current', 'page');
     const table = await screen.findByRole('table', { name: 'Published lessons, newest approval first' });
     const row = within(table).getByRole('row', { name: /Published release verification/ });
-    expect(within(row).getByText('Approved')).toBeInTheDocument();
+    expect(within(row).queryByText('Approved')).not.toBeInTheDocument();
     expect(within(row).getAllByRole('cell', { name: '0' })).toHaveLength(2);
     await user.click(within(row).getByRole('link', { name: 'View Published release verification' }));
 
@@ -703,7 +707,7 @@ describe('Lessons Learned access check', () => {
     const user = userEvent.setup();
 
     renderScreen('local-pmo', 0, 'evaluation-queue');
-    await screen.findByRole('heading', { name: 'Evaluation Queue' });
+    await screen.findByRole('heading', { name: 'Evaluation queue' });
     await user.click(await screen.findByRole('button', { name: 'View Approval review lesson' }));
     const details = await screen.findByRole('dialog', { name: 'Lesson details' });
     await user.click(within(details).getByRole('button', { name: 'Approve and publish' }));
@@ -729,7 +733,7 @@ describe('Lessons Learned access check', () => {
     const user = userEvent.setup();
 
     renderScreen('local-pmo', 0, 'evaluation-queue');
-    await screen.findByRole('heading', { name: 'Evaluation Queue' });
+    await screen.findByRole('heading', { name: 'Evaluation queue' });
     await user.click(await screen.findByRole('button', { name: 'View Changed approval lesson' }));
     const details = await screen.findByRole('dialog', { name: 'Lesson details' });
     await user.click(within(details).getByRole('button', { name: 'Approve and publish' }));
@@ -776,7 +780,7 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor', 0, 'my-submissions');
 
-    expect(await screen.findByRole('heading', { name: 'My Submissions' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My submissions' })).toBeInTheDocument();
     expect(await screen.findByText('Latest PMO guidance')).toBeInTheDocument();
     expect(screen.getByText(guidance)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'View Returned release lesson' }));
@@ -805,7 +809,7 @@ describe('Lessons Learned access check', () => {
     const user = userEvent.setup();
 
     renderScreen('local-pmo', 0, 'evaluation-queue');
-    await screen.findByRole('heading', { name: 'Evaluation Queue' });
+    await screen.findByRole('heading', { name: 'Evaluation queue' });
     await user.type(screen.getByRole('searchbox', { name: 'Search title or ID' }), 'Operations');
     await user.selectOptions(screen.getByRole('combobox', { name: 'Project' }), 'project:LOCAL-PROJECT-001');
     await user.selectOptions(screen.getByRole('combobox', { name: 'Lesson type' }), 'Communication');
@@ -851,15 +855,15 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-pmo');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'PMO Drafts' }));
+    await user.click(screen.getByRole('link', { name: 'PMO drafts' }));
     await user.click(await screen.findByRole('button', { name: 'Edit Author draft for PMO assistance' }));
 
     const editor = screen.getByRole('dialog', { name: 'Edit lesson' });
-    expect(within(editor).queryByRole('button', { name: 'Submit for PMO Review' })).not.toBeInTheDocument();
+    expect(within(editor).queryByRole('button', { name: 'Submit for PMO review' })).not.toBeInTheDocument();
     const title = within(editor).getByRole('textbox', { name: 'Title' });
     await user.clear(title);
     await user.type(title, 'PMO changes stay in the form');
-    await user.click(within(editor).getByRole('button', { name: 'Save Draft' }));
+    await user.click(within(editor).getByRole('button', { name: 'Save draft' }));
     expect(await within(editor).findByRole('alert')).toHaveTextContent('Your edits are still here');
     expect(title).toHaveValue('PMO changes stay in the form');
     expect(within(editor).getByRole('button', { name: 'Reload latest version' })).toBeInTheDocument();
@@ -868,7 +872,7 @@ describe('Lessons Learned access check', () => {
     await user.click(within(editor).getByRole('button', { name: 'Reload latest version' }));
     expect(confirm).toHaveBeenCalledWith('Reloading the latest version will discard your unsaved changes. Continue?');
     await waitFor(() => expect(title).toHaveValue('Author saved a newer version'));
-    expect(within(editor).queryByRole('button', { name: 'Submit for PMO Review' })).not.toBeInTheDocument();
+    expect(within(editor).queryByRole('button', { name: 'Submit for PMO review' })).not.toBeInTheDocument();
   });
 
   it('asks before internal navigation closes a dirty editor and keeps its text when navigation is cancelled', async () => {
@@ -878,18 +882,18 @@ describe('Lessons Learned access check', () => {
     const user = userEvent.setup();
     renderScreen('local-pmo');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'PMO Drafts' }));
+    await user.click(screen.getByRole('link', { name: 'PMO drafts' }));
     await user.click(await screen.findByRole('button', { name: 'Edit Improve release handover' }));
     const editor = screen.getByRole('dialog', { name: 'Edit lesson' });
     const situation = within(editor).getByRole('textbox', { name: 'Situation observed' });
     await user.type(situation, 'Unsaved navigation draft');
 
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
 
     expect(confirm).toHaveBeenCalledWith('Discard your unsaved changes?');
     expect(screen.getByRole('dialog', { name: 'Edit lesson' })).toBeInTheDocument();
     expect(situation).toHaveValue('Unsaved navigation draft');
-    expect(screen.getByRole('heading', { name: 'PMO Drafts' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'PMO drafts' })).toBeInTheDocument();
   });
 
   it('opens current detail and history after LESSON_NOT_OPEN without losing the editor text', async () => {
@@ -910,18 +914,18 @@ describe('Lessons Learned access check', () => {
     const user = userEvent.setup();
     renderScreen('local-pmo');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'PMO Drafts' }));
+    await user.click(screen.getByRole('link', { name: 'PMO drafts' }));
     await user.click(await screen.findByRole('button', { name: `Edit ${draft.title}` }));
     const editor = screen.getByRole('dialog', { name: 'Edit lesson' });
     const title = within(editor).getByRole('textbox', { name: 'Title' });
     await user.clear(title);
     await user.type(title, 'Unsaved title remains visible');
-    await user.click(within(editor).getByRole('button', { name: 'Save Draft' }));
+    await user.click(within(editor).getByRole('button', { name: 'Save draft' }));
 
     expect(await within(editor).findByRole('alert')).toHaveTextContent('no longer Open');
     await user.click(within(editor).getByRole('button', { name: 'View current lesson details and history' }));
     const details = screen.getByRole('dialog', { name: 'Lesson details' });
-    expect(await within(details).findByText('PMOEvaluation')).toBeInTheDocument();
+    expect(await within(details).findByText('PMO evaluation', { selector: 'dd' })).toBeInTheDocument();
     expect(within(details).getByText('Submitted')).toBeInTheDocument();
     expect(title).toHaveValue('Unsaved title remains visible');
     await user.click(within(details).getByRole('button', { name: 'Close lesson details' }));
@@ -929,7 +933,7 @@ describe('Lessons Learned access check', () => {
     expect(title).toHaveValue('Unsaved title remains visible');
   });
 
-  it('restores the Open status filter after switching profiles on PMO Drafts', async () => {
+  it('restores the Open status filter after switching profiles on PMO drafts', async () => {
     const openDraft = lessonDraft({ id: 41, title: 'PMO open draft' });
     const closedDraft = lessonDraft({ id: 42, title: 'PMO closed lesson', status: 'Closed' });
     vi.mocked(getHome).mockResolvedValue(pmo);
@@ -939,7 +943,7 @@ describe('Lessons Learned access check', () => {
     const user = userEvent.setup();
     renderScreen('local-pmo');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'PMO Drafts' }));
+    await user.click(screen.getByRole('link', { name: 'PMO drafts' }));
     await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), '');
     await screen.findByRole('row', { name: /PMO closed lesson/ });
 
@@ -953,7 +957,7 @@ describe('Lessons Learned access check', () => {
     await waitFor(() => expect(getPmoDrafts).toHaveBeenCalledWith('local-pmo-next', { status: 'Open' }));
   });
 
-  it('confirms PMO cancellation of a third-party Open draft and refreshes PMO Drafts', async () => {
+  it('confirms PMO cancellation of a third-party Open draft and refreshes PMO drafts', async () => {
     const openDraft = lessonDraft({ id: 45, title: 'Draft PMO is closing' });
     const archivedDraft = lessonDraft({ ...openDraft, status: 'Archived', updatedBy: 'local-pmo', version: 2 });
     let isCancelled = false;
@@ -969,7 +973,7 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-pmo');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'PMO Drafts' }));
+    await user.click(screen.getByRole('link', { name: 'PMO drafts' }));
     await user.click(await screen.findByRole('button', { name: 'Cancel Draft PMO is closing' }));
     const dialog = screen.getByRole('dialog', { name: 'Cancel lesson' });
     await user.type(within(dialog).getByRole('textbox', { name: 'Reason for cancellation' }), 'The author approved closing it.');
@@ -1036,9 +1040,9 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
 
-    for (const row of rows) expect(await screen.findByText(`${row.status === 'Open' ? 'Draft' : 'Lesson'} #${row.id} · ${row.status}`)).toBeInTheDocument();
+    for (const row of rows) expect(await screen.findByText(`${row.status === 'Open' ? 'Draft' : 'Lesson'} #${row.id} · ${row.status === 'PMOEvaluation' ? 'PMO evaluation' : row.status}`)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: `Reopen ${open.title}` })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: `View ${submitted.title}` })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: `Reopen ${submitted.title}` })).not.toBeInTheDocument();
@@ -1074,7 +1078,7 @@ describe('Lessons Learned access check', () => {
     expect(within(details).getByText('Assign a checklist owner.')).toBeInTheDocument();
     expect(within(details).getByText('Use for releases with an operations handover.')).toBeInTheDocument();
     expect(within(details).getByText('Last updated')).toBeInTheDocument();
-    expect(within(details).getAllByText(/UTC$/).length).toBeGreaterThanOrEqual(4);
+    expect(within(details).getAllByText(/\d{4}, \d{1,2}:\d{2}\s[AP]M$/).length).toBeGreaterThanOrEqual(4);
     expect(within(details).getAllByText('local-contributor').length).toBeGreaterThan(1);
     expect(within(details).getAllByText('Created').length).toBeGreaterThan(1);
     expect(within(details).getByText('Cancelled')).toBeInTheDocument();
@@ -1092,11 +1096,11 @@ describe('Lessons Learned access check', () => {
     const submittedView = await screen.findByRole('button', { name: `View ${submitted.title}` });
     await user.click(submittedView);
     const submittedDetails = screen.getByRole('dialog', { name: 'Lesson details' });
-    expect(await within(submittedDetails).findByText('PMOEvaluation')).toBeInTheDocument();
+    expect(await within(submittedDetails).findByText('PMO evaluation', { selector: 'dd' })).toBeInTheDocument();
     expect(within(submittedDetails).getByText('Submitted')).toBeInTheDocument();
   });
 
-  it('clears My Submissions filters when switching to a profile without the selected historical project', async () => {
+  it('clears My submissions filters when switching to a profile without the selected historical project', async () => {
     const historicalSubmission = lessonDraft({
       title: 'Contributor A historical project lesson',
       projectId: 'LEGACY-PROJECT-A',
@@ -1119,7 +1123,7 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
     expect(await screen.findByText(historicalSubmission.title)).toBeInTheDocument();
 
     const projectFilter = screen.getByRole('combobox', { name: 'Project' });
@@ -1174,7 +1178,7 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
 
     expect(await screen.findByText(ownSubmission.title)).toBeInTheDocument();
     expect(await screen.findByText('Past project filter options could not be loaded.')).toBeInTheDocument();
@@ -1215,7 +1219,7 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
     await user.click(await screen.findByRole('button', { name: `Cancel ${openDraft.title}` }));
 
     const dialog = screen.getByRole('dialog', { name: 'Cancel lesson' });
@@ -1267,7 +1271,7 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor', 60_000);
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
 
     await user.click(await screen.findByRole('button', { name: `View ${openDraft.title}` }));
     const firstDetails = screen.getByRole('dialog', { name: 'Lesson details' });
@@ -1296,7 +1300,7 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
     await user.click(await screen.findByRole('button', { name: `Cancel ${openDraft.title}` }));
 
     const dialog = screen.getByRole('dialog', { name: 'Cancel lesson' });
@@ -1328,7 +1332,7 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
     await user.click(await screen.findByRole('button', { name: `Cancel ${openDraft.title}` }));
 
     const dialog = screen.getByRole('dialog', { name: 'Cancel lesson' });
@@ -1364,7 +1368,7 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
     await user.click(await screen.findByRole('button', { name: `Cancel ${openDraft.title}` }));
 
     const dialog = screen.getByRole('dialog', { name: 'Cancel lesson' });
@@ -1389,7 +1393,7 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
     const opener = await screen.findByRole('button', { name: `Cancel ${openDraft.title}` });
     await user.click(opener);
     const dialog = screen.getByRole('dialog', { name: 'Cancel lesson' });
@@ -1415,11 +1419,11 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
-    await screen.findByRole('heading', { name: 'My Submissions' });
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
+    await screen.findByRole('heading', { name: 'My submissions' });
     await user.click(screen.getByRole('button', { name: 'Create lesson' }));
     await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Improve release handover');
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be saved');
     expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Improve release handover');
@@ -1434,11 +1438,11 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
-    await screen.findByRole('heading', { name: 'My Submissions' });
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
+    await screen.findByRole('heading', { name: 'My submissions' });
     await user.click(screen.getByRole('button', { name: 'Create lesson' }));
     await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Improve release handover');
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Draft saved');
     expect(createLessonDraft).toHaveBeenCalledWith('local-contributor', {
@@ -1468,7 +1472,7 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
     await user.click(await screen.findByRole('button', { name: 'Create lesson' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Create lesson' });
@@ -1484,7 +1488,7 @@ describe('Lessons Learned access check', () => {
     expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Title-only while offline');
     await vi.waitFor(() => expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument());
 
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(await screen.findByText('Draft #23 · Open')).toBeInTheDocument();
     expect(createLessonDraft).toHaveBeenCalledWith('local-contributor', expect.objectContaining({
       title: 'Title-only while offline',
@@ -1505,7 +1509,7 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
     await user.click(await screen.findByRole('button', { name: 'Reopen Improve release handover' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Edit lesson' });
@@ -1513,7 +1517,7 @@ describe('Lessons Learned access check', () => {
     expect(within(dialog).getByRole('combobox', { name: 'Project' })).toHaveValue(JSON.stringify([
       'LEGACY-PROJECT-001', 'Removed fictional project',
     ]));
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByText('Draft saved.')).toBeInTheDocument();
     expect(updateLessonDraft).toHaveBeenCalledWith('local-contributor', 7, expect.objectContaining({
@@ -1535,7 +1539,7 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
     await user.click(screen.getByRole('button', { name: 'Create lesson' }));
     await screen.findByRole('dialog', { name: 'Create lesson' });
     await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Complete project lesson');
@@ -1544,7 +1548,7 @@ describe('Lessons Learned access check', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Project category' }), 'Technology');
     await user.type(screen.getByRole('textbox', { name: 'Situation observed' }),
       'The current handover was missing the runbook.');
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByText('Draft saved.')).toBeInTheDocument();
     expect(createLessonDraft).toHaveBeenCalledWith('local-contributor', {
@@ -1569,11 +1573,11 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
     await user.click(await screen.findByRole('button', { name: 'Reopen Improve release handover' }));
     await user.type(screen.getByRole('textbox', { name: 'Situation observed' }), 'The release note was missing.');
     await user.selectOptions(screen.getByRole('combobox', { name: 'Project phase' }), 'Execution');
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByText('Draft saved.')).toBeInTheDocument();
     expect(updateLessonDraft).toHaveBeenCalledWith('local-contributor', 7, expect.objectContaining({
@@ -1595,19 +1599,19 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
-    await screen.findByRole('heading', { name: 'My Submissions' });
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
+    await screen.findByRole('heading', { name: 'My submissions' });
     await user.click(screen.getByRole('button', { name: 'Create lesson' }));
     const titleInput = screen.getByRole('textbox', { name: 'Title' });
     await user.type(titleInput, 'First draft title');
     const form = titleInput.closest('form');
     expect(form).not.toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled();
     expect(titleInput).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Create lesson' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
     fireEvent.submit(form!);
     expect(createLessonDraft).toHaveBeenCalledTimes(1);
 
@@ -1634,7 +1638,7 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
     await user.click(await screen.findByRole('button', { name: 'Reopen Contributor private draft' }));
     expect(screen.getByRole('dialog', { name: 'Edit lesson' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Contributor private draft');
@@ -1704,7 +1708,7 @@ describe('Lessons Learned access check', () => {
     await act(async () => { resolveContributorHome(contributor); });
 
     expect(await screen.findByRole('heading', { name: 'Access denied' })).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('The PMO Review Queue is restricted to PMO moderators.');
+    expect(screen.getByRole('alert')).toHaveTextContent('The Evaluation queue is restricted to PMO moderators.');
     expect(screen.getByRole('button', { name: 'Local Contributor' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Return lesson' })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Lesson details' })).not.toBeInTheDocument();
@@ -1715,7 +1719,7 @@ describe('Lessons Learned access check', () => {
       window.dispatchEvent(new PageTransitionEvent('pageshow'));
     });
 
-    expect(await screen.findByRole('heading', { name: 'Evaluation Queue' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Evaluation queue' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Return lesson' })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Lesson details' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Module menu' })).toHaveAttribute('aria-expanded', 'false');
@@ -1750,11 +1754,11 @@ describe('Lessons Learned access check', () => {
       </QueryClientProvider>,
     );
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
-    await screen.findByRole('heading', { name: 'My Submissions' });
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
+    await screen.findByRole('heading', { name: 'My submissions' });
     await user.click(screen.getByRole('button', { name: 'Create lesson' }));
     await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Pending contributor title');
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     act(() => {
       window.localStorage.setItem('pmo-hub.local-user-id', 'local-pmo');
@@ -1803,7 +1807,7 @@ describe('Lessons Learned access check', () => {
     expect(screen.getByRole('complementary', { name: 'Lessons Learned navigation' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Lessons Learned' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: 'Back to PMO Hub' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'PMO Hub' })).toHaveAttribute('href', '/');
   });
 
   it('opens the module menu with the keyboard and closes it after choosing Home', async () => {
@@ -1931,7 +1935,7 @@ describe('Lessons Learned access check', () => {
     renderScreen('local-contributor');
     expect(await screen.findByText('Welcome, Local Contributor')).toBeInTheDocument();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
     await user.click(await screen.findByRole('button', { name: 'Create lesson' }));
     expect(screen.getByRole('dialog', { name: 'Create lesson' })).toBeInTheDocument();
 
@@ -1957,7 +1961,7 @@ describe('Lessons Learned access check', () => {
     const user = userEvent.setup();
 
     renderScreen('local-pmo', 0, 'evaluation-queue');
-    await screen.findByRole('heading', { name: 'Evaluation Queue' });
+    await screen.findByRole('heading', { name: 'Evaluation queue' });
     await user.click(await screen.findByRole('button', { name: 'View Focus recheck lesson' }));
     const details = await screen.findByRole('dialog', { name: 'Lesson details' });
     await user.click(within(details).getByRole('button', { name: 'Return for changes' }));
@@ -1984,7 +1988,7 @@ describe('Lessons Learned access check', () => {
 
     await waitFor(() => expect(getHome).toHaveBeenCalledTimes(3));
     expect(getHome).toHaveBeenNthCalledWith(3, 'local-pmo');
-    expect(await screen.findByRole('heading', { name: 'Evaluation Queue' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Evaluation queue' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'View Focus recheck lesson' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Return lesson' })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Lesson details' })).not.toBeInTheDocument();
@@ -2002,11 +2006,11 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByRole('heading', { name: 'Home' });
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
     await user.click(await screen.findByRole('button', { name: 'Create lesson' }));
     const title = screen.getByRole('textbox', { name: 'Title' });
     await user.type(title, 'Saved draft');
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(await screen.findByText('Draft #19 · Open')).toBeInTheDocument();
     await user.type(screen.getByRole('textbox', { name: 'Situation observed' }), 'Unsaved editor text');
 
@@ -2026,7 +2030,7 @@ describe('Lessons Learned access check', () => {
     expect(screen.getByRole('textbox', { name: 'Situation observed' })).toHaveValue('Unsaved editor text');
     const dialog = screen.getByRole('dialog', { name: 'Edit lesson' });
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole('heading', { name: 'My Submissions' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'My submissions' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Access check temporarily unavailable' })).not.toBeInTheDocument();
     expect(document.querySelectorAll('#page-title')).toHaveLength(1);
     expect(within(dialog).getByRole('alert', { name: 'Home access check temporarily unavailable' })).toBeInTheDocument();
@@ -2095,15 +2099,15 @@ describe('Lessons Learned access check', () => {
     renderScreen('local-contributor', 60_000);
     expect(await screen.findByText('Welcome, Local Contributor')).toBeInTheDocument();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
-    await screen.findByRole('heading', { name: 'My Submissions' });
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
+    await screen.findByRole('heading', { name: 'My submissions' });
     expect(await screen.findByText('Private contributor draft')).toBeInTheDocument();
 
     act(() => {
       window.localStorage.setItem('pmo-hub.local-user-id', 'local-pmo');
       window.dispatchEvent(new StorageEvent('storage', { key: 'pmo-hub.local-user-id', newValue: 'local-pmo' }));
     });
-    expect(await screen.findByRole('heading', { name: 'My Submissions' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My submissions' })).toBeInTheDocument();
     expect(getMyOpenDrafts).toHaveBeenCalledTimes(4);
 
     act(() => {
@@ -2113,7 +2117,7 @@ describe('Lessons Learned access check', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent('local-contributor');
     expect(screen.queryByText('Welcome, Local Contributor')).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'My Submissions' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'My submissions' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Create lesson' })).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Lessons Learned' })).not.toBeInTheDocument();
     expect(screen.queryByText('Private contributor draft')).not.toBeInTheDocument();
@@ -2131,7 +2135,7 @@ describe('Lessons Learned access check', () => {
     ]);
 
     await act(async () => { resolveContributorAgain(contributor); });
-    expect(await screen.findByRole('heading', { name: 'My Submissions' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My submissions' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create lesson' })).toBeVisible();
     expect(screen.getByText('Private contributor draft')).toBeInTheDocument();
     expect(getMyOpenDrafts).toHaveBeenCalledTimes(6);
@@ -2161,7 +2165,7 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor', 60_000);
     expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
     expect(await screen.findByText('Private contributor draft')).toBeInTheDocument();
 
     act(() => {
@@ -2195,7 +2199,7 @@ describe('Lessons Learned access check', () => {
       'local-contributor',
     ]);
     expect(screen.queryByRole('heading', { name: 'Home' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'My Submissions' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'My submissions' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Create lesson' })).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Lessons Learned' })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -2205,7 +2209,7 @@ describe('Lessons Learned access check', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('local-contributor');
     expect(screen.queryByRole('heading', { name: 'Home' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'My Submissions' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'My submissions' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Create lesson' })).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Lessons Learned' })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -2213,7 +2217,7 @@ describe('Lessons Learned access check', () => {
 
     await act(async () => { resolveFreshContributor(contributor); });
 
-    expect(await screen.findByRole('heading', { name: 'My Submissions' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My submissions' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create lesson' })).toBeVisible();
     expect(screen.getByText('Private contributor draft')).toBeInTheDocument();
   });
@@ -2228,7 +2232,7 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByText('Welcome, Local Contributor');
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
     await user.click(await screen.findByRole('button', { name: 'Create lesson' }));
     await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Private unsaved title');
 
@@ -2244,7 +2248,7 @@ describe('Lessons Learned access check', () => {
     expect(screen.getByRole('link', { name: 'Select a local profile' })).toHaveAttribute('href', '/');
 
     await user.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(await screen.findByRole('heading', { name: 'My Submissions' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My submissions' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Create lesson' })).not.toBeInTheDocument();
     expect(getHome).toHaveBeenCalledTimes(3);
   });
@@ -2260,7 +2264,7 @@ describe('Lessons Learned access check', () => {
 
     renderScreen('local-contributor');
     await screen.findByText('Welcome, Local Contributor');
-    await user.click(screen.getByRole('link', { name: 'My Submissions' }));
+    await user.click(screen.getByRole('link', { name: 'My submissions' }));
     await user.click(await screen.findByRole('button', { name: 'Create lesson' }));
     await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Private unsaved title');
 
@@ -2277,13 +2281,13 @@ describe('Lessons Learned access check', () => {
     expect(await screen.findByRole('heading', { name: 'Access check temporarily unavailable' })).toBeInTheDocument();
     expect(screen.queryByText('Welcome, Local Contributor')).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Lessons Learned' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'My Submissions' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'My submissions' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Create lesson' })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(await screen.findByRole('heading', { name: 'My Submissions' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My submissions' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create lesson' })).toBeVisible();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(getHome).toHaveBeenCalledTimes(4);

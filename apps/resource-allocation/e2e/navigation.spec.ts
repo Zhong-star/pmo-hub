@@ -107,19 +107,19 @@ test('navigates between one area at a time, opens New request in a drawer, and f
   await expect(page.getByRole('dialog', { name: 'New request batch' })).toHaveCount(0);
   await expect(newRequestButton).toBeFocused();
 
-  await navigation.getByRole('link', { name: 'Allocations and capacity' }).click();
+  await navigation.getByRole('link', { name: 'Allocations' }).click();
   await expect(page).toHaveURL(/\?page=allocations$/);
-  await expect(page.getByRole('heading', { name: 'Allocations and capacity' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Allocations' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'My requests' })).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Allocations and capacity' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Allocations' })).toBeVisible();
 
   await page.goBack();
   await expect(page).toHaveURL(/\?page=requests$/);
   await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible();
   await page.goForward();
   await expect(page).toHaveURL(/\?page=allocations$/);
-  await expect(page.getByRole('heading', { name: 'Allocations and capacity' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Allocations' })).toBeVisible();
 });
 
 test('opens the New request drawer from a legacy ?page=new-request URL', async ({ page }) => {
@@ -145,7 +145,7 @@ test('shows the Admin destinations and group queues allowed by the current profi
   await openWithProfile(page, admin);
 
   const navigation = page.getByRole('navigation', { name: 'Tech Resource Allocation' });
-  for (const label of ['Requests', 'Request queues', 'Allocations and capacity', 'Administration']) {
+  for (const label of ['Requests', 'Request queues', 'Allocations', 'Administration']) {
     await expect(navigation.getByRole('link', { name: label, exact: true })).toBeVisible();
   }
   await expect(navigation.getByRole('link', { name: 'New request' })).toHaveCount(0);
@@ -184,10 +184,10 @@ test('opens the Requests area for an unknown page and closes the responsive menu
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await menu.click();
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
-  await page.getByRole('navigation', { name: 'Tech Resource Allocation' }).getByRole('link', { name: 'Allocations and capacity' }).click();
+  await page.getByRole('navigation', { name: 'Tech Resource Allocation' }).getByRole('link', { name: 'Allocations' }).click();
   await expect(page).toHaveURL(/\?page=allocations$/);
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.getByRole('heading', { name: 'Allocations and capacity' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Allocations' })).toBeVisible();
 });
 
 test('does not mount Administration for a user who opens its URL directly', async ({ page }) => {
@@ -252,7 +252,7 @@ test('restores the current area and drawer draft when browser back is canceled',
   const confirmedDialog = await confirmedPrompt;
   await confirmedDialog.accept();
   await expect(page).toHaveURL(/\?page=allocations$/);
-  await expect(page.getByRole('heading', { name: 'Allocations and capacity' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Allocations' })).toBeVisible();
   await page.goForward();
   await expect(page).toHaveURL(/\?page=requests&newRequest=1$/);
   await expect(page.getByRole('dialog', { name: 'New request batch' })).toBeVisible();
@@ -294,7 +294,7 @@ for (const queue of ['Admin exceptions', 'Revalidation queue']) {
       await page.getByRole('group', { name: 'Filter revalidation requests' }).getByRole('combobox', { name: 'Group', exact: true }).selectOption({ label: 'Platform Engineering' });
     }
     const queueUrl = page.url();
-    await navigation.getByRole('link', { name: 'Allocations and capacity', exact: true }).click();
+    await navigation.getByRole('link', { name: 'Allocations', exact: true }).click();
     await page.goBack();
     await page.goBack();
     await expect(page).toHaveURL(/\?page=requests$/);
@@ -317,7 +317,7 @@ for (const queue of ['Admin exceptions', 'Revalidation queue']) {
     await expect(page.getByRole('tab', { name: queue, exact: true })).toHaveAttribute('aria-selected', 'true');
     await expect(hours).toHaveCount(0);
     await page.goForward();
-    await expect(page.getByRole('heading', { name: 'Allocations and capacity', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Allocations', exact: true })).toBeVisible();
   });
 }
 

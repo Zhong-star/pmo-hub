@@ -17,7 +17,7 @@ import { LessonHistory } from './lesson-history.entity';
 import { Lesson } from './lesson.entity';
 import {
   attachVoteSummaries, getVoteSummary, includeLatestReviewGuidance, readDetailsRepresentation,
-  toLessonDraftResponse, toLessonLibraryResponse, withLibraryAuthor,
+  toLessonDraftResponse, toLessonLibraryResponse, withAuthorName, withLibraryAuthor,
 } from './lesson-read-model';
 import { applyLessonSearchFilters } from './lesson-search';
 import { evaluationCompletenessErrors, validateProjectSelection, type EvaluationFields } from './lesson-validation';
@@ -56,6 +56,8 @@ export class LessonsService {
     @Inject(ProjectCatalogService) private readonly projectCatalog: ProjectCatalogService,
     @Optional() @Inject(LESSONS_LEARNED_DATA_SOURCE) private readonly dataSource?: DataSource,
   ) {}
+
+  private readonly displayName = (profileId: string) => this.localAccess.getDisplayNameForProfile(profileId);
 
   async createDraft(localUserId: string | undefined, input: CreateLessonRequest): Promise<LessonDraftResponse> {
     const profile = this.localAccess.getProfile(localUserId);
@@ -123,7 +125,8 @@ export class LessonsService {
     if (profile.role !== 'LESSONS_MODERATOR') {
       throw new ForbiddenException('PMO moderator access is required to list module lessons.');
     }
-    return this.listSubmissions(filters);
+    const lessons = await this.listSubmissions(filters);
+    return lessons.map((lesson) => withAuthorName(lesson, this.displayName));
   }
 
   async getPmoDashboard(
@@ -133,7 +136,7 @@ export class LessonsService {
   ): Promise<PmoDashboardResponse> {
     const profile = this.localAccess.getProfile(localUserId);
     if (profile.role !== 'LESSONS_MODERATOR') {
-      throw new ForbiddenException('PMO moderator access is required to view the PMO Dashboard.');
+      throw new ForbiddenException('PMO moderator access is required to view the PMO dashboard.');
     }
 
     const windowDays = 30;
@@ -248,14 +251,15 @@ export class LessonsService {
             AND queue_history.new_status = 'PMOEvaluation')`;
     if (page) {
       const scope = JSON.stringify(['queue', filters.search, filters.projectId, Boolean(filters.withoutProject), filters.lessonType]);
-      return paginateLessons(query, page, scope, lastSubmission, 'ASC', toLessonDraftResponse, this.representationTokens);
+      return paginateLessons(query, page, scope, lastSubmission, 'ASC',
+        (lesson: Lesson) => withAuthorName(toLessonDraftResponse(lesson), this.displayName), this.representationTokens);
     }
     const lessons = await query
       .addSelect(lastSubmission, 'last_evaluation_submission_at')
       .orderBy('last_evaluation_submission_at', 'ASC')
       .addOrderBy('lesson.id', 'ASC')
       .getMany();
-    return lessons.map(toLessonDraftResponse);
+    return lessons.map((lesson) => withAuthorName(toLessonDraftResponse(lesson), this.displayName));
   }
 
   async getEvaluationProjectSnapshots(
@@ -386,7 +390,7 @@ export class LessonsService {
         && (lesson?.status === 'Approved' || lesson?.status === 'Closed');
       if (!lesson || !isPublished) throw new NotFoundException('Published lesson not found.');
 
-      const details = await readDetailsRepresentation(lesson, profile, manager);
+      const details = await readDetailsRepresentation(lesson, profile, manager, this.displayName);
       return withLibraryAuthor(details, this.localAccess);
     });
   }
@@ -515,7 +519,7 @@ export class LessonsService {
         throw new NotFoundException('Lesson not found.');
       }
 
-      return readDetailsRepresentation(lesson, profile, manager);
+      return readDetailsRepresentation(lesson, profile, manager, this.displayName);
     });
   }
 

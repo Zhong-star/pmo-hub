@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { PageHeader } from '../../shared-ui/src/PageHeader';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import {
   CalendarIcon,
   ChevronDownIcon,
@@ -10,7 +11,7 @@ import {
   XIcon,
 } from '../../shared-ui/src/Icons';
 import { useNavigationFormProtection, useNavigationProtection } from './NavigationProtection';
-import { ModalDialog } from './ModalDialog';
+import { ModalDialog } from '../../shared-ui/src/ModalDialog';
 import { AllocationCreation, type AllocationCreatorRole } from './AllocationCreation';
 import { AllocationMaintenance } from './AllocationMaintenance';
 import { NOTIFICATIONS_QUERY_ROOT } from './notificationsApi';
@@ -23,6 +24,7 @@ import {
   changeAllocationState,
   getAllocation,
   getAllocationHistory,
+  getAllocationFilterOptions,
   getAllocationLoad,
   getAllocations,
   allocationCategoryLabel,
@@ -200,7 +202,6 @@ function createAttempt(
 
 export function AllocationsWorkspace({ localUserId, personId, role, groupId, onAccessDenied }: AllocationsWorkspaceProps) {
   const queryClient = useQueryClient();
-  const [filters, setFilters] = useState<AllocationFilters>({});
   const [loadDate, setLoadDate] = useState(() => businessDate());
   const [selectedAllocationId, setSelectedAllocationId] = useState<string | null>(
     () => new URLSearchParams(window.location.search).get('allocationId'),
@@ -222,7 +223,17 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
   const actionForm = useForm<AllocationActionForm>({ defaultValues: { reason: '' }, mode: 'onSubmit', reValidateMode: 'onChange' });
   const { reset: resetActionForm } = actionForm;
 
-  const filterKey = useMemo(() => JSON.stringify(filters), [filters]);
+  const filterOptionsQuery = useQuery({
+    queryKey: [...ALLOCATIONS_QUERY_ROOT, localUserId, 'filter-options'],
+    queryFn: () => getAllocationFilterOptions(localUserId),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const filterOptions = filterOptionsQuery.data;
+  // Filters apply as soon as a choice changes, like every other filter bar in the portal.
+  const watchedFilters = useWatch({ control: filterForm.control });
+  const filterKey = JSON.stringify(filtersFromForm({ ...emptyFilterForm(), ...watchedFilters }));
+  const filters = useMemo<AllocationFilters>(() => JSON.parse(filterKey) as AllocationFilters, [filterKey]);
   const allocationQuery = useInfiniteQuery({
     queryKey: [...ALLOCATIONS_QUERY_ROOT, localUserId, filterKey],
     queryFn: ({ pageParam }) => getAllocations(localUserId, filters, pageParam),
@@ -444,11 +455,11 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
 
   return (
     <section className="allocation-workspace" aria-labelledby="allocations-heading">
-      <div className="allocation-workspace-heading">
-        <div>
-          <h2 id="allocations-heading">Allocations and capacity</h2>
-          <p className="supporting-copy">Review commitments in your authorized scope, check weekly hours by state, record operational time or vacation, and change an allocation's state.</p>
-        </div>
+      <PageHeader
+        titleId="allocations-heading"
+        title="Allocations"
+        description="Review commitments in your authorized scope, check weekly hours by state, record operational time or vacation, and change an allocation's state."
+        actions={(
         <div className="allocation-heading-actions">
           {!isCreating && (
             <button ref={createButtonRef} type="button" className="primary-button ui-inline-btn" aria-haspopup="dialog" onClick={openCreation}>
@@ -461,7 +472,8 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
             <span>{allocationQuery.isFetching ? 'Refreshing…' : 'Refresh allocations'}</span>
           </button>
         </div>
-      </div>
+        )}
+      />
       {creationMessage && <p className="allocation-action-message" role="status">{creationMessage}</p>}
       {isCreating && (
         <AllocationCreation
@@ -541,7 +553,7 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
         </div>
 
         <div className="collection-surface">
-          <form className="allocation-filters collection-toolbar" onSubmit={filterForm.handleSubmit((values) => setFilters(filtersFromForm(values)))}>
+          <form className="allocation-filters collection-toolbar" onSubmit={(event) => event.preventDefault()}>
             <div className="collection-toolbar__bar">
               <span className="collection-toolbar__title">
                 <SlidersIcon size={15} />
@@ -557,7 +569,7 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
                   <button
                     type="button"
                     className="collection-toolbar__clear"
-                    onClick={() => { filterForm.reset(emptyFilterForm()); setFilters({}); }}
+                    onClick={() => filterForm.reset(emptyFilterForm())}
                   >
                     <XIcon size={13} />
                     <span>Clear filters</span>
@@ -577,20 +589,32 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
             </div>
             <div id="allocation-filter-controls" className="collection-toolbar__controls" hidden={!filtersOpen}>
               <label className="collection-filter-field">
-                <span>Initiative ID</span>
-                <input {...filterForm.register('initiativeId')} placeholder="Optional" />
+                <span>Initiative</span>
+                <select {...filterForm.register('initiativeId')}>
+                  <option value="">All initiatives</option>
+                  {filterOptions?.initiatives.map((option) => <option key={option.id} value={option.id}>{option.code} · {option.name}</option>)}
+                </select>
               </label>
               <label className="collection-filter-field">
-                <span>Person ID</span>
-                <input {...filterForm.register('personId')} placeholder="Optional" />
+                <span>Person</span>
+                <select {...filterForm.register('personId')}>
+                  <option value="">All people</option>
+                  {filterOptions?.people.map((option) => <option key={option.id} value={option.id}>{option.displayName}</option>)}
+                </select>
               </label>
               <label className="collection-filter-field">
-                <span>Group ID</span>
-                <input {...filterForm.register('groupId')} placeholder="Optional" />
+                <span>Group</span>
+                <select {...filterForm.register('groupId')}>
+                  <option value="">All groups</option>
+                  {filterOptions?.groups.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+                </select>
               </label>
               <label className="collection-filter-field">
-                <span>Resource profile ID</span>
-                <input {...filterForm.register('resourceProfileId')} placeholder="Optional" />
+                <span>Resource profile</span>
+                <select {...filterForm.register('resourceProfileId')}>
+                  <option value="">All profiles</option>
+                  {filterOptions?.profiles.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+                </select>
               </label>
               <label className="collection-filter-field">
                 <span>Operational state</span>
@@ -607,9 +631,6 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
                 <span>Effective period to</span>
                 <input type="date" {...filterForm.register('periodEnd')} />
               </label>
-              <div className="collection-filter-actions">
-                <button type="submit" className="primary-button">Filter</button>
-              </div>
             </div>
           </form>
 
@@ -693,7 +714,6 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
             <>
               <div className="allocation-detail-heading">
                 <div>
-                  <p className="eyebrow">Allocation details</p>
                   <h3>{allocationTitle(allocation)}</h3>
                   <p>{allocation.person.displayName} · {allocation.group.name}</p>
                 </div>
@@ -805,15 +825,15 @@ export function AllocationsWorkspace({ localUserId, personId, role, groupId, onA
                     </div>
                   )}
                   <div className="allocation-form-actions">
+                    <button type="button" className="secondary-button" onClick={() => guardActionClose(resetAllocationAction)}>
+                      Cancel
+                    </button>
                     <button
                       type="submit"
                       className="primary-button"
                       disabled={actionForm.formState.isSubmitting || isStale || currentAllocationRefreshFailed || !allocation.availableActions.includes(selectedAction)}
                     >
                       {actionForm.formState.isSubmitting ? 'Saving…' : 'Save change'}
-                    </button>
-                      <button type="button" className="secondary-button" onClick={() => guardActionClose(resetAllocationAction)}>
-                      Close
                     </button>
                   </div>
                 </form>

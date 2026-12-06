@@ -44,3 +44,8 @@ export function displayedDate(date: string): string {
   return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' })
     .format(new Date(`${date}T00:00:00.000Z`));
 }
+
+/** The period as the UI shows it: "Dec 12, 2026 – Jan 1, 2027". */
+export function displayedRange(start: string, end: string): string {
+  return `${displayedDate(start)} – ${displayedDate(end)}`;
+}

@@ -1,10 +1,10 @@
 import { useState, type MouseEvent } from 'react';
+import { PageHeader } from '../../shared-ui/src/PageHeader';
 import {
   ArrowRightIcon,
   CheckCircleIcon,
   ChevronDownIcon,
   ClockIcon,
-  EyeIcon,
   InboxIcon,
   RefreshCwIcon,
   SearchIcon,
@@ -19,6 +19,8 @@ import type {
   PmoDashboardSort,
 } from './api';
 
+import { formatTimestamp } from '../../shared-ui/src/format';
+import { lessonStatusClass, lessonStatusLabel } from './labels';
 export type DashboardProjectFilter =
   | { kind: 'any' }
   | { kind: 'without-project' }
@@ -49,10 +51,10 @@ type PmoDashboardViewProps = {
 };
 
 const SUMMARY_CARDS: { key: PmoDashboardCard; label: string; subtitle: string; field: keyof PmoDashboardResponse['summary'] }[] = [
-  { key: 'awaiting-evaluation', label: 'Awaiting Evaluation', subtitle: 'Status: PMO Evaluation', field: 'awaitingEvaluation' },
-  { key: 'recently-approved', label: 'Recently Approved', subtitle: 'Last 30 days (UTC)', field: 'recentlyApproved' },
-  { key: 'recently-closed', label: 'Recently Closed', subtitle: 'Last 30 days (UTC)', field: 'recentlyClosed' },
-  { key: 'recently-returned', label: 'Recently Returned', subtitle: 'Last 30 days (UTC)', field: 'recentlyReturned' },
+  { key: 'awaiting-evaluation', label: 'Awaiting evaluation', subtitle: 'Status: PMO evaluation', field: 'awaitingEvaluation' },
+  { key: 'recently-approved', label: 'Recently approved', subtitle: 'Last 30 days', field: 'recentlyApproved' },
+  { key: 'recently-closed', label: 'Recently closed', subtitle: 'Last 30 days', field: 'recentlyClosed' },
+  { key: 'recently-returned', label: 'Recently returned', subtitle: 'Last 30 days', field: 'recentlyReturned' },
 ];
 
 const CARD_LABELS: Record<PmoDashboardCard, string> = {
@@ -88,32 +90,18 @@ function readProjectOptionValue(value: string): DashboardProjectFilter {
 }
 
 function formatUtcTimestamp(timestamp: string): string {
-  return `${new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(timestamp))} UTC`;
+  return formatTimestamp(timestamp);
 }
 
-function formatStatusLabel(status: LessonDraft['status']): string {
-  return status === 'PMOEvaluation' ? 'PMO Evaluation' : status;
-}
 
-function statusPillClass(status: LessonDraft['status']): string {
-  if (status === 'Approved') return 'lesson-status-pill lesson-status-pill--approved';
-  if (status === 'PMOEvaluation') return 'lesson-status-pill lesson-status-pill--evaluation';
-  if (status === 'Closed') return 'lesson-status-pill lesson-status-pill--closed';
-  if (status === 'Archived') return 'lesson-status-pill lesson-status-pill--archived';
-  return 'lesson-status-pill lesson-status-pill--open';
-}
 
 function getSortCaption(sort: PmoDashboardSort): string {
-  if (sort === 'oldest-activity') return 'PMO Dashboard lessons, oldest activity first';
-  if (sort === 'title') return 'PMO Dashboard lessons, title order';
-  if (sort === 'status') return 'PMO Dashboard lessons, status order';
-  if (sort === 'project') return 'PMO Dashboard lessons, project order';
-  if (sort === 'type') return 'PMO Dashboard lessons, type order';
-  return 'PMO Dashboard lessons, most recent activity first';
+  if (sort === 'oldest-activity') return 'PMO dashboard lessons, oldest activity first';
+  if (sort === 'title') return 'PMO dashboard lessons, title order';
+  if (sort === 'status') return 'PMO dashboard lessons, status order';
+  if (sort === 'project') return 'PMO dashboard lessons, project order';
+  if (sort === 'type') return 'PMO dashboard lessons, type order';
+  return 'PMO dashboard lessons, most recent activity first';
 }
 
 export function PmoDashboardView({
@@ -149,7 +137,7 @@ export function PmoDashboardView({
     activeFilterLabels.push(`Project: ${projectName}`);
   }
   if (lessonType) activeFilterLabels.push(`Type: ${lessonType}`);
-  if (status) activeFilterLabels.push(`Status: ${formatStatusLabel(status)}`);
+  if (status) activeFilterLabels.push(`Status: ${lessonStatusLabel(status)}`);
   if (activeCard) activeFilterLabels.push(`Card: ${CARD_LABELS[activeCard]}`);
 
   const summary = data?.summary;
@@ -157,20 +145,20 @@ export function PmoDashboardView({
 
   return (
     <>
-      <div className="submissions-header">
-        <div>
-          <h1 id="page-title" tabIndex={-1}>PMO Dashboard</h1>
-          <p className="intro">Operational overview with a 30-day UTC window.</p>
-        </div>
-        <a
-          className="primary-link ui-inline-btn"
-          href="/lessons-learned/?page=evaluation-queue"
-          onClick={onOpenReviewQueue}
-        >
-          <span>PMO Review Queue</span>
-          <ArrowRightIcon size={15} />
-        </a>
-      </div>
+      <PageHeader
+        title="PMO dashboard"
+        description="What happened to lessons in the last 30 days."
+        actions={(
+          <a
+            className="secondary-link-button ui-inline-btn"
+            href="/lessons-learned/?page=evaluation-queue"
+            onClick={onOpenReviewQueue}
+          >
+            <span>Open evaluation queue</span>
+            <ArrowRightIcon size={15} />
+          </a>
+        )}
+      />
 
       <div
         className="pmo-dashboard-summary-grid"
@@ -235,7 +223,7 @@ export function PmoDashboardView({
             id="dashboard-filter-controls"
             className="collection-toolbar__controls"
             role="group"
-            aria-label="Search, filter, and sort PMO Dashboard"
+            aria-label="Search, filter, and sort PMO dashboard"
             hidden={!filtersOpen}
           >
             <div className="collection-filter-field collection-filter-field--search">
@@ -290,7 +278,7 @@ export function PmoDashboardView({
               >
                 <option value="">Any status</option>
                 <option value="Open">Open</option>
-                <option value="PMOEvaluation">PMO Evaluation</option>
+                <option value="PMOEvaluation">PMO evaluation</option>
                 <option value="Approved">Approved</option>
                 <option value="Closed">Closed</option>
                 <option value="Archived">Archived</option>
@@ -318,13 +306,13 @@ export function PmoDashboardView({
           )}
         </div>
 
-        {isLoading && <p className="collection-surface__body-note" role="status">Loading PMO Dashboard…</p>}
+        {isLoading && <p className="collection-surface__body-note" role="status">Loading PMO dashboard…</p>}
 
         {isError && (
           <div className="draft-error collection-surface__error" role="alert">
             <p>{errorMessage ?? (data
               ? 'Could not refresh. Showing the last loaded results.'
-              : 'The PMO Dashboard could not be loaded.')}</p>
+              : 'The PMO dashboard could not be loaded.')}</p>
             <button className="draft-cancel" type="button" onClick={onRetry}>Retry</button>
           </div>
         )}
@@ -350,7 +338,6 @@ export function PmoDashboardView({
                   <th scope="col">Type</th>
                   <th scope="col">Status</th>
                   <th scope="col">Last activity</th>
-                  <th scope="col">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -361,7 +348,8 @@ export function PmoDashboardView({
                         className="submission-title-link"
                         type="button"
                         onClick={() => onViewLesson(lesson.id)}
-                        aria-label={`Open ${lesson.title}`}
+                        aria-label={`View ${lesson.title}`}
+                        data-lesson-view-id={lesson.id}
                       >
                         {lesson.title}
                       </button>
@@ -370,20 +358,8 @@ export function PmoDashboardView({
                     <td>{lesson.authorName}</td>
                     <td>{lesson.projectName ?? 'No project'}</td>
                     <td>{lesson.lessonType ?? '—'}</td>
-                    <td><span className={statusPillClass(lesson.status)}>{formatStatusLabel(lesson.status)}</span></td>
+                    <td><span className={lessonStatusClass(lesson.status)}>{lessonStatusLabel(lesson.status)}</span></td>
                     <td className="tabular-cell">{formatUtcTimestamp(lesson.lastActivityAt)}</td>
-                    <td>
-                      <button
-                        className="draft-cancel table-action-btn ui-inline-btn"
-                        type="button"
-                        onClick={() => onViewLesson(lesson.id)}
-                        aria-label={`View ${lesson.title}`}
-                        data-lesson-view-id={lesson.id}
-                      >
-                        <EyeIcon size={14} />
-                        <span>View</span>
-                      </button>
-                    </td>
                   </tr>
                 ))}
               </tbody>

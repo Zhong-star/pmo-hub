@@ -6,7 +6,7 @@ import { type RequestCategory } from '../submissionApi';
 import { normalizeWeeklyHours } from '../timeAndHours';
 import { invalidateRequestSurfaces } from '../requestSurfaces';
 import { useNavigationFormProtection } from '../NavigationProtection';
-import { ModalDialog } from '../ModalDialog';
+import { ModalDialog } from '../../../shared-ui/src/ModalDialog';
 import { formValues, hasAccessError, issueMutationError, rowsFromPages, useRequestSelectionQuery, type RequestFormValues } from './shared';
 
 interface WithdrawalFormValues { reason: string; }
@@ -330,7 +330,7 @@ export function RequestEditWithdrawal({
               {withdrawalError && <div className="form-error" role="alert"><p>{withdrawalError}</p></div>}
               <div className="form-actions request-actions">
                 <button type="button" className="secondary-button" onClick={closeWithdrawal} disabled={withdrawalForm.formState.isSubmitting}>Keep request</button>
-                <button type="submit" className="primary-button" disabled={!canEdit || withdrawalForm.formState.isSubmitting}>
+                <button type="submit" className="danger-solid-button" disabled={!canEdit || withdrawalForm.formState.isSubmitting}>
                   {withdrawalForm.formState.isSubmitting ? 'Withdrawing…' : 'Confirm withdrawal'}
                 </button>
               </div>

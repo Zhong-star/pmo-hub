@@ -176,8 +176,8 @@ describe('published Library lesson details', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Close published lesson details' }));
     await waitFor(() => expect(window.location.search).toBe('?page=library'));
     expect(screen.queryByRole('dialog', { name: 'Published lesson details' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Lessons Library' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Lessons Library' })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Lessons library' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Lessons library' })).toHaveFocus();
   });
 
   it('keeps the Library usable with the previous API and limits its detail fallback to published lessons', async () => {
@@ -331,9 +331,9 @@ describe('published Library lesson details', () => {
     vi.mocked(getHome).mockResolvedValue(pmo);
     renderLibrary('/lessons-learned/?page=library&lesson=42', 'local-pmo');
 
-    expect(await screen.findByRole('button', { name: 'Close lesson' })).toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Close lesson' }));
-    expect(await screen.findByRole('dialog', { name: 'Close lesson' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Close this lesson…' })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Close this lesson…' }));
+    expect(await screen.findByRole('dialog', { name: 'Close this lesson?' })).toBeInTheDocument();
   });
 
   it('keeps the detail and confirmed view count available when recording needs a retry', async () => {
@@ -450,7 +450,7 @@ describe('published Library lesson details', () => {
     expect(await within(dialog).findByText('The handover omitted the runbook.')).toBeVisible();
 
     expect(within(dialog).getByRole('button', { name: 'Close published lesson details' })).toBeInTheDocument();
-    expect(within(dialog).queryByRole('button', { name: 'Back to Lessons Library' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Back to Lessons library' })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: 'Close details' })).not.toBeInTheDocument();
 
     // Clicking inside the dialog content does not close it

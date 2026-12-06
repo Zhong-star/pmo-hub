@@ -68,7 +68,7 @@ test('shows the current week with incomplete, unclassified, inactive, vacation, 
   await expect(table.getByRole('row', { name: /Cloud Engineering \(inactive profile\) · Internal/ })).toContainText('150.0%');
   await expect(table.getByRole('row', { name: /Third-party/ })).toContainText('12.0 h · 0.3 FTE known');
   await expect(table.getByRole('row', { name: /Third-party/ })).toContainText('Incomplete');
-  await expect(table.getByRole('row', { name: /Unclassified/ })).toContainText('Capacity not configured');
+  await expect(table.getByRole('row', { name: /Unclassified/ })).toContainText('Not configured');
   await expect(table.getByRole('row', { name: /Vacation · Platform Engineering/ })).toContainText('16.0 h (not deducted from capacity)');
   await expect(table.getByRole('row', { name: /All groups shown/ })).toContainText('Incomplete');
 });
@@ -159,7 +159,7 @@ test('shows changed weekly figures after an allocation change made in the Alloca
   });
   await expect(page.getByRole('row', { name: /Cloud Engineering \(inactive profile\) · Internal/ })).toContainText('50.0%');
 
-  await page.getByRole('link', { name: 'Allocations and capacity' }).click();
+  await page.getByRole('link', { name: 'Allocations' }).click();
   await page.getByRole('button', { name: /View allocation Training/ }).click();
   await page.getByRole('button', { name: 'Change allocation' }).click();
   const form = page.getByRole('form', { name: 'Change allocation' });

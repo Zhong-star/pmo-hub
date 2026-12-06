@@ -477,8 +477,8 @@ export function DraftEditor({
       <form className="draft-editor-form" noValidate onSubmit={save}>
         <div className="draft-editor-heading">
           <div className="draft-editor-heading__meta">
-            {draftId !== null && <p className="draft-editor-eyebrow">{isSubmitted || isEvaluationDraft ? `Lesson #${draftId} · PMO evaluation` : `Draft #${draftId} · Open`}</p>}
             <h2 id="draft-editor-title">{isSubmitted ? 'Lesson submitted' : draftId === null ? 'Create lesson' : 'Edit lesson'}</h2>
+            {draftId !== null && <p className="draft-editor-meta">{isSubmitted || isEvaluationDraft ? `Lesson #${draftId} · PMO evaluation` : `Draft #${draftId} · Open`}</p>}
           </div>
           <button className="draft-editor-close" type="button" aria-label="Close editor" disabled={isSaving || isReloading} onClick={requestClose}>
             <XIcon size={18} />
@@ -675,6 +675,7 @@ export function DraftEditor({
               View current lesson details and history
             </button>
           )}
+          <button className="draft-editor-secondary" type="button" disabled={isSaving || isReloading} onClick={requestClose}>{isSubmitted ? 'Close' : 'Cancel'}</button>
           {!isSubmitted && (
             <>
               <button
@@ -682,7 +683,7 @@ export function DraftEditor({
                 type="submit"
                 disabled={isSaving || isReloading || isLessonNotOpen}
               >
-                {isSaving ? isSubmitting ? 'Submitting…' : 'Saving…' : 'Save Draft'}
+                {isSaving ? isSubmitting ? 'Submitting…' : 'Saving…' : 'Save draft'}
               </button>
               {canSubmit && (
                 <button
@@ -691,12 +692,11 @@ export function DraftEditor({
                   disabled={isSaving || isReloading || isLessonNotOpen}
                   onClick={() => void submit()}
                 >
-                  {isSubmitting ? 'Submitting…' : 'Submit for PMO Review'}
+                  {isSubmitting ? 'Submitting…' : 'Submit for PMO review'}
                 </button>
               )}
             </>
           )}
-          <button className="draft-editor-ghost" type="button" disabled={isSaving || isReloading} onClick={requestClose}>Close</button>
         </div>
       </form>
     </dialog>,

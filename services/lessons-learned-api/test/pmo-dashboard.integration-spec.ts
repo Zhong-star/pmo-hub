@@ -12,7 +12,7 @@ import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/configure-app';
 import { LESSONS_LEARNED_DATA_SOURCE } from '../src/database/database.module';
 
-describe('PMO Dashboard operational API', () => {
+describe('PMO dashboard operational API', () => {
   let container: StartedPostgreSqlContainer | undefined;
   let app: INestApplication | undefined;
   let dataSource: DataSource | undefined;
@@ -150,7 +150,7 @@ describe('PMO Dashboard operational API', () => {
     await server.get(path).set(pmo).query({ limit: 101 }).expect(400);
   });
 
-  it('restricts PMO Dashboard access to PMO moderators and returns 401/403 otherwise', async () => {
+  it('restricts PMO dashboard access to PMO moderators and returns 401/403 otherwise', async () => {
     const server = request(app!.getHttpServer());
 
     await server
@@ -374,7 +374,7 @@ describe('PMO Dashboard operational API', () => {
       recentlyReturned: 0,
     });
 
-    // D7: Opening lesson detail via GET /lessons/:id from PMO Dashboard does NOT increment viewCount
+    // D7: Opening lesson detail via GET /lessons/:id from PMO dashboard does NOT increment viewCount
     await server
       .get(`/api/lessons-learned/v1/lessons/${recentApproved.id}`)
       .set('X-PMO-Local-User-ID', 'local-pmo')

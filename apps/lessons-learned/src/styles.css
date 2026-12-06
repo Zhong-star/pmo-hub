@@ -206,7 +206,7 @@ h1 + .api-status {
 .submissions-header .intro { margin: 6px 0 0; }
 
 .draft-action, .draft-cancel {
-  min-height: 40px;
+  min-height: var(--control-height);
   padding: 8px 14px;
   border: 1px solid var(--surface-border);
   border-radius: var(--control-radius);
@@ -224,7 +224,6 @@ h1 + .api-status {
 }
 
 .draft-action {
-  min-height: 42px;
   border-color: var(--primary-background);
   background: var(--primary-background);
   color: var(--primary-text);
@@ -240,7 +239,7 @@ h1 + .api-status {
 }
 
 .table-action-btn {
-  min-height: 34px;
+  min-height: var(--control-height);
   padding: 5px 10px;
   font-size: 13px;
 }
@@ -257,13 +256,12 @@ h1 + .api-status {
 
 .draft-form h2, .draft-dialog h2 { margin: 0 0 4px; font-size: 18px; }
 .draft-form label { font-size: 13.5px; font-weight: 600; }
-.draft-form input { min-height: 42px; padding: 9px 12px; border: 1px solid var(--surface-border); border-radius: var(--control-radius); background: var(--surface); color: var(--text); font: inherit; }
+.draft-form input { min-height: var(--control-height); padding: 9px 12px; border: 1px solid var(--surface-border); border-radius: var(--control-radius); background: var(--surface); color: var(--text); font: inherit; }
 .draft-form input[aria-invalid='true'] { border-color: var(--warning-indicator); }
 .draft-helper, .draft-meta { margin: 0; color: var(--muted); font-size: 13px; }
 .draft-error { margin: 0; color: var(--warning-text); font-size: 14px; }
 .draft-success { padding: 12px 14px; border: 1px solid var(--status-border); border-radius: var(--control-radius); background: var(--status-background); color: var(--status-text); }
 .draft-form-actions { display: flex; align-items: center; gap: 10px; margin-top: 5px; }
-.draft-empty { padding: 16px 0; color: var(--muted); }
 
 .collection-surface__error {
   padding: 14px 16px;
@@ -316,8 +314,8 @@ h1 + .api-status {
 }
 
 .lesson-status-pill--evaluation {
-  background: var(--status-background);
-  color: var(--nav-current);
+  background: var(--warning-background);
+  color: var(--warning-text);
 }
 
 .lesson-status-pill--returned {
@@ -351,9 +349,11 @@ h1 + .api-status {
 .submission-title-link { padding: 0; border: 0; background: none; color: var(--link); cursor: pointer; font: inherit; font-weight: 650; text-align: left; text-decoration: none; }
 .submission-title-link:hover { color: var(--link-hover); text-decoration: underline; text-underline-offset: 3px; }
 .submission-title-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-.library-description { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; font-weight: 400; line-height: 1.45; max-width: 28ch; }
-.submission-table .submission-actions { gap: 6px; justify-content: flex-start; }
-.submission-table .vote-button { min-height: 32px; min-width: 48px; padding: 4px 8px; font-size: 12.5px; white-space: nowrap; }
+.library-description { display: -webkit-box; margin: 4px 0 0; overflow: hidden; color: var(--muted); font-size: 12.5px; font-weight: 400; line-height: 1.45; max-width: 60ch; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.submission-table th[scope='row']:has(.library-description) { min-width: 320px; }
+.library-closed-badge { margin-left: 8px; vertical-align: 1px; }
+.submission-table .submission-actions { flex-wrap: nowrap; gap: 6px; justify-content: flex-start; }
+.submission-table .vote-button { min-height: var(--control-height); min-width: 48px; padding: 4px 8px; font-size: 12.5px; white-space: nowrap; }
 
 .visually-hidden {
   position: absolute;
@@ -380,7 +380,7 @@ h1 + .api-status {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: var(--control-height);
   min-width: 56px;
   padding: 5px 10px;
   border: 1px solid var(--surface-border);
@@ -486,7 +486,7 @@ h1 + .api-status {
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
-  color: var(--nav-current);
+  color: var(--text-heading);
 }
 
 .dashboard-summary-card__subtitle {
@@ -557,8 +557,8 @@ h1 + .api-status {
   height: 42px;
   flex-shrink: 0;
   border-radius: 999px;
-  background: var(--primary-background);
-  color: var(--primary-text);
+  background: var(--surface-muted);
+  color: var(--text-heading);
   font-weight: 700;
   font-size: 14px;
   letter-spacing: .04em;
@@ -618,7 +618,7 @@ h1 + .api-status {
 
 .profile-card__action {
   align-self: flex-start;
-  min-height: 40px;
+  min-height: var(--control-height);
 }
 
 .profile-back-bar {
@@ -652,7 +652,7 @@ h1 + .api-status {
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
-  color: var(--nav-current);
+  color: var(--text-heading);
 }
 
 .author-profile-link {
@@ -662,13 +662,14 @@ h1 + .api-status {
   color: var(--link);
   font: inherit;
   text-align: left;
-  text-decoration: underline;
+  text-decoration: none;
   text-underline-offset: 2px;
   cursor: pointer;
 }
 
 .author-profile-link:hover {
   color: var(--link-hover);
+  text-decoration: underline;
 }
 
 .author-profile-link:focus-visible {
@@ -710,7 +711,7 @@ h1 + .api-status {
 }
 
 .rankings-title .ui-icon {
-  color: var(--link);
+  color: var(--muted);
 }
 
 .rankings-subtitle {
@@ -726,129 +727,108 @@ h1 + .api-status {
 }
 
 .rankings-mode-button:focus-visible,
-.podium-title-button:focus-visible {
+.rankings-item__title:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
-.rankings-podium {
+.rankings-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: end;
-  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.podium-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px;
-  border: 1px solid var(--surface-border);
-  border-radius: var(--card-radius);
-  background: var(--surface-subtle);
-}
-
-.podium-card--second {
-  grid-column: 1;
-  min-height: 168px;
-}
-
-.podium-card--first {
-  grid-column: 2;
-  min-height: 196px;
-  border: 2px solid var(--primary-background);
-  background: var(--surface);
-  box-shadow: 0 6px 20px rgba(9, 30, 66, .08);
-}
-
-.podium-card--third {
-  grid-column: 3;
-  min-height: 156px;
-}
-
-.podium-badge {
-  display: inline-flex;
-  align-self: flex-start;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--surface-border);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.podium-card--first .podium-badge {
-  background: var(--primary-background);
-  border-color: var(--primary-background);
-  color: var(--primary-text);
-}
-
-.podium-contributor-header {
-  display: flex;
+.rankings-item {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
 }
 
-.podium-title-button {
+.rankings-item:first-child {
+  border-top: 0;
+}
+
+.rankings-item__rank {
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  color: var(--text-heading);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rankings-item__main {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.rankings-item__title {
+  min-height: var(--control-height);
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--link);
   font: inherit;
-  font-size: 15.5px;
+  font-size: 14.5px;
   font-weight: 650;
   text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 2px;
   cursor: pointer;
 }
 
-.podium-title-button:hover {
+.rankings-item__title:hover {
   color: var(--link-hover);
+  text-decoration: underline;
 }
 
-.podium-meta {
+.rankings-item__meta {
   margin: 0;
+  flex-basis: 100%;
   font-size: 13px;
   color: var(--muted);
 }
 
-.podium-stats {
+.rankings-item__stats {
   display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin: auto 0 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--surface-border);
+  gap: 18px;
+  margin: 0;
 }
 
-.podium-stats dt {
+.rankings-item__stats div {
+  display: grid;
+  justify-items: end;
+}
+
+.rankings-item__stats dt {
   font-size: 12px;
-  font-weight: 500;
   color: var(--muted);
 }
 
-.podium-stats dd {
-  margin: 2px 0 0;
-  font-size: 17px;
-  font-weight: 750;
+.rankings-item__stats dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--text);
+  color: var(--text-heading);
 }
 
-@media (max-width: 760px) {
-  .rankings-podium {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 640px) {
+  .rankings-item {
+    grid-template-columns: 32px minmax(0, 1fr);
   }
-  .podium-card--second,
-  .podium-card--first,
-  .podium-card--third {
-    grid-column: 1;
-    min-height: auto;
+
+  .rankings-item__stats {
+    grid-column: 2;
   }
 }
 
@@ -957,7 +937,7 @@ h1 + .api-status {
 }
 
 .home-section__view-all {
-  min-height: 36px;
+  min-height: var(--control-height);
   padding: 4px 8px;
   border: 0;
   border-radius: var(--control-radius);
@@ -1018,8 +998,8 @@ h1 + .api-status {
 }
 
 .home-activity-item__icon--evaluation {
-  background: var(--status-background);
-  color: var(--nav-current);
+  background: var(--warning-background);
+  color: var(--warning-text);
 }
 
 .home-activity-item__icon--returned {
@@ -1055,12 +1035,6 @@ h1 + .api-status {
   line-height: 1.4;
 }
 
-.home-activity-empty {
-  margin: 0;
-  padding: 20px 16px;
-  color: var(--muted);
-  font-size: 13.5px;
-}
 
 .home-feed-sidebar {
   min-width: 0;
@@ -1121,8 +1095,8 @@ h1 + .api-status {
 }
 
 .home-feed-item:first-child .home-feed-item__dot {
-  background: var(--link);
-  box-shadow: 0 0 0 1px var(--link);
+  background: var(--muted);
+  box-shadow: 0 0 0 1px var(--muted);
 }
 
 .home-feed-item__time {
@@ -1143,16 +1117,10 @@ h1 + .api-status {
   overflow-wrap: anywhere;
 }
 
-.home-feed-empty {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13.5px;
-  line-height: 1.5;
-}
 
 .home-feed-card__footer-link {
   justify-self: start;
-  min-height: 36px;
+  min-height: var(--control-height);
   padding: 4px 8px;
   margin-left: -8px;
   border: 0;
@@ -1171,17 +1139,6 @@ h1 + .api-status {
 }
 
 /* Home's return link is navigation, not the page's main action. */
-.home-back-link {
-  justify-self: start;
-  min-height: 44px;
-  padding: 0;
-  background: none;
-  color: var(--link);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.home-back-link:hover { background: none; color: var(--link-hover); }
 
 @media (max-width: 1020px) {
   .home-layout {

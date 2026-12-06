@@ -334,10 +334,10 @@ function MaintenanceFormView({ localUserId, allocation: latest, mode, isAdmin, o
       )}
       {!stale && errorMessage && <div className="form-error" role="alert"><p>{errorMessage} Your entries are kept.</p></div>}
       <div className="allocation-form-actions">
+        <button type="button" className="secondary-button" onClick={() => guardClose(onClose)} disabled={mutation.isPending}>Cancel</button>
         <button type="submit" className="primary-button" disabled={mutation.isPending || stale}>
           {mutation.isPending ? 'Saving…' : mode === 'edit' ? 'Save change' : 'Reopen allocation'}
         </button>
-        <button type="button" className="secondary-button" onClick={() => guardClose(onClose)} disabled={mutation.isPending}>Close</button>
       </div>
     </form>
   );

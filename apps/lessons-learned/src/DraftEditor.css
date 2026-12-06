@@ -71,7 +71,7 @@
   color: var(--text);
 }
 
-.draft-editor-eyebrow {
+.draft-editor-meta {
   margin: 0;
   color: var(--muted);
   font-size: 13px;
@@ -195,7 +195,7 @@
 }
 
 .draft-editor-catalog-status button {
-  min-height: 36px;
+  min-height: var(--control-height);
   padding: 6px 12px;
   border: 1px solid var(--surface-border);
   border-radius: var(--control-radius);
@@ -250,7 +250,7 @@
 .draft-editor-field select,
 .draft-editor-field textarea {
   width: 100%;
-  min-height: 40px;
+  min-height: var(--control-height);
   padding: 8px 12px;
   border: 1px solid var(--surface-border);
   border-radius: var(--control-radius);
@@ -342,7 +342,7 @@
 .comment-inline-actions button,
 .comment-actions button,
 .comments-load-more button {
-  min-height: 38px;
+  min-height: var(--control-height);
   padding: 7px 14px;
   border: 1px solid var(--surface-border);
   border-radius: var(--control-radius);
@@ -362,6 +362,17 @@
 .draft-editor-primary:hover:not(:disabled) {
   background: var(--primary-hover);
   border-color: var(--primary-hover) !important;
+}
+
+.draft-editor-danger {
+  border-color: var(--danger-background) !important;
+  background: var(--danger-background);
+  color: var(--danger-text);
+}
+
+.draft-editor-danger:hover:not(:disabled) {
+  background: var(--danger-hover);
+  border-color: var(--danger-hover) !important;
 }
 
 .draft-editor-secondary {
@@ -506,16 +517,9 @@
   border-top: 0;
 }
 
-.lesson-detail-section--highlight {
-  padding: 14px 16px;
-  border: 1px solid var(--surface-border);
-  border-radius: var(--control-radius);
-  background: var(--surface-subtle);
-}
-
-.lesson-detail-section--highlight + .lesson-detail-section {
-  border-top: 0;
-  padding-top: 4px;
+.lesson-detail-section--highlight dd {
+  color: var(--text-heading);
+  font-weight: 500;
 }
 
 .lesson-detail-section dt {
@@ -655,7 +659,7 @@
 .comment-inline-actions button,
 .comment-actions button,
 .comments-load-more button {
-  min-height: 34px;
+  min-height: var(--control-height);
   padding: 5px 12px;
   font-size: 13px;
 }
@@ -796,4 +800,16 @@
   .submission-actions {
     justify-content: flex-start;
   }
+}
+
+/* Destructive action that opens a confirmation: soft danger, so the confirm keeps the solid style. */
+.draft-editor-secondary.draft-editor-danger-outline {
+  border-color: var(--error-border) !important;
+  background: var(--error-background);
+  color: var(--error-text);
+}
+
+.draft-editor-secondary.draft-editor-danger-outline:hover:not(:disabled) {
+  border-color: var(--error-text) !important;
+  background: var(--error-background);
 }

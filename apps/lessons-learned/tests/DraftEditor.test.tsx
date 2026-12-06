@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
@@ -127,7 +127,7 @@ describe('Lessons Learned draft editor', () => {
       'Fictional Atlas Modernization (saved project)',
     ]);
     await user.selectOptions(projectSelect, snapshotValue);
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByText('Draft saved.')).toBeInTheDocument();
     expect(props.onSave).toHaveBeenCalledWith(expect.objectContaining({
@@ -153,13 +153,13 @@ describe('Lessons Learned draft editor', () => {
     expect(projectError).toHaveTextContent('Choose a current project or No project before saving.');
     expect(projectSelect).toHaveAttribute('aria-invalid', 'true');
 
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(projectSelect).toHaveFocus();
     expect(view.props.onSave).not.toHaveBeenCalled();
 
     await user.selectOptions(projectSelect, '');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByText('Draft saved.')).toBeInTheDocument();
     expect(view.props.onSave).toHaveBeenCalledWith(expect.objectContaining({
@@ -175,7 +175,7 @@ describe('Lessons Learned draft editor', () => {
     const title = screen.getByRole('textbox', { name: 'Title' });
     await user.clear(title);
     await user.type(title, 'Updated release handover');
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Draft saved');
     expect(props.onSave).toHaveBeenCalledWith({
@@ -200,7 +200,7 @@ describe('Lessons Learned draft editor', () => {
 
     expect(screen.getByRole('dialog', { name: 'Create lesson' })).toBeInTheDocument();
     await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Capture a lesson early');
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Draft saved');
     expect(props.onSave).toHaveBeenCalledWith(expect.objectContaining({
@@ -225,7 +225,7 @@ describe('Lessons Learned draft editor', () => {
       await user.selectOptions(select, value);
       await user.selectOptions(select, '');
     }
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByText('Draft saved.')).toBeInTheDocument();
     expect(props.onSave).toHaveBeenCalledWith(expect.objectContaining({
@@ -247,7 +247,7 @@ describe('Lessons Learned draft editor', () => {
     for (const label of ['Project category', 'Project phase', 'Lesson type']) {
       await user.selectOptions(screen.getByRole('combobox', { name: label }), '');
     }
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByText('Draft saved.')).toBeInTheDocument();
     expect(props.onSave).toHaveBeenCalledWith(expect.objectContaining({
@@ -264,7 +264,7 @@ describe('Lessons Learned draft editor', () => {
 
     const situation = screen.getByRole('textbox', { name: 'Situation observed' });
     await user.type(situation, 'The current release note was missing.');
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be saved');
     expect(situation).toHaveValue('The current release note was missing.');
@@ -275,7 +275,7 @@ describe('Lessons Learned draft editor', () => {
     const user = userEvent.setup();
     const { props } = renderEditor({ draft: { ...draft, projectId: null, projectName: null } });
 
-    await user.click(screen.getByRole('button', { name: 'Submit for PMO Review' }));
+    await user.click(screen.getByRole('button', { name: 'Submit for PMO review' }));
 
     const category = screen.getByRole('combobox', { name: 'Project category' });
     expect(category).toHaveAttribute('aria-invalid', 'true');
@@ -298,7 +298,7 @@ describe('Lessons Learned draft editor', () => {
       applicability: 'Use for releases with an operations handover.',
     } });
 
-    await user.click(screen.getByRole('button', { name: 'Submit for PMO Review' }));
+    await user.click(screen.getByRole('button', { name: 'Submit for PMO review' }));
 
     const rootCause = screen.getByRole('textbox', { name: 'Root cause' });
     expect(rootCause).toHaveAttribute('aria-invalid', 'true');
@@ -328,7 +328,7 @@ describe('Lessons Learned draft editor', () => {
       applicability: 'Use for releases with shared operational ownership.',
     }, onSubmit });
 
-    await user.click(screen.getByRole('button', { name: 'Submit for PMO Review' }));
+    await user.click(screen.getByRole('button', { name: 'Submit for PMO review' }));
 
     const situation = screen.getByRole('textbox', { name: 'Situation observed' });
     expect(await screen.findByText('Describe what happened before submitting.')).toBeInTheDocument();
@@ -358,30 +358,30 @@ describe('Lessons Learned draft editor', () => {
       onViewCurrent,
     });
 
-    await user.click(screen.getByRole('button', { name: 'Submit for PMO Review' }));
+    await user.click(screen.getByRole('button', { name: 'Submit for PMO review' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('no longer Open');
     expect(screen.getByRole('textbox', { name: 'Situation observed' })).toHaveValue('The handover omitted the current runbook.');
-    expect(screen.getByRole('button', { name: 'Save Draft' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Submit for PMO Review' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Submit for PMO review' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'View current lesson details and history' }));
     expect(onViewCurrent).toHaveBeenCalledWith(draft.id);
     expect(onSubmit).toHaveBeenCalledOnce();
   });
 
-  it('keeps a failed Save Draft available and blocks retries after LESSON_NOT_OPEN', async () => {
+  it('keeps a failed Save draft available and blocks retries after LESSON_NOT_OPEN', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockRejectedValueOnce(apiError(409, 'LESSON_NOT_OPEN'));
     renderEditor({ onSave });
     const title = screen.getByRole('textbox', { name: 'Title' });
     await user.clear(title);
     await user.type(title, 'Title kept after the lesson closes');
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('no longer Open');
     expect(title).toHaveValue('Title kept after the lesson closes');
-    expect(screen.getByRole('button', { name: 'Save Draft' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Submit for PMO Review' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Submit for PMO review' })).toBeDisabled();
     expect(onSave).toHaveBeenCalledOnce();
   });
 
@@ -395,13 +395,13 @@ describe('Lessons Learned draft editor', () => {
     const title = screen.getByRole('textbox', { name: 'Title' });
     await user.clear(title);
     await user.type(title, 'My unsaved title stays available');
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
     await user.click(await screen.findByRole('button', { name: 'Reload latest version' }));
     await user.click(screen.getByRole('button', { name: 'View current lesson details and history' }));
 
     expect(title).toHaveValue('My unsaved title stays available');
     expect(title).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Save Draft' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled();
     expect(onViewCurrent).toHaveBeenCalledWith(draft.id);
   });
 
@@ -416,7 +416,7 @@ describe('Lessons Learned draft editor', () => {
     await user.type(screen.getByRole('textbox', { name: 'Recommendation' }), 'Share the current runbook before release.');
     await user.type(screen.getByRole('textbox', { name: 'Applicability' }), 'Use for releases with an operations handover.');
 
-    await user.click(screen.getByRole('button', { name: 'Submit for PMO Review' }));
+    await user.click(screen.getByRole('button', { name: 'Submit for PMO review' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Lesson submitted for PMO review.');
     expect(props.onSubmit).toHaveBeenCalledWith(expect.objectContaining({
@@ -430,8 +430,8 @@ describe('Lessons Learned draft editor', () => {
       rootCause: null,
     }), 7);
     expect(screen.getByRole('textbox', { name: 'Title' })).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'Submit for PMO Review' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Save Draft' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Submit for PMO review' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument();
   });
 
   it('prevents a duplicate submit and field changes while submission is pending', async () => {
@@ -449,7 +449,7 @@ describe('Lessons Learned draft editor', () => {
       applicability: 'Use for releases with an operations handover.',
     };
     renderEditor({ draft: completeDraft, onSubmit });
-    const submitButton = screen.getByRole('button', { name: 'Submit for PMO Review' });
+    const submitButton = screen.getByRole('button', { name: 'Submit for PMO review' });
     const recommendation = screen.getByRole('textbox', { name: 'Recommendation' });
 
     await user.click(submitButton);
@@ -486,7 +486,7 @@ describe('Lessons Learned draft editor', () => {
     await user.clear(recommendation);
     await user.type(recommendation, 'Keep this recommendation if the request fails.');
 
-    await user.click(screen.getByRole('button', { name: 'Submit for PMO Review' }));
+    await user.click(screen.getByRole('button', { name: 'Submit for PMO review' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be submitted');
     expect(recommendation).toHaveValue('Keep this recommendation if the request fails.');
@@ -505,7 +505,7 @@ describe('Lessons Learned draft editor', () => {
     const title = screen.getByRole('textbox', { name: 'Title' });
     await user.clear(title);
     await user.type(title, 'My unsaved change');
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('changed after you opened it');
     expect(title).toHaveValue('My unsaved change');
@@ -532,7 +532,7 @@ describe('Lessons Learned draft editor', () => {
     const title = screen.getByRole('textbox', { name: 'Title' });
     await user.clear(title);
     await user.type(title, 'Unsaved title');
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
     await user.click(await screen.findByRole('button', { name: 'Reload latest version' }));
     await vi.waitFor(() => expect(onReload).toHaveBeenCalledOnce());
 
@@ -548,12 +548,12 @@ describe('Lessons Learned draft editor', () => {
     expect(screen.getByRole('textbox', { name: 'Situation observed' })).toBeEnabled();
   });
 
-  it('focuses the title and announces its validation error after an empty Save Draft', async () => {
+  it('focuses the title and announces its validation error after an empty Save draft', async () => {
     const user = userEvent.setup();
     const { props } = renderEditor({ draft: null });
     const title = screen.getByRole('textbox', { name: 'Title' });
 
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Enter a title to save this draft.');
     expect(title).toHaveFocus();
@@ -614,7 +614,8 @@ describe('Lessons Learned draft editor', () => {
     await user.click(screen.getByRole('button', { name: 'Open editor' }));
     expect(screen.getByRole('main')).toHaveAttribute('inert');
     const first = screen.getByRole('button', { name: 'Close editor' });
-    const last = screen.getByRole('button', { name: /^Close$/ });
+    const dialogButtons = within(screen.getByRole('dialog', { name: 'Edit lesson' })).getAllByRole('button');
+    const last = dialogButtons[dialogButtons.length - 1];
 
     first.focus();
     fireEvent.keyDown(first, { key: 'Tab', shiftKey: true });
@@ -622,7 +623,7 @@ describe('Lessons Learned draft editor', () => {
     fireEvent.keyDown(last, { key: 'Tab' });
     expect(first).toHaveFocus();
 
-    await user.click(last);
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog', { name: 'Edit lesson' })).not.toBeInTheDocument();
     expect(screen.getByRole('main')).not.toHaveAttribute('inert');
   });
@@ -653,7 +654,7 @@ describe('Lessons Learned draft editor', () => {
     expect(onCloseDirty).not.toHaveBeenCalled();
 
     // Backdrop click is ignored while saving
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
     await user.click(dirtyDialog);
     expect(onCloseDirty).not.toHaveBeenCalled();
 

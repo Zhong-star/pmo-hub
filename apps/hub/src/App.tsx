@@ -7,6 +7,7 @@ import {
   ArrowRightIcon,
   BookOpenIcon,
   BriefcaseIcon,
+  HomeIcon,
   LayersIcon,
   UserIcon,
 } from '../../shared-ui/src/Icons';
@@ -158,6 +159,10 @@ export function App() {
             open={isModuleMenuOpen}
             onToggle={() => setIsModuleMenuOpen((open) => !open)}
           >
+            <a href="/" aria-current="page" onClick={() => setIsModuleMenuOpen(false)}>
+              <HomeIcon size={17} />
+              <span>Home</span>
+            </a>
             {hubCatalogConfig.filter((module) => module.enabled).map((module) => (
               <a key={module.code} href={module.route} onClick={() => setIsModuleMenuOpen(false)}>
                 {moduleIcon(module.code, 17)}
@@ -168,14 +173,14 @@ export function App() {
         )}
         <main className={activeUser ? 'workspace-panel' : 'page-content'} tabIndex={activeUser ? 0 : undefined}>
           <section className={`welcome-card${activeUser ? ' catalog-page' : ''}`} aria-labelledby="page-title">
-            <h1 id="page-title" className={activeUser ? 'sr-only' : undefined}>Welcome to PMO Hub</h1>
-
-            {activeUser && (
+            {activeUser ? (
               <div className="hub-workspace-header">
                 <div className="profile-bar" aria-live="polite">
-                  <h2>Welcome, {activeUser.displayName}</h2>
+                  <h1 id="page-title">Welcome, {activeUser.displayName}</h1>
                 </div>
               </div>
+            ) : (
+              <h1 id="page-title">Welcome to PMO Hub</h1>
             )}
 
             {!activeUser && (
@@ -270,7 +275,7 @@ export function App() {
               </section>
             )}
           </section>
-          <footer>Local development</footer>
+          <footer className="environment-note">Local development environment</footer>
         </main>
       </div>
     </div>

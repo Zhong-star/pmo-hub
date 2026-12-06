@@ -178,6 +178,7 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
           </button>
         </div>
       )}
+      <div className={`request-browse${selectedRequestId ? ' request-browse--with-detail' : ''}`}>
       <RequestCollection
         localUserId={localUserId}
         role={role}
@@ -202,6 +203,7 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
         onNotice={setNotice}
         onWithdrawn={onWithdrawn}
       />
+      </div>
       <RequestAudit localUserId={localUserId} requestId={auditRequestId} onClose={closeAudit} onAccessDenied={onAccessDenied} />
       <SubmissionHistory
         localUserId={localUserId}

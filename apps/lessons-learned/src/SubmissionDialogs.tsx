@@ -6,6 +6,8 @@ import { LessonCommentsSection } from './LessonCommentsSection';
 import { useDialogBackdropClose, useDialogFocus } from './useDialogFocus';
 import './DraftEditor.css';
 
+import { formatTimestamp } from '../../shared-ui/src/format';
+import { lessonStatusClass, lessonStatusLabel } from './labels';
 type CancelLessonDialogProps = {
   draft: LessonDraft;
   onClose: () => void;
@@ -40,12 +42,7 @@ function getApiErrorCode(error: unknown): string | null {
 }
 
 function formatTimestampUtc(value: string): string {
-  const formatted = new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(value));
-  return `${formatted} UTC`;
+  return formatTimestamp(value);
 }
 
 export function CancelLessonDialog({ draft, onClose, onReload, onConfirm, onRegisterNavigationCloseRequest }: CancelLessonDialogProps) {
@@ -161,15 +158,15 @@ export function CancelLessonDialog({ draft, onClose, onReload, onConfirm, onRegi
       <form className="draft-editor-form" noValidate onSubmit={(event) => void confirmCancellation(event)}>
         <div className="draft-editor-heading">
           <div className="draft-editor-heading__meta">
-            <p className="draft-editor-eyebrow">Draft #{currentDraft.id} · Open</p>
             <h2 id="cancel-lesson-title">Cancel lesson</h2>
+            <p className="draft-editor-meta">Draft #{currentDraft.id} · Open</p>
           </div>
           <button className="draft-editor-close" type="button" aria-label="Close cancellation" disabled={isCancelling || isReloading} onClick={requestClose}>
             <XIcon size={18} />
           </button>
         </div>
         <div className="draft-editor-body">
-          <p id="cancel-lesson-explanation">This will archive “{currentDraft.title}”. The lesson will stay in My Submissions as read-only.</p>
+          <p id="cancel-lesson-explanation">This will archive “{currentDraft.title}”. The lesson will stay in My submissions as read-only.</p>
           <div className="draft-editor-field">
             <div className="draft-editor-field-header">
               <label htmlFor="lesson-cancellation-reason">Reason for cancellation</label>
@@ -205,7 +202,7 @@ export function CancelLessonDialog({ draft, onClose, onReload, onConfirm, onRegi
         </div>
         <div className="draft-editor-actions">
           <button className="draft-editor-secondary" type="button" disabled={isCancelling || isReloading} onClick={requestClose}>Keep draft</button>
-          <button className="draft-editor-primary" type="submit" disabled={isCancelling || isReloading || hasVersionConflict || !isDraftOpen}>
+          <button className="draft-editor-primary draft-editor-danger" type="submit" disabled={isCancelling || isReloading || hasVersionConflict || !isDraftOpen}>
             {isCancelling ? 'Cancelling…' : 'Confirm cancellation'}
           </button>
         </div>
@@ -336,15 +333,15 @@ export function RejectLessonDialog({ draft, onClose, onReload, onConfirm, onRegi
       <form className="draft-editor-form" noValidate onSubmit={(event) => void confirmRejection(event)}>
         <div className="draft-editor-heading">
           <div className="draft-editor-heading__meta">
-            <p className="draft-editor-eyebrow">Lesson #{currentDraft.id} · PMO Evaluation</p>
             <h2 id="reject-lesson-title">Reject lesson</h2>
+            <p className="draft-editor-meta">Lesson #{currentDraft.id} · PMO evaluation</p>
           </div>
           <button className="draft-editor-close" type="button" aria-label="Close rejection" disabled={isRejecting || isReloading} onClick={requestClose}>
             <XIcon size={18} />
           </button>
         </div>
         <div className="draft-editor-body">
-          <p id="reject-lesson-explanation">This will archive “{currentDraft.title}”. The author can read the reason in My Submissions.</p>
+          <p id="reject-lesson-explanation">This will archive “{currentDraft.title}”. The author can read the reason in My submissions.</p>
           <div className="draft-editor-field">
             <div className="draft-editor-field-header">
               <label htmlFor="lesson-rejection-reason">Reason for rejection</label>
@@ -380,7 +377,7 @@ export function RejectLessonDialog({ draft, onClose, onReload, onConfirm, onRegi
         </div>
         <div className="draft-editor-actions">
           <button className="draft-editor-secondary" type="button" disabled={isRejecting || isReloading} onClick={requestClose}>Keep review</button>
-          <button className="draft-editor-primary" type="submit" disabled={isRejecting || isReloading || hasVersionConflict || !isAwaitingEvaluation}>
+          <button className="draft-editor-primary draft-editor-danger" type="submit" disabled={isRejecting || isReloading || hasVersionConflict || !isAwaitingEvaluation}>
             {isRejecting ? 'Rejecting…' : 'Confirm rejection'}
           </button>
         </div>
@@ -401,6 +398,8 @@ type LessonSubmissionDetailsDialogProps = {
   onRetry: () => void;
   onClose: () => void;
   onReturn?: (lesson: LessonDetails) => void;
+  /** Opens the rejection confirmation. Only the evaluation queue passes it. */
+  onReject?: (lesson: LessonDetails) => void;
   canApprove?: boolean;
   onApprove?: (lesson: LessonDetails) => void;
   canClose?: boolean;
@@ -426,6 +425,7 @@ export function LessonSubmissionDetailsDialog({
   onRetry,
   onClose,
   onReturn,
+  onReject,
   canApprove = false,
   onApprove,
   canClose = false,
@@ -456,13 +456,13 @@ export function LessonSubmissionDetailsDialog({
   const backdropHandlers = useDialogBackdropClose(requestClose);
 
   const metadataItems: Array<{ label: string; value: string; isStatus?: boolean; isAuthor?: boolean }> = lesson ? [
-    { label: 'Status', value: lesson.status, isStatus: true },
+    { label: 'Status', value: lessonStatusLabel(lesson.status), isStatus: true },
     { label: 'Lesson type', value: lesson.lessonType ?? 'Not provided' },
     { label: 'Project', value: lesson.projectName ?? 'No project' },
     { label: 'Project category', value: lesson.projectCategory ?? 'Not provided' },
     { label: 'Project phase', value: lesson.projectPhase ?? 'Not provided' },
     { label: 'Author', value: lesson.authorName ?? lesson.authorId, isAuthor: true },
-    { label: 'Updated by', value: lesson.updatedBy },
+    { label: 'Updated by', value: lesson.updatedByName ?? lesson.updatedBy },
   ] : [];
 
   const narrativeItems: Array<{ label: string; value: string; highlight?: boolean }> = lesson ? [
@@ -480,7 +480,7 @@ export function LessonSubmissionDetailsDialog({
   ] : [];
 
   const hasFooterActions = Boolean(
-    (lesson && lesson.status === 'PMOEvaluation' && onReturn)
+    (lesson && lesson.status === 'PMOEvaluation' && (onReturn || onReject))
     || (canApprove && lesson?.status === 'PMOEvaluation' && onApprove)
     || (canEdit && onEdit)
     || (canClose && lesson?.status === 'Approved' && onCloseLesson),
@@ -507,8 +507,8 @@ export function LessonSubmissionDetailsDialog({
       <div className="draft-editor-form">
         <div className="draft-editor-heading">
           <div className="draft-editor-heading__meta">
-            <p className="draft-editor-eyebrow">{isLibrarySurface ? 'Published lesson' : 'Lesson'} #{lesson?.id ?? lessonId}</p>
             <h2 id="lesson-details-title">{isLibrarySurface ? 'Published lesson details' : 'Lesson details'}</h2>
+            <p className="draft-editor-meta">{isLibrarySurface ? 'Published lesson' : 'Lesson'} #{lesson?.id ?? lessonId}</p>
           </div>
           <button ref={closeRef} className="draft-editor-close" type="button" aria-label={isLibrarySurface ? 'Close published lesson details' : 'Close lesson details'} onClick={requestClose}>
             <XIcon size={18} />
@@ -562,7 +562,7 @@ export function LessonSubmissionDetailsDialog({
                     <div key={item.label}>
                       <dt>{item.label}</dt>
                       {item.isStatus ? (
-                        <dd className={getLessonStatusClass(lesson.status)}>{item.value}</dd>
+                        <dd className={lessonStatusClass(lesson.status)}>{item.value}</dd>
                       ) : (
                         <dd>
                           {item.isAuthor && onOpenAuthorProfile ? (
@@ -610,8 +610,8 @@ export function LessonSubmissionDetailsDialog({
                   <ol>
                     {lesson.history.map((event) => (
                       <li key={event.id}>
-                        <p><strong>{event.eventType}</strong> · {event.previousStatus ? `${event.previousStatus} → ` : ''}{event.newStatus}</p>
-                        <p>{event.actorId} · <time dateTime={event.occurredAt}>{formatTimestampUtc(event.occurredAt)}</time></p>
+                        <p><strong>{event.eventType}</strong> · {event.previousStatus ? `${lessonStatusLabel(event.previousStatus)} → ` : ''}{lessonStatusLabel(event.newStatus)}</p>
+                        <p>{event.actorName ?? event.actorId} · <time dateTime={event.occurredAt}>{formatTimestampUtc(event.occurredAt)}</time></p>
                         {event.reason && <p>{getHistoryReasonLabel(event.eventType)}: {event.reason}</p>}
                       </li>
                     ))}
@@ -633,6 +633,16 @@ export function LessonSubmissionDetailsDialog({
         </div>
         {hasFooterActions && (
           <div className="draft-editor-actions">
+            {canClose && lesson?.status === 'Approved' && onCloseLesson && (
+              <button className="draft-editor-secondary draft-editor-actions__leading" type="button" onClick={() => onCloseLesson(lesson)}>
+                Close this lesson…
+              </button>
+            )}
+            {lesson && lesson.status === 'PMOEvaluation' && onReject && (
+              <button className="draft-editor-secondary draft-editor-danger-outline draft-editor-actions__leading" type="button" onClick={() => onReject(lesson)}>
+                Reject…
+              </button>
+            )}
             {lesson && lesson.status === 'PMOEvaluation' && onReturn && (
               <button className="draft-editor-secondary" type="button" onClick={() => onReturn(lesson)}>
                 Return for changes
@@ -646,11 +656,6 @@ export function LessonSubmissionDetailsDialog({
             {canEdit && onEdit && (
               <button className="draft-editor-primary" type="button" onClick={onEdit}>Edit lesson</button>
             )}
-            {canClose && lesson?.status === 'Approved' && onCloseLesson && (
-              <button className="draft-editor-primary" type="button" onClick={() => onCloseLesson(lesson)}>
-                Close lesson
-              </button>
-            )}
           </div>
         )}
       </div>
@@ -659,13 +664,6 @@ export function LessonSubmissionDetailsDialog({
   );
 }
 
-function getLessonStatusClass(status: LessonDetails['status']): string {
-  if (status === 'Approved') return 'lesson-status-pill lesson-status-pill--approved';
-  if (status === 'PMOEvaluation') return 'lesson-status-pill lesson-status-pill--evaluation';
-  if (status === 'Closed') return 'lesson-status-pill lesson-status-pill--closed';
-  if (status === 'Archived') return 'lesson-status-pill lesson-status-pill--archived';
-  return 'lesson-status-pill lesson-status-pill--open';
-}
 
 function getHistoryReasonLabel(eventType: string): string {
   switch (eventType) {

@@ -10,21 +10,34 @@ export interface HubHeaderProps {
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
   actions?: ReactNode;
+  /** Module the page belongs to, shown beside the PMO Hub link. */
+  moduleName?: string;
+  /** Readable role of the current person in that module, shown as a quiet tag. */
+  roleName?: string;
 }
 
-export function HubHeader({ profileName, onChangeProfile, theme, onThemeChange, actions }: HubHeaderProps) {
+export function HubHeader({ profileName, onChangeProfile, theme, onThemeChange, actions, moduleName, roleName }: HubHeaderProps) {
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const profileMenuTrigger = useRef<HTMLButtonElement>(null);
   const canChangeProfile = Boolean(profileName && onChangeProfile);
 
   return (
     <header className="hub-header">
+      <div className="hub-header__left">
       <a className="hub-header__brand" href="/" aria-label="PMO Hub">
         <span className="hub-header__mark" aria-hidden="true">
           <HubMarkIcon size={16} />
         </span>
         <span>PMO Hub</span>
       </a>
+      {moduleName && (
+        <p className="hub-header__module">
+          <span className="hub-header__module-separator" aria-hidden="true">/</span>
+          <span className="hub-header__module-name">{moduleName}</span>
+          {roleName && <span className="hub-header__role">{roleName}</span>}
+        </p>
+      )}
+      </div>
 
       <div className="hub-header__right">
         <ThemeToggle className="hub-header__theme-toggle" theme={theme} onThemeChange={onThemeChange} />

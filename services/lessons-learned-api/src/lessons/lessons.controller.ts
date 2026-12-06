@@ -170,7 +170,7 @@ export class LessonsController {
 
   @Get('pmo-drafts')
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'List module lessons for PMO Drafts, optionally filtered by author, project, type, status, and search' })
+  @ApiOperation({ summary: 'List module lessons for PMO drafts, optionally filtered by author, project, type, status, and search' })
   @ApiSecurity(localProfileScheme)
   @ApiQuery({ name: 'authorId', required: false, type: String, description: 'Author profile ID.' })
   @ApiQuery({ name: 'status', required: false, enum: LESSON_STATUSES })
@@ -283,7 +283,7 @@ export class LessonsController {
 
   @Get('library/projects')
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'List project snapshots used by published Lessons Library entries' })
+  @ApiOperation({ summary: 'List project snapshots used by published Lessons library entries' })
   @ApiSecurity(localProfileScheme)
   @ApiOkResponse({ type: [LessonProjectResponse] })
   @ApiResponse({ status: 401, description: 'A local Hub profile must be selected.' })

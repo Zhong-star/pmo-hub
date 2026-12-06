@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { PageHeader } from '../../shared-ui/src/PageHeader';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import {
@@ -23,7 +24,7 @@ import {
   type CapacityFilters,
   type CapacityHistoryEvent,
 } from './capacityApi';
-import { ModalDialog } from './ModalDialog';
+import { ModalDialog } from '../../shared-ui/src/ModalDialog';
 import { CapacityComparison } from './CapacityComparison';
 import './CapacityWorkspace.css';
 
@@ -351,16 +352,17 @@ export function CapacityWorkspace({ localUserId, canCorrectPast, onAccessDenied 
 
   return (
     <section className="capacity-workspace" aria-labelledby="capacity-title">
-      <div className="capacity-heading">
-        <div>
-          <h2 id="capacity-title">Capacity</h2>
-          <p className="capacity-intro">Compare weekly planned work with capacity, and maintain internal and third-party FTE capacity by group, resource profile, and effective date.</p>
-        </div>
-        <button className="primary-button ui-inline-btn" type="button" aria-haspopup="dialog" onClick={openCreate}>
-          <PlusIcon size={16} />
-          <span>Add capacity</span>
-        </button>
-      </div>
+      <PageHeader
+        titleId="capacity-title"
+        title="Capacity"
+        description="Compare weekly planned work with capacity, and maintain internal and third-party FTE capacity by group, resource profile, and effective date."
+        actions={(
+          <button className="primary-button ui-inline-btn" type="button" aria-haspopup="dialog" onClick={openCreate}>
+            <PlusIcon size={16} />
+            <span>Add capacity</span>
+          </button>
+        )}
+      />
 
       {notice && <p className="inline-success" role="status">{notice}</p>}
 
@@ -458,8 +460,8 @@ export function CapacityWorkspace({ localUserId, canCorrectPast, onAccessDenied 
                 {formState.errors.reason && <small id="capacity-reason-error" className="field-error">{formState.errors.reason.message}</small>}
               </label>
               <div className="capacity-form-actions">
-                <button className="danger-button" type="button" onClick={() => void confirmRemoval()} disabled={formBusy}>Remove capacity</button>
                 <button className="secondary-button" type="button" onClick={closeEditor} disabled={formBusy}>Keep capacity</button>
+                <button className="danger-solid-button" type="button" onClick={() => void confirmRemoval()} disabled={formBusy}>Remove capacity</button>
               </div>
             </div>
           ) : (
