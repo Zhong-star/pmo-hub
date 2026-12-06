@@ -61,6 +61,8 @@ async function installSelectionFixtures(page: Page) {
   await page.route(`${apiRoot}/notifications**`, async (route) => route.fulfill({
     json: { items: [], page: { nextCursor: null, limit: 50 } },
   }));
+  // Registered first, so a test's own submissions handler answers it unless that handler falls back.
+  await page.route(`${apiRoot}/submissions/open-failures`, async (route) => route.fulfill({ json: { openFailures: 0 } }));
 }
 
 function dateAfter(days: number) {
@@ -891,6 +893,10 @@ test('dismisses a failed batch line after a confirmation stacked over the drawer
       await route.fulfill({ json: { items: [failingBatch(), cleanBatch], page: emptyPage } });
       return;
     }
+    if (url.pathname.endsWith('/submissions/open-failures')) {
+      await route.fulfill({ json: { openFailures: openFailures() } });
+      return;
+    }
     if (url.pathname.endsWith('/submissions/batch-failing/lines')) {
       await route.fulfill({ json: { items: lines, page: emptyPage } });
       return;
@@ -985,4 +991,84 @@ test('dismisses a failed batch line after a confirmation stacked over the drawer
   await expect(closed.getByText('Dismissed', { exact: true })).toBeVisible();
   const colors = await closed.evaluate((element) => ({ color: getComputedStyle(element).color, background: getComputedStyle(element).backgroundColor }));
   expect(colors.color).not.toBe(colors.background);
+});
+
+test('warns about open failures on the Requests tab, counts them on the Batches tab, and updates after Dismiss', async ({ page }) => {
+  await installSelectionFixtures(page);
+  const conditions = { initiativeId: initiative.id, category: 'EXECUTION_PROJECT', groupId: group.id, resourceProfileId: profile.id, startDate: dateAfter(2), endDate: dateAfter(9) };
+  const lines: Array<Record<string, unknown>> = [
+    { id: 'line-open-1', attemptKey: 'attempt-open-1', submittedConditions: { ...conditions, weeklyHours: 0.04 }, status: 'FAILED', version: 2, problem: { code: 'INVALID_WEEKLY_HOURS', message: 'Weekly hours must round to at least 0.1.' } },
+    { id: 'line-open-2', attemptKey: 'attempt-open-2', submittedConditions: { ...conditions, weeklyHours: 40.04 }, status: 'FAILED', version: 2, problem: { code: 'INVALID_WEEKLY_HOURS', message: 'Weekly hours must be 40 or less.' } },
+    { id: 'line-received', attemptKey: 'attempt-received', submittedConditions: { ...conditions, weeklyHours: 4 }, status: 'RECEIVED', version: 1 },
+    { id: 'line-processing', attemptKey: 'attempt-processing', submittedConditions: { ...conditions, weeklyHours: 8 }, status: 'PROCESSING', version: 1 },
+  ];
+  // The server counts only definitive failures without closure; received and processing lines never count.
+  const openFailures = () => lines.filter((line) => line.status === 'FAILED' && !line.closure).length;
+  const batch = () => ({ id: 'batch-open', receivedAt: '2026-11-21T12:00:00Z', lineCount: 4, counts: { received: 1, processing: 1, succeeded: 0, failed: 2 }, openFailures: openFailures() });
+  let totalRequests = 0;
+  await page.route(`${apiRoot}/submissions**`, async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === 'PATCH') {
+      const line = lines.find((item) => url.pathname.endsWith(`/lines/${String(item.id)}`))!;
+      Object.assign(line, { closure: 'dismissed', closedAt: '2026-11-22T10:00:00Z', version: Number(line.version) + 1 });
+      await route.fulfill({ headers: { etag: `"${String(line.version)}"` }, json: line });
+      return;
+    }
+    if (url.pathname.endsWith('/submissions/open-failures')) {
+      totalRequests += 1;
+      await route.fulfill({ json: { openFailures: openFailures() } });
+      return;
+    }
+    if (url.pathname.endsWith('/submissions/batch-open/lines')) {
+      await route.fulfill({ json: { items: lines, page: emptyPage } });
+      return;
+    }
+    if (url.pathname.endsWith('/submissions/batch-open')) {
+      await route.fulfill({ json: batch() });
+      return;
+    }
+    await route.fulfill({ json: { items: [batch()], page: emptyPage } });
+  });
+
+  await openAsUser(page, false);
+  const requestsPanel = page.getByRole('tabpanel', { name: 'Requests' });
+  const notice = requestsPanel.getByRole('status').filter({ hasText: 'need your attention' });
+  await expect(notice).toHaveText(/^2 batch lines failed and need your attention\./);
+  const batchesTab = page.getByRole('tab', { name: 'Batches, 2 open failures', exact: true });
+  await expect(batchesTab).toBeVisible();
+  await expect(batchesTab).toHaveAttribute('aria-selected', 'false');
+  await expect(batchesTab).toContainText('2');
+
+  // The action is a 44 px target with a visible keyboard focus ring, and opens the Batches tab.
+  const review = notice.getByRole('button', { name: 'Review batches' });
+  expect((await review.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await review.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(review).toBeFocused();
+  expect(Number.parseFloat(await review.evaluate((button) => getComputedStyle(button).outlineWidth))).toBeGreaterThanOrEqual(2);
+  await page.keyboard.press('Enter');
+  await expect(batchesTab).toHaveAttribute('aria-selected', 'true');
+  await expect(batchesTab).toBeFocused();
+  await expect(page).toHaveURL(/[?&]tab=batches(&|$)/);
+  await expect(page.getByRole('status').filter({ hasText: 'need your attention' })).toHaveCount(0);
+
+  // Dismissing a line lowers the count without a reload; the last one removes the count.
+  const drawer = await openBatchDrawer(page);
+  const requestsBeforeDismiss = totalRequests;
+  await drawer.getByRole('button', { name: 'Dismiss batch line 1' }).click();
+  await page.getByRole('dialog', { name: 'Dismiss batch line 1?' }).getByRole('button', { name: 'Dismiss line' }).click();
+  await expect(page.getByRole('tab', { name: 'Batches, 1 open failure', exact: true })).toBeVisible();
+  expect(totalRequests).toBeGreaterThan(requestsBeforeDismiss);
+  await drawer.getByRole('button', { name: 'Dismiss batch line 2' }).click();
+  await page.getByRole('dialog', { name: 'Dismiss batch line 2?' }).getByRole('button', { name: 'Dismiss line' }).click();
+  await expect(page.getByRole('tab', { name: 'Batches', exact: true })).toBeVisible();
+  await expect(page.locator('.request-workspace-tab-count')).toHaveCount(0);
+
+  // Without open failures the Requests tab shows no notice.
+  await page.getByRole('button', { name: 'Close batch' }).click();
+  await page.getByRole('tab', { name: 'Requests', exact: true }).click();
+  await expect(requestsPanel).toBeVisible();
+  await expect(page.getByText(/need(s)? your attention/)).toHaveCount(0);
 });

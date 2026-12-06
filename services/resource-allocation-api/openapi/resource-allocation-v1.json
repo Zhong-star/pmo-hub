@@ -3011,6 +3011,81 @@
         ]
       }
     },
+    "/api/resource-allocation/v1/submissions/open-failures": {
+      "get": {
+        "operationId": "ResourceAllocationSubmissionController_countOpenFailures",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenSubmissionFailuresResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A local Hub profile is required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "example": "LocalProfile realm=\"Tech Resource Allocation\""
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An active Resource Allocation person record is required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected server error occurred.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The Resource Allocation database is unavailable.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "localProfile": []
+          }
+        ],
+        "summary": "Count the current user’s open batch line failures across all batches",
+        "tags": [
+          "Tech Resource Allocation submissions"
+        ]
+      }
+    },
     "/api/resource-allocation/v1/submissions/{id}/lines": {
       "get": {
         "operationId": "ResourceAllocationSubmissionController_listLines",
@@ -11306,6 +11381,19 @@
         "required": [
           "items",
           "page"
+        ]
+      },
+      "OpenSubmissionFailuresResponseDto": {
+        "type": "object",
+        "properties": {
+          "openFailures": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Distinct batch lines of the current requester that failed definitively and have no closure (ADR-028). Received, processing, succeeded, dismissed and retried lines do not count."
+          }
+        },
+        "required": [
+          "openFailures"
         ]
       },
       "ResourceRequestConditionsDto": {

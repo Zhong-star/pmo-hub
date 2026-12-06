@@ -229,6 +229,22 @@ export class ResourceAllocationSubmissionService {
     };
   }
 
+  /** Total open failures of the current requester across all of their batches (ADR-028). */
+  async countOpenFailures(localUserId: string | undefined) {
+    const actor = await this.requireActiveRequesterOutsideTransaction(localUserId);
+    try {
+      const rows = await this.dataSource.query(
+        `SELECT count(*)::integer AS open_failures
+         FROM resource_submission_lines AS line
+         WHERE line.requester_id = $1 AND ${openFailurePredicate}`,
+        [actor.id],
+      ) as Array<{ open_failures: number }>;
+      return { openFailures: Number(rows[0]?.open_failures ?? 0) };
+    } catch (error) {
+      throw translateResourceAllocationDatabaseError(error);
+    }
+  }
+
   /**
    * Closes an open definitive failure as dismissed (ADR-028). Dismissal is final. A line of another
    * requester is reported as not found, like the other submission resources.

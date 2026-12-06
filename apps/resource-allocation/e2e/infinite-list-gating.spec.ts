@@ -192,6 +192,10 @@ test('gates Request batches Load more and Try again buttons during active fetche
       await route.fulfill({ json: { items: [], page: emptySelectionPage } });
       return;
     }
+    if (url.pathname.endsWith('/submissions/open-failures')) {
+      await route.fulfill({ json: { openFailures: 0 } });
+      return;
+    }
     if (!url.pathname.endsWith('/submissions')) {
       await route.fulfill({ json: submissionItem('sub-1') });
       return;

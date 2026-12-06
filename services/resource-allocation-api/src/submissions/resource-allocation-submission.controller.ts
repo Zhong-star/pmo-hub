@@ -51,6 +51,7 @@ import { ResourceRequestAuditEventResponseDto } from '../requests/request.dto';
 import { ResourceAllocationSubmissionService } from './resource-allocation-submission.service';
 import {
   CreateResourceSubmissionRequestDto,
+  OpenSubmissionFailuresResponseDto,
   ResourceSubmissionCollectionResponseDto,
   ResourceSubmissionLineResponseDto,
   ResourceSubmissionLineCollectionResponseDto,
@@ -111,6 +112,16 @@ export class ResourceAllocationSubmissionController {
     @Query('cursor') cursor?: string,
   ) {
     return this.submissionService.list(localUserId, { limit, cursor });
+  }
+
+  // Declared before ':id' so the literal path is not parsed as a batch id.
+  @Get('open-failures')
+  @ApiOperation({ summary: 'Count the current user’s open batch line failures across all batches' })
+  @ApiSecurity('localProfile')
+  @ApiOkResponse({ type: OpenSubmissionFailuresResponseDto })
+  @ApiForbiddenResponse({ description: 'An active Resource Allocation person record is required.' })
+  countOpenFailures(@Headers(localProfileHeader) localUserId: string | undefined) {
+    return this.submissionService.countOpenFailures(localUserId);
   }
 
   @Get(':id/lines')

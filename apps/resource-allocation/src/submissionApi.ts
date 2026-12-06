@@ -31,6 +31,12 @@ export type SubmissionProblem = NonNullable<SubmissionLine['problem']>;
 export type SubmissionLineStatus = SubmissionLine['status'];
 export type SubmittedConditions = SubmissionLine['submittedConditions'];
 export type SubmissionReceipt = ApiResponse<'/api/resource-allocation/v1/submissions', 'post'>;
+export type OpenSubmissionFailures = ApiResponse<'/api/resource-allocation/v1/submissions/open-failures', 'get'>;
+
+/** Requester-wide open failure total. Under SUBMISSIONS_QUERY_ROOT so dismissals and new batches refresh it. */
+export function openSubmissionFailuresQueryKey(localUserId: string) {
+  return [...SUBMISSIONS_QUERY_ROOT, localUserId, 'open-failures'] as const;
+}
 
 export class SubmissionRequestError extends ResourceAllocationApiError {
   constructor(status: number | null, problem: ApiProblem | null) {
@@ -67,6 +73,18 @@ export async function getSubmissionCollection(localUserId: string, cursor: strin
     const response = await api.get<SubmissionCollection>(`${API_ROOT}/submissions`, {
       headers: headers(localUserId),
       params: { limit: 50, ...(cursor ? { cursor } : {}) } satisfies ApiQuery<'/api/resource-allocation/v1/submissions', 'get'>,
+    });
+    return response.data;
+  } catch (error) {
+    return throwRequestError(error);
+  }
+}
+
+/** Lines of the current requester that failed definitively and were neither dismissed nor retried (ADR-028). */
+export async function getOpenSubmissionFailures(localUserId: string): Promise<OpenSubmissionFailures> {
+  try {
+    const response = await api.get<OpenSubmissionFailures>(`${API_ROOT}/submissions/open-failures`, {
+      headers: headers(localUserId),
     });
     return response.data;
   } catch (error) {

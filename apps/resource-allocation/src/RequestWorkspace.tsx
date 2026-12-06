@@ -15,6 +15,7 @@ import { RequestCollection } from './request-workspace/RequestCollection';
 import { RequestDetail } from './request-workspace/RequestDetail';
 import { batchRow, SubmissionHistory } from './request-workspace/SubmissionHistory';
 import { BatchDrawer } from './request-workspace/BatchDrawer';
+import { OpenFailuresNotice, openFailuresTabLabel, useOpenFailureCount } from './request-workspace/OpenFailures';
 
 interface RequestWorkspaceProps {
   localUserId: string;
@@ -140,6 +141,7 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
   const [notice, setNotice] = useState('');
   const [detailUnavailable, setDetailUnavailable] = useState(false);
   const [listRefreshFailed, setListRefreshFailed] = useState(false);
+  const openFailureCount = useOpenFailureCount(localUserId);
   /** Where focus goes when the request drawer closes: the originating row, or the audit after a withdrawal. */
   const drawerReturnTarget = useRef<{ requestId: string | null; toAudit: boolean }>({ requestId: selectedRequestId, toAudit: false });
   const handleDetailNotFound = useCallback(() => {
@@ -217,6 +219,19 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
       setDetailUnavailable(false);
       setBatchUnavailable(false);
       updateTabUrl(tab);
+    });
+  }
+
+  function reviewOpenFailures() {
+    guardNavigation(() => {
+      // The notice unmounts with the Requests panel, so focus moves to the tab that now shows the failures.
+      flushSync(() => {
+        setActiveTab('batches');
+        setDetailUnavailable(false);
+        setBatchUnavailable(false);
+      });
+      updateTabUrl('batches');
+      document.getElementById('request-workspace-tab-batches')?.focus();
     });
   }
 
@@ -395,8 +410,12 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
             tabIndex={activeTab === tab.id ? 0 : -1}
             onKeyDown={handleTabListKeyDown}
             onClick={() => selectTab(tab.id)}
+            aria-label={tab.id === 'batches' && openFailureCount > 0 ? openFailuresTabLabel(openFailureCount) : undefined}
           >
             {tab.label}
+            {tab.id === 'batches' && openFailureCount > 0 && (
+              <span className="request-workspace-tab-count" aria-hidden="true">{openFailureCount}</span>
+            )}
           </button>
         ))}
       </div>
@@ -409,6 +428,7 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
       >
         {activeTab === 'requests' && (
           <>
+            <OpenFailuresNotice count={openFailureCount} onReview={reviewOpenFailures} />
             {detailUnavailable && (
               <p className="inline-warning" role="alert">{DETAIL_UNAVAILABLE_NOTICE}</p>
             )}

@@ -122,6 +122,10 @@ async function addVisualDataRoutes(page: import('@playwright/test').Page) {
       await route.fulfill({ json: batch });
       return;
     }
+    if (path.endsWith('/submissions/open-failures')) {
+      await route.fulfill({ json: { openFailures: 1 } });
+      return;
+    }
     await route.fulfill({ json: { items: [batch], page: emptyPage } });
   });
   await page.route(`${apiRoot}/request-queues/**`, async (route) => {
@@ -262,6 +266,15 @@ test('keeps all workspace areas and notifications menu readable in both themes a
 
       if (area.page === 'requests') {
         await expect(page.getByRole('button', { name: /ITDM-84 · Platform reliability/ })).toBeVisible();
+        // The open failure notice and the Batches tab count stay readable in both themes.
+        const failureNotice = page.locator('.open-failures-notice');
+        await expect(failureNotice).toContainText('1 batch line failed and needs your attention.');
+        await expect(page.getByRole('tab', { name: 'Batches, 1 open failure' })).toBeVisible();
+        for (const element of [failureNotice, page.locator('.request-workspace-tab-count')]) {
+          const colors = await element.evaluate((node) => ({ foreground: getComputedStyle(node).color, background: getComputedStyle(node).backgroundColor }));
+          expect(contrastRatio(colors.foreground, colors.background)).toBeGreaterThanOrEqual(4.5);
+        }
+        expect((await failureNotice.getByRole('button', { name: 'Review batches' }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
       }
       if (area.page === 'request-queues') {
         await expect(page.locator(`#resource-request-${requestId}`)).toBeVisible();
