@@ -371,7 +371,19 @@ h1 {
 .submission-composer-list .empty-state { background: var(--surface); }
 .submission-card-actions, .submission-editor-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .submission-editor-actions { margin-top: 16px; }
-.submission-editor-actions .primary-button { flex: 1; }
+.submission-editor-actions { justify-content: flex-end; }
+/* Add request line: always visibly the composer's action; solid once the line has content. */
+.accent-outline-button { display: inline-flex; min-height: var(--control-height); align-items: center; justify-content: center; padding: 0 16px; border: 1px solid var(--link); border-radius: var(--button-radius); background: var(--accent-soft); color: var(--link); font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+.accent-outline-button:hover:not(:disabled) { background: var(--surface); }
+.accent-outline-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.accent-outline-button:disabled { cursor: not-allowed; opacity: .65; }
+.submission-card-actions { flex-wrap: nowrap; gap: 4px; }
+.submission-composer-list .submission-result-topline { flex-wrap: nowrap; }
+/* Edit / Remove a request line: 44px icon buttons, the name lives in aria-label and the tooltip. */
+.line-icon-button { display: inline-flex; width: var(--control-height); height: var(--control-height); flex: none; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--surface); color: var(--muted); cursor: pointer; }
+.line-icon-button:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-subtle); color: var(--text-heading); }
+.line-icon-button-danger:hover:not(:disabled) { border-color: var(--error-border); background: var(--error-background); color: var(--error-text); }
+.line-icon-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .submission-card-actions button:disabled { cursor: not-allowed; opacity: .5; }
 .submission-review-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 20px; border-top: 1px solid var(--border); padding-top: 16px; }
 .submission-review-bar .field-help { margin: 4px 0 0; }
@@ -508,6 +520,7 @@ h1 {
   .submission-actions { flex-direction: column; }
   .submission-actions button { width: 100%; }
   .submission-result-topline { align-items: flex-start; flex-direction: column; }
+  .submission-composer-list .submission-result-topline { align-items: center; flex-direction: row; }
   .submission-summary-strip { display: grid; }
   .request-panel { padding: 20px 16px; border-radius: var(--card-radius); }
   .request-scope-control { width: 100%; }

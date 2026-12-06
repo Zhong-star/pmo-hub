@@ -53,6 +53,40 @@ function dateAfter(days: number) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 }
 
+test('does not flag the resource profile as missing after the user picks one', async ({ page }) => {
+  await installSelectionFixtures(page);
+  await page.route(`${apiRoot}/submissions**`, async (route) => route.fulfill({ json: { items: [], page: emptyPage } }));
+
+  await openAsUser(page);
+
+  await expect(page.getByRole('heading', { name: 'New request batch' })).toBeVisible();
+  const profileSelect = page.getByLabel('Resource profile for line 1');
+  await page.getByLabel('Group for line 1').selectOption(group.id);
+  await expect(page.getByText('Choose a resource profile.')).toHaveCount(0);
+  await expect(profileSelect).not.toHaveAttribute('aria-invalid', 'true');
+
+  await profileSelect.selectOption(profile.id);
+  await expect(profileSelect).toHaveValue(profile.id);
+  await expect(page.getByText('Choose a resource profile.')).toHaveCount(0);
+  await expect(profileSelect).not.toHaveAttribute('aria-invalid', 'true');
+});
+
+test('clears the missing profile error as soon as a profile is picked after a failed add', async ({ page }) => {
+  await installSelectionFixtures(page);
+  await page.route(`${apiRoot}/submissions**`, async (route) => route.fulfill({ json: { items: [], page: emptyPage } }));
+
+  await openAsUser(page);
+
+  const profileSelect = page.getByLabel('Resource profile for line 1');
+  await page.getByLabel('Group for line 1').selectOption(group.id);
+  await page.getByRole('button', { name: 'Add request line' }).click();
+  await expect(page.getByText('Choose a resource profile.')).toBeVisible();
+
+  await profileSelect.selectOption(profile.id);
+  await expect(page.getByText('Choose a resource profile.')).toHaveCount(0);
+  await expect(profileSelect).not.toHaveAttribute('aria-invalid', 'true');
+});
+
 test('reviews a batch, normalizes decimal commas, and rejects invalid hours before sending', async ({ page }) => {
   await installSelectionFixtures(page);
   let postedBody: Record<string, unknown> | undefined;
@@ -98,7 +132,17 @@ test('reviews a batch, normalizes decimal commas, and rejects invalid hours befo
   await page.getByRole('button', { name: 'Add request line' }).click();
   const firstLine = page.getByRole('article', { name: 'Request line 1', exact: true });
   await expect(firstLine.getByText(/1\.3 hours per week/)).toBeVisible();
-  await firstLine.getByRole('button', { name: 'Edit line 1' }).click();
+  const editLineButton = firstLine.getByRole('button', { name: 'Edit line 1' });
+  const removeLineButton = firstLine.getByRole('button', { name: 'Remove line 1' });
+  for (const iconButton of [editLineButton, removeLineButton]) {
+    await expect(iconButton.locator('svg')).toBeVisible();
+    await expect(iconButton).toHaveText('');
+    await expect(iconButton).toHaveAttribute('title', /line 1$/);
+    const box = (await iconButton.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  await editLineButton.click();
   await expect(page.getByLabel('Resource profile for line 1')).toHaveValue(profile.id);
   await page.getByLabel('Comment for line 1').fill('Updated before review');
   await expect(page.getByRole('button', { name: 'Review submission' })).toBeDisabled();
