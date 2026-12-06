@@ -2878,8 +2878,28 @@
               }
             }
           },
+          "404": {
+            "description": "A line retryOfLineId is not one of the requester's batch lines.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            }
+          },
           "409": {
-            "description": "The key was reused with changed content or a line attempt key already exists.",
+            "description": "The key was reused with changed content, a line attempt key already exists, or a retryOfLineId was already retried by another attempt.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAllocationProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A line retryOfLineId did not fail definitively.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11194,6 +11214,11 @@
           "comment": {
             "type": "string",
             "maxLength": 2000
+          },
+          "retryOfLineId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Failed batch line this attempt corrects (\"Edit and retry\"). When the batch is received, that line is closed as retried (ADR-028): 404 if it is not one of your lines, 422 if it did not fail definitively, 409 if another attempt already retried it."
           }
         },
         "required": [
@@ -11488,6 +11513,25 @@
           "message"
         ]
       },
+      "SubmissionLineRetriedInDto": {
+        "type": "object",
+        "properties": {
+          "submissionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Batch that received the newer attempt."
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When that batch was received."
+          }
+        },
+        "required": [
+          "submissionId",
+          "receivedAt"
+        ]
+      },
       "ResourceSubmissionLineResponseDto": {
         "type": "object",
         "properties": {
@@ -11557,6 +11601,19 @@
             "type": "string",
             "format": "uuid",
             "description": "The newer attempt that closed this line as retried."
+          },
+          "retriedIn": {
+            "description": "For a line closed as retried: the batch of the newer attempt. Present in batch line collections.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubmissionLineRetriedInDto"
+              }
+            ]
+          },
+          "retryOfLineId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The failed line this attempt was retried from."
           }
         },
         "required": [

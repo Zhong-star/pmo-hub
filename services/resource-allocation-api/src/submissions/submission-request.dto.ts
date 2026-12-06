@@ -55,6 +55,15 @@ export class CreateSubmissionLineRequestDto {
   @IsString()
   @MaxLength(2000)
   comment?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    description: 'Failed batch line this attempt corrects ("Edit and retry"). When the batch is received, that line is closed as retried (ADR-028): 404 if it is not one of your lines, 422 if it did not fail definitively, 409 if another attempt already retried it.',
+  })
+  @IsOptional()
+  @IsUUID()
+  retryOfLineId?: string;
 }
 
 export class CreateResourceSubmissionRequestDto {
@@ -91,6 +100,11 @@ export class ResourceSubmissionResponseDto {
   openFailures!: number;
 }
 
+export class SubmissionLineRetriedInDto {
+  @ApiProperty({ type: String, format: 'uuid', description: 'Batch that received the newer attempt.' }) submissionId!: string;
+  @ApiProperty({ type: String, format: 'date-time', description: 'When that batch was received.' }) receivedAt!: string;
+}
+
 @ApiExtraModels(SubmissionRequestOutcomeDto)
 export class ResourceSubmissionLineResponseDto {
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;
@@ -110,6 +124,10 @@ export class ResourceSubmissionLineResponseDto {
   @ApiPropertyOptional({ type: String, format: 'date-time' }) closedAt?: string;
   @ApiPropertyOptional({ type: String, format: 'uuid', description: 'The newer attempt that closed this line as retried.' })
   retriedByLineId?: string;
+  @ApiPropertyOptional({ type: () => SubmissionLineRetriedInDto, description: 'For a line closed as retried: the batch of the newer attempt. Present in batch line collections.' })
+  retriedIn?: SubmissionLineRetriedInDto;
+  @ApiPropertyOptional({ type: String, format: 'uuid', description: 'The failed line this attempt was retried from.' })
+  retryOfLineId?: string;
 }
 
 export class UpdateSubmissionLineRequestDto {

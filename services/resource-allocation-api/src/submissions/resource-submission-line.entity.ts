@@ -64,4 +64,8 @@ export class ResourceSubmissionLine {
   /** The newer attempt that closed this line as RETRIED. */
   @Column({ name: 'retried_by_line_id', type: 'uuid', nullable: true })
   retriedByLineId!: string | null;
+
+  /** The failed line this attempt was retried from ("Edit and retry"), if any. */
+  @Column({ name: 'retry_of_line_id', type: 'uuid', nullable: true })
+  retryOfLineId!: string | null;
 }

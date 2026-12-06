@@ -1357,6 +1357,11 @@ export interface components {
             /** @example 20 */
             weeklyHours: number;
             comment?: string;
+            /**
+             * Format: uuid
+             * @description Failed batch line this attempt corrects ("Edit and retry"). When the batch is received, that line is closed as retried (ADR-028): 404 if it is not one of your lines, 422 if it did not fail definitively, 409 if another attempt already retried it.
+             */
+            retryOfLineId?: string;
         };
         CreateResourceSubmissionRequestDto: {
             /** Format: uuid */
@@ -1443,6 +1448,18 @@ export interface components {
             detail?: string;
             title?: string;
         };
+        SubmissionLineRetriedInDto: {
+            /**
+             * Format: uuid
+             * @description Batch that received the newer attempt.
+             */
+            submissionId: string;
+            /**
+             * Format: date-time
+             * @description When that batch was received.
+             */
+            receivedAt: string;
+        };
         ResourceSubmissionLineResponseDto: {
             /** Format: uuid */
             id: string;
@@ -1476,6 +1493,13 @@ export interface components {
              * @description The newer attempt that closed this line as retried.
              */
             retriedByLineId?: string;
+            /** @description For a line closed as retried: the batch of the newer attempt. Present in batch line collections. */
+            retriedIn?: components["schemas"]["SubmissionLineRetriedInDto"];
+            /**
+             * Format: uuid
+             * @description The failed line this attempt was retried from.
+             */
+            retryOfLineId?: string;
         };
         ResourceSubmissionLineCollectionResponseDto: {
             items: components["schemas"]["ResourceSubmissionLineResponseDto"][];
@@ -4273,8 +4297,26 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ResourceAllocationProblemDto"];
                 };
             };
-            /** @description The key was reused with changed content or a line attempt key already exists. */
+            /** @description A line retryOfLineId is not one of the requester's batch lines. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ResourceAllocationProblemDto"];
+                };
+            };
+            /** @description The key was reused with changed content, a line attempt key already exists, or a retryOfLineId was already retried by another attempt. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ResourceAllocationProblemDto"];
+                };
+            };
+            /** @description A line retryOfLineId did not fail definitively. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -434,6 +434,8 @@ test('recovers a durable submission after reload and offers correction only for 
   });
   expect(createdHeaders?.['idempotency-key']).not.toBe('');
   expect((createdBody?.lines as Array<Record<string, unknown>>)[0]?.attemptKey).not.toBe('attempt-failed');
+  // The corrected attempt names the failed line it retries, so the API closes that line.
+  expect((createdBody?.lines as Array<Record<string, unknown>>)[0]?.retryOfLineId).toBe('line-failed');
 });
 
 test('recovers a submitted request that later expired and opens its retained audit without retrying it', async ({ page }) => {
@@ -984,5 +986,125 @@ test('dismisses a failed batch line after a confirmation stacked over the drawer
   const closed = darkDrawer.getByRole('article', { name: 'Batch line 1' }).locator('.submission-failure-detail--closed');
   await expect(closed.getByText('Dismissed', { exact: true })).toBeVisible();
   const colors = await closed.evaluate((element) => ({ color: getComputedStyle(element).color, background: getComputedStyle(element).backgroundColor }));
+  expect(colors.color).not.toBe(colors.background);
+});
+
+test('closes a retried line with a link to the batch of the newer attempt, which is the only open failure', async ({ page }) => {
+  await installSelectionFixtures(page);
+  const conditions = { initiativeId: initiative.id, category: 'EXECUTION_PROJECT', groupId: group.id, resourceProfileId: profile.id, startDate: dateAfter(2), endDate: dateAfter(9) };
+  const retryReceivedAt = '2026-11-22T09:30:00Z';
+  const origin: Record<string, unknown> = {
+    id: 'line-origin', attemptKey: 'attempt-origin', submittedConditions: { ...conditions, attemptKey: 'attempt-origin', weeklyHours: 0.04 },
+    status: 'FAILED', version: 3, closure: 'dismissed', closedAt: '2026-11-21T13:00:00Z',
+    problem: { code: 'INVALID_WEEKLY_HOURS', message: 'Weekly hours must round to at least 0.1.' },
+  };
+  let retryLine: Record<string, unknown> | null = null;
+  const openFailures = (lines: Array<Record<string, unknown>>) => lines.filter((line) => line.status === 'FAILED' && !line.closure).length;
+  const originBatch = () => ({ id: 'batch-origin', receivedAt: '2026-11-21T12:00:00Z', lineCount: 1, counts: { received: 0, processing: 0, succeeded: 0, failed: 1 }, openFailures: openFailures([origin]) });
+  const retryBatch = () => ({ id: 'batch-retry', receivedAt: retryReceivedAt, lineCount: 1, counts: { received: 0, processing: 0, succeeded: 0, failed: 1 }, openFailures: openFailures(retryLine ? [retryLine] : []) });
+  let createdBody: { lines: Array<Record<string, unknown>> } | undefined;
+  await page.route(`${apiRoot}/submissions**`, async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === 'POST') {
+      createdBody = request.postDataJSON() as { lines: Array<Record<string, unknown>> };
+      const sent = createdBody.lines[0];
+      // The new attempt is received and fails again; its origin is closed as retried by it.
+      retryLine = {
+        id: 'line-retry', attemptKey: sent.attemptKey, submittedConditions: { ...conditions, attemptKey: sent.attemptKey, weeklyHours: sent.weeklyHours },
+        status: 'FAILED', version: 1, retryOfLineId: 'line-origin',
+        problem: { code: 'CAPACITY_UNAVAILABLE', message: 'The resource profile is no longer available.' },
+      };
+      Object.assign(origin, {
+        closure: 'retried', closedAt: retryReceivedAt, version: 4, retriedByLineId: 'line-retry',
+        retriedIn: { submissionId: 'batch-retry', receivedAt: retryReceivedAt },
+      });
+      await route.fulfill({ status: 202, headers: { location: '/api/resource-allocation/v1/submissions/batch-retry' }, json: retryBatch() });
+      return;
+    }
+    if (url.pathname.endsWith('/submissions')) {
+      await route.fulfill({ json: { items: retryLine ? [retryBatch(), originBatch()] : [originBatch()], page: emptyPage } });
+      return;
+    }
+    if (url.pathname.endsWith('/submissions/batch-origin/lines')) {
+      await route.fulfill({ json: { items: [origin], page: emptyPage } });
+      return;
+    }
+    if (url.pathname.endsWith('/submissions/batch-retry/lines')) {
+      await route.fulfill({ json: { items: retryLine ? [retryLine] : [], page: emptyPage } });
+      return;
+    }
+    if (url.pathname.endsWith('/submissions/batch-retry')) {
+      await route.fulfill({ json: retryBatch() });
+      return;
+    }
+    await route.fulfill({ json: originBatch() });
+  });
+
+  await openAsUser(page, false);
+  await openBatchesTab(page);
+  const panel = page.getByRole('tabpanel', { name: 'Batches' });
+  const rows = panel.getByRole('button', { name: /Request batch/ });
+  const drawer = await openBatchDrawer(page);
+  const originLine = drawer.getByRole('article', { name: 'Batch line 1' });
+
+  // A dismissed line still offers Edit and retry; the retry carries the origin line.
+  await expect(originLine.getByText('Dismissed', { exact: true })).toBeVisible();
+  await originLine.getByRole('button', { name: 'Edit and retry batch line 1' }).click();
+  await expect(page.getByRole('heading', { name: 'New request batch' })).toBeVisible();
+  await page.getByLabel('Weekly hours for line 1').fill('30');
+  await page.getByRole('button', { name: 'Add request line' }).click();
+  await page.getByRole('button', { name: 'Review submission' }).click();
+  await page.getByRole('button', { name: 'Send 1 request' }).click();
+  await expect(page).toHaveURL(/[?&]batchId=batch-retry(&|$)/);
+  expect(createdBody?.lines).toHaveLength(1);
+  expect(createdBody?.lines[0]).toMatchObject({ retryOfLineId: 'line-origin', weeklyHours: 30 });
+
+  // The newer attempt failed too: it is the open failure to act on.
+  const newDrawer = page.getByRole('dialog', { name: 'Request batch', exact: true });
+  const newLine = newDrawer.getByRole('article', { name: 'Batch line 1' });
+  await expect(newLine.getByText('The resource profile is no longer available.')).toBeVisible();
+  await expect(newLine.getByRole('button', { name: 'Edit and retry batch line 1' })).toBeVisible();
+  await expect(newLine.getByRole('button', { name: 'Dismiss batch line 1' })).toBeVisible();
+  const receivedLine = await newDrawer.locator('#batch-drawer-title-description').textContent();
+  const retryReceivedLabel = /^Received (.+?) ·/.exec(receivedLine ?? '')?.[1];
+  expect(retryReceivedLabel).toBeTruthy();
+
+  // The chain counts once: only the newest attempt is an open failure.
+  await page.getByRole('button', { name: 'Close batch' }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText('1 open failure');
+  await expect(rows.nth(1)).not.toContainText('open failure');
+
+  // The origin shows where it was retried, without actions, and its link swaps the drawer to that batch.
+  await rows.nth(1).click();
+  await expect(page).toHaveURL(/[?&]batchId=batch-origin(&|$)/);
+  const retriedLink = originLine.getByRole('link', { name: `Retried in batch ${retryReceivedLabel}` });
+  await expect(retriedLink).toBeVisible();
+  await expect(retriedLink).toHaveAttribute('href', /[?&]batchId=batch-retry(&|$)/);
+  await expect(originLine.getByText('Failed', { exact: true })).toBeVisible();
+  await expect(originLine.getByText('Dismissed', { exact: true })).toHaveCount(0);
+  await expect(originLine.getByRole('button')).toHaveCount(0);
+  expect((await retriedLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await retriedLink.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(retriedLink).toBeFocused();
+  expect(Number.parseFloat(await retriedLink.evaluate((link) => getComputedStyle(link).outlineWidth))).toBeGreaterThanOrEqual(2);
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/[?&]batchId=batch-retry(&|$)/);
+  await expect(newDrawer).toBeVisible();
+  await expect(newLine.getByRole('button', { name: 'Edit and retry batch line 1' })).toBeVisible();
+
+  // Reloading the origin batch keeps the link readable in the dark theme.
+  await page.evaluate(() => sessionStorage.setItem('pmo-hub.theme', 'dark'));
+  await page.goto('/resource-allocation/?page=requests&tab=batches&batchId=batch-origin');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const darkLink = page.getByRole('dialog', { name: 'Request batch', exact: true }).getByRole('link', { name: /^Retried in batch / });
+  await expect(darkLink).toBeVisible();
+  const colors = await darkLink.evaluate((element) => ({
+    color: getComputedStyle(element).color,
+    background: getComputedStyle(element.closest('.submission-failure-detail')!).backgroundColor,
+  }));
   expect(colors.color).not.toBe(colors.background);
 });

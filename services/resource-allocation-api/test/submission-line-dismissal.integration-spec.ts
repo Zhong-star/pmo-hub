@@ -276,10 +276,14 @@ describe('Tech Resource Allocation batch line dismissal (ADR-028, #130)', () => 
     const accepted = await submit(user, envelope(fixture, [0.04]));
     await app!.get(ResourceAllocationSubmissionWorker).processBatch(1);
     const migration = '2026120600000';
-    const applied = await dataSource!.query('SELECT name FROM migrations ORDER BY timestamp DESC LIMIT 1') as Array<{ name: string }>;
-    expect(applied[0].name).toContain(migration);
+    const applied = await dataSource!.query('SELECT name FROM migrations ORDER BY timestamp DESC') as Array<{ name: string }>;
+    expect(applied.some((row) => row.name.includes(migration))).toBe(true);
 
-    await dataSource!.undoLastMigration();
+    // Undo the closure migration and any later one (later migrations build on its columns).
+    for (const row of applied) {
+      await dataSource!.undoLastMigration();
+      if (row.name.includes(migration)) break;
+    }
     const columns = await dataSource!.query(
       "SELECT column_name FROM information_schema.columns WHERE table_name = 'resource_submission_lines' AND column_name IN ('closure', 'version')",
     );

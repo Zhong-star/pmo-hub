@@ -12,6 +12,15 @@ interface ClosureSource {
   closure: unknown;
   closedAt: unknown;
   retriedByLineId: unknown;
+  retryOfLineId?: unknown;
+  /** Batch that first received the retrying line, when the query joined it. */
+  retriedInSubmissionId?: unknown;
+  retriedInSubmissionReceivedAt?: unknown;
+}
+
+function toIsoTimestamp(value: unknown): string | undefined {
+  if (value === null || value === undefined) return undefined;
+  return (value instanceof Date ? value : new Date(String(value))).toISOString();
 }
 
 /** Closure and version fields shared by every batch line representation. */
@@ -19,14 +28,17 @@ export function submissionLineClosureFields(source: ClosureSource) {
   const closure = source.closure === null || source.closure === undefined
     ? undefined
     : String(source.closure).toLowerCase() as SubmissionLineClosureValue;
-  const closedAt = source.closedAt === null || source.closedAt === undefined
-    ? undefined
-    : (source.closedAt instanceof Date ? source.closedAt : new Date(String(source.closedAt))).toISOString();
+  const closedAt = toIsoTimestamp(source.closedAt);
+  const retriedInReceivedAt = toIsoTimestamp(source.retriedInSubmissionReceivedAt);
   return {
     version: Number(source.version),
     ...(closure ? { closure } : {}),
     ...(closedAt ? { closedAt } : {}),
     ...(source.retriedByLineId ? { retriedByLineId: String(source.retriedByLineId) } : {}),
+    ...(source.retriedByLineId && source.retriedInSubmissionId && retriedInReceivedAt
+      ? { retriedIn: { submissionId: String(source.retriedInSubmissionId), receivedAt: retriedInReceivedAt } }
+      : {}),
+    ...(source.retryOfLineId ? { retryOfLineId: String(source.retryOfLineId) } : {}),
   };
 }
 

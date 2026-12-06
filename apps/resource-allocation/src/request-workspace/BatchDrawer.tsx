@@ -54,6 +54,12 @@ function lineClosureLabel(closure: SubmissionLine['closure']): string | null {
   return null;
 }
 
+/** Link to another request batch, such as the one holding the newer attempt of a retried line. */
+export function batchHref(batchId: string): string {
+  const params = new URLSearchParams({ page: 'requests', tab: 'batches', batchId });
+  return `/resource-allocation/?${params.toString()}`;
+}
+
 function dismissErrorMessage(error: unknown): string {
   if (error instanceof SubmissionRequestError && error.status === 412) {
     return 'This batch line changed before it could be dismissed. The latest result is loaded; check it and try again.';
@@ -92,6 +98,8 @@ export interface BatchDrawerProps {
   /** Confirmation shown over the batch lines, such as the receipt of a batch just sent. */
   receiptNotice?: string;
   onOpenRequest: (requestId: string) => void;
+  /** Swaps the drawer to another batch, such as the batch of a newer attempt. */
+  onOpenBatch: (batchId: string) => void;
   onBackToBatch: () => void;
   onClose: () => void;
   onBatchNotFound: () => void;
@@ -113,6 +121,7 @@ export function BatchDrawer({
   summary,
   receiptNotice = '',
   onOpenRequest,
+  onOpenBatch,
   onBackToBatch,
   onClose,
   onBatchNotFound,
@@ -236,6 +245,7 @@ export function BatchDrawer({
           linesRef={linesRef}
           focusRequestIdRef={returnToRequestId}
           onOpenRequest={openRequest}
+          onOpenBatch={onOpenBatch}
           onRetryLine={onRetryLine}
           onBatchNotFound={onBatchNotFound}
           onAccessDenied={onAccessDenied}
@@ -259,6 +269,7 @@ function BatchLines({
   linesRef,
   focusRequestIdRef,
   onOpenRequest,
+  onOpenBatch,
   onRetryLine,
   onBatchNotFound,
   onAccessDenied,
@@ -276,6 +287,7 @@ function BatchLines({
   linesRef: RefObject<HTMLDivElement | null>;
   focusRequestIdRef: RefObject<string | null>;
   onOpenRequest: (requestId: string) => void;
+  onOpenBatch: (batchId: string) => void;
   onRetryLine: (submission: SubmissionSummary, line: SubmissionLine) => void;
   onBatchNotFound: () => void;
   onAccessDenied: () => void;
@@ -388,6 +400,9 @@ function BatchLines({
             const statusLabel = requestStatusLabel(line.requestOutcome);
             const removed = isRemoved(line.requestOutcome);
             const closureLabel = line.status === 'FAILED' ? lineClosureLabel(line.closure) : null;
+            // The newest attempt of a retry chain is the one to act on, so a retried line only links to it.
+            const retried = line.status === 'FAILED' && line.closure === 'retried';
+            const retriedIn = retried ? line.retriedIn : undefined;
             const outcomeConditions = typeof line.requestOutcome === 'object' ? line.requestOutcome.requestedConditions : undefined;
             const displayedHours = outcomeConditions?.weeklyHours ?? line.submittedConditions.weeklyHours;
             const groupName = groups.find((group) => group.id === line.submittedConditions.groupId)?.name
@@ -439,30 +454,47 @@ function BatchLines({
                   <div className={`submission-failure-detail${closureLabel ? ' submission-failure-detail--closed' : ''}`}>
                     <div className="batch-line-failure-text">
                       <p>{lineFailureMessage(line.problem)}</p>
-                      {closureLabel && <p className="batch-line-closure"><strong>{closureLabel}</strong></p>}
+                      {retriedIn ? (
+                        <p className="batch-line-closure">
+                          <a
+                            className="batch-line-retry-link"
+                            data-batch-id={retriedIn.submissionId}
+                            href={batchHref(retriedIn.submissionId)}
+                            onClick={(event) => {
+                              if (!isPlainClick(event)) return;
+                              event.preventDefault();
+                              onOpenBatch(retriedIn.submissionId);
+                            }}
+                          >
+                            Retried in batch {formatBusinessTimestamp(retriedIn.receivedAt)}
+                          </a>
+                        </p>
+                      ) : closureLabel && <p className="batch-line-closure"><strong>{closureLabel}</strong></p>}
                     </div>
-                    <div className="batch-line-failure-actions" data-line-id={line.id}>
-                      <button
-                        type="button"
-                        className="secondary-button"
-                        aria-label={`Edit and retry batch line ${lineNumber}`}
-                        disabled={!batch}
-                        onClick={() => batch && onRetryLine(batch, line)}
-                      >
-                        Edit and retry
-                      </button>
-                      {!line.closure && (
+                    {!retried && (
+                      <div className="batch-line-failure-actions" data-line-id={line.id}>
                         <button
                           type="button"
-                          className="secondary-button batch-line-dismiss"
-                          aria-label={`Dismiss batch line ${lineNumber}`}
-                          aria-haspopup="dialog"
-                          onClick={() => openDismiss(line, lineNumber)}
+                          className="secondary-button"
+                          aria-label={`Edit and retry batch line ${lineNumber}`}
+                          disabled={!batch}
+                          onClick={() => batch && onRetryLine(batch, line)}
                         >
-                          Dismiss
+                          Edit and retry
                         </button>
-                      )}
-                    </div>
+                        {!line.closure && (
+                          <button
+                            type="button"
+                            className="secondary-button batch-line-dismiss"
+                            aria-label={`Dismiss batch line ${lineNumber}`}
+                            aria-haspopup="dialog"
+                            onClick={() => openDismiss(line, lineNumber)}
+                          >
+                            Dismiss
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </article>

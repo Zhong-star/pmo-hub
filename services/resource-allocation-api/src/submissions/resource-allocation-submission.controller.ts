@@ -84,7 +84,9 @@ export class ResourceAllocationSubmissionController {
   } })
   @ApiForbiddenResponse({ description: 'An active Resource Allocation person record is required.' })
   @ApiResponse({ status: 400, description: 'The envelope, line structure, or idempotency key is invalid.' })
-  @ApiResponse({ status: 409, description: 'The key was reused with changed content or a line attempt key already exists.' })
+  @ApiNotFoundResponse({ description: 'A line retryOfLineId is not one of the requester\'s batch lines.' })
+  @ApiResponse({ status: 409, description: 'The key was reused with changed content, a line attempt key already exists, or a retryOfLineId was already retried by another attempt.' })
+  @ApiUnprocessableEntityResponse({ description: 'A line retryOfLineId did not fail definitively.' })
   async receive(
     @Headers(localProfileHeader) localUserId: string | undefined,
     @Headers('idempotency-key') idempotencyKey: string | undefined,

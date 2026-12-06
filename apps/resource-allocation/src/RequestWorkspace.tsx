@@ -173,6 +173,18 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
       updateBatchUrl(querySelectedBatchId(), requestId);
     });
   }, [guardNavigation]);
+  /** Swaps the batch drawer to another batch, such as the batch of a newer attempt of a retried line. */
+  const openLinkedBatch = useCallback((batchId: string) => {
+    guardNavigation(() => {
+      batchReturnTarget.current = batchId;
+      setSelectedBatchId(batchId);
+      setSelectedBatchSummary(null);
+      setBatchRequestId(null);
+      setBatchUnavailable(false);
+      setSubmissionNotice('');
+      updateBatchUrl(batchId);
+    });
+  }, [guardNavigation]);
   const backToBatch = useCallback(() => {
     guardNavigation(() => {
       setBatchRequestId(null);
@@ -305,7 +317,8 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
   function handleRetryLine(_submission: SubmissionSummary, line: SubmissionLine) {
     const initiativeId = line.submittedConditions.initiativeId;
     const category = line.submittedConditions.category;
-    if (hasUnconfirmedOutbox || line.status !== 'FAILED' || !initiativeId || !category) return;
+    // Only the newest attempt of a retry chain can be retried; a retried line points to it instead.
+    if (hasUnconfirmedOutbox || line.status !== 'FAILED' || line.closure === 'retried' || !initiativeId || !category) return;
     setSubmissionNotice('');
     // The New request drawer is not a top-layer dialog, so the batch drawer closes before it opens.
     setSelectedBatchId(null);
@@ -323,6 +336,7 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
         endDate: line.submittedConditions.endDate,
         weeklyHours: String(line.submittedConditions.weeklyHours),
         comment: line.submittedConditions.comment ?? '',
+        retryOfLineId: line.id,
       },
     });
     setIsNewRequestOpen(true);
@@ -475,6 +489,7 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
                 summary={selectedBatchSummary}
                 receiptNotice={submissionNotice}
                 onOpenRequest={openBatchRequest}
+                onOpenBatch={openLinkedBatch}
                 onBackToBatch={backToBatch}
                 onClose={closeBatch}
                 onBatchNotFound={handleBatchNotFound}

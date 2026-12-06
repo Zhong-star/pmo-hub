@@ -26,6 +26,8 @@ export interface RequestLineDraft {
   endDate: string;
   weeklyHours: string;
   comment: string;
+  /** Failed batch line this line retries (Edit and retry); sent so the API closes that line. */
+  retryOfLineId?: string;
 }
 
 export interface RetryLineDraft {
@@ -419,6 +421,7 @@ function NewRequestDrawerContent({
       endDate: line.endDate,
       weeklyHours: normalizeWeeklyHours(line.weeklyHours).value ?? 0,
       ...(line.comment.trim() ? { comment: line.comment.trim() } : {}),
+      ...(line.retryOfLineId ? { retryOfLineId: line.retryOfLineId } : {}),
     }));
     if (!submittedValues.category) return;
     const envelope: StoredEnvelope = {

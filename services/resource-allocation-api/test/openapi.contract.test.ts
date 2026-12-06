@@ -246,6 +246,23 @@ describe('backend-owned Resource Allocation OpenAPI contract', () => {
     expect(contract.components.schemas.ResourceSubmissionResponseDto.required).toContain('openFailures');
   });
 
+  it('documents the retry origin of a batch line and the retried-in batch (ADR-028, #131)', () => {
+    const root = '/api/resource-allocation/v1';
+    const receive = contract.paths[`${root}/submissions`].post;
+    for (const status of ['404', '409', '422']) {
+      expect(receive.responses[status].content).toHaveProperty('application/problem+json');
+    }
+    const input = contract.components.schemas.CreateSubmissionLineRequestDto;
+    expect(input.properties?.retryOfLineId).toMatchObject({ type: 'string', format: 'uuid' });
+    expect(input.required ?? []).not.toContain('retryOfLineId');
+
+    const line = contract.components.schemas.ResourceSubmissionLineResponseDto;
+    expect(line.properties).toHaveProperty('retryOfLineId');
+    expect(line.properties).toHaveProperty('retriedIn');
+    expect(line.required ?? []).not.toContain('retriedIn');
+    expect(contract.components.schemas.SubmissionLineRetriedInDto.required).toEqual(['submissionId', 'receivedAt']);
+  });
+
   it('documents receipt schema on GET /submissions/{id} and generalized operation receipts without ETag on GET /operation-results/{attemptKey}', () => {
     const root = '/api/resource-allocation/v1';
     const submission = contract.paths[`${root}/submissions/{id}`].get;
