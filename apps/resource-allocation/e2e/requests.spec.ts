@@ -789,12 +789,13 @@ test('lets leadership switch to visible requests and consult denied or changed d
   await expect(changedDetail.getByRole('button', { name: /Accept proposed conditions|Contest proposed changes|Cancel request|Save request changes|Withdraw request/ })).toHaveCount(0);
   await expect(page).toHaveURL(new RegExp(`requestId=${changedId}`));
 
-  // Switching the scope clears the open request.
+  // The detail drawer is modal, so it closes before the scope can change.
+  await page.keyboard.press('Escape');
+  await expect(changedDetail).toHaveCount(0);
+  await expect(page).not.toHaveURL(/requestId=/);
   await mineOption.click();
   await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible();
   await expect(mineOption).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('region', { name: 'ITDM-61' })).toHaveCount(0);
-  await expect(page).not.toHaveURL(/requestId=/);
   await expect(page.getByRole('button', { name: /ITDM-61/ })).toHaveCount(0);
 
   // The scope switch belongs to the Requests tab only.
