@@ -58,6 +58,7 @@ async function installAccessAndSelections(page: Page, profile = user) {
   await page.route(`${apiRoot}/submissions**`, async (route) => route.fulfill({
     json: { items: [], page: { nextCursor: null, limit: 50 } },
   }));
+  await page.route(`${apiRoot}/submissions/open-failures`, async (route) => route.fulfill({ json: { openFailures: 0 } }));
   await page.route(`${apiRoot}/notifications**`, async (route) => route.fulfill({
     json: { items: [], page: { nextCursor: null, limit: 50 } },
   }));

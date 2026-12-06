@@ -130,6 +130,15 @@ export class ResourceSubmissionLineResponseDto {
   retryOfLineId?: string;
 }
 
+export class OpenSubmissionFailuresResponseDto {
+  @ApiProperty({
+    type: Number,
+    minimum: 0,
+    description: 'Distinct batch lines of the current requester that failed definitively and have no closure (ADR-028). Received, processing, succeeded, dismissed and retried lines do not count.',
+  })
+  openFailures!: number;
+}
+
 export class UpdateSubmissionLineRequestDto {
   @ApiProperty({ enum: ['dismissed'], description: 'Dismiss an open definitive failure. Dismissal cannot be undone.' })
   @IsIn(['dismissed'])

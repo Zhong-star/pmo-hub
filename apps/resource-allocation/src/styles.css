@@ -582,6 +582,10 @@ h1 {
 .request-queue-tabs button:hover { background: var(--surface-subtle); color: var(--link-hover); }
 .request-workspace > .page-header { margin-bottom: 0; }
 .request-workspace-tabs { margin: 0; }
+.request-workspace-tab-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border: 1px solid var(--warning-border); border-radius: 999px; background: var(--warning-background); color: var(--warning-text); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.open-failures-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 18px; padding-block: 8px; }
+.open-failures-notice p { margin: 0; }
+.open-failures-notice__action { flex: 0 0 auto; }
 .request-exception-stage-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; border-bottom: 1px solid var(--border); }
 .request-exception-stage-tabs button { min-height: var(--control-height); padding: 0 14px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font-weight: 650; font-size: 13.5px; cursor: pointer; }
 .request-exception-stage-tabs button[aria-selected="true"] { border-bottom-color: var(--warning-accent); color: var(--warning-text); }

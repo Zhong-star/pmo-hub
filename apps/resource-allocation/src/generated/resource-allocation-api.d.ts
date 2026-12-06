@@ -336,6 +336,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/resource-allocation/v1/submissions/open-failures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count the current user’s open batch line failures across all batches */
+        get: operations["ResourceAllocationSubmissionController_countOpenFailures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/resource-allocation/v1/submissions/{id}/lines": {
         parameters: {
             query?: never;
@@ -1389,6 +1406,10 @@ export interface components {
         ResourceSubmissionCollectionResponseDto: {
             items: components["schemas"]["ResourceSubmissionResponseDto"][];
             page: components["schemas"]["CursorPageInfoDto"];
+        };
+        OpenSubmissionFailuresResponseDto: {
+            /** @description Distinct batch lines of the current requester that failed definitively and have no closure (ADR-028). Received, processing, succeeded, dismissed and retried lines do not count. */
+            openFailures: number;
         };
         ResourceRequestConditionsDto: {
             /** Format: uuid */
@@ -4317,6 +4338,62 @@ export interface operations {
             };
             /** @description A line retryOfLineId did not fail definitively. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ResourceAllocationProblemDto"];
+                };
+            };
+            /** @description An unexpected server error occurred. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ResourceAllocationProblemDto"];
+                };
+            };
+            /** @description The Resource Allocation database is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ResourceAllocationProblemDto"];
+                };
+            };
+        };
+    };
+    ResourceAllocationSubmissionController_countOpenFailures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenSubmissionFailuresResponseDto"];
+                };
+            };
+            /** @description A local Hub profile is required. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ResourceAllocationProblemDto"];
+                };
+            };
+            /** @description An active Resource Allocation person record is required. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

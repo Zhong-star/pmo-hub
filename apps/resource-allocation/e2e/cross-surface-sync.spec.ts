@@ -155,6 +155,12 @@ async function installStatefulBackend(page: Page, state: MockServerState) {
   await page.route(`${apiRoot}/submissions**`, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
+    if (request.method() === 'GET' && url.pathname.endsWith('/submissions/open-failures')) {
+      const lines = new Map(Object.values(state.submissionLinesById).flat().map((line) => [line.id, line]));
+      const openFailures = [...lines.values()].filter((line) => line.status === 'FAILED' && !line.closure).length;
+      await route.fulfill({ json: { openFailures } });
+      return;
+    }
     const linesMatch = url.pathname.match(/\/submissions\/([^/]+)\/lines$/);
     const detailMatch = url.pathname.match(/\/submissions\/([^/]+)$/);
     if (request.method() === 'GET' && linesMatch) {

@@ -263,6 +263,17 @@ describe('backend-owned Resource Allocation OpenAPI contract', () => {
     expect(contract.components.schemas.SubmissionLineRetriedInDto.required).toEqual(['submissionId', 'receivedAt']);
   });
 
+  it('documents the requester open failure total as a read-only resource without ETag (ADR-028, #132)', () => {
+    const root = '/api/resource-allocation/v1';
+    const total = contract.paths[`${root}/submissions/open-failures`].get;
+    expect(total.responses['200'].headers ?? {}).not.toHaveProperty('ETag');
+    expect(total.responses['200'].content).toMatchObject({
+      'application/json': { schema: { $ref: '#/components/schemas/OpenSubmissionFailuresResponseDto' } },
+    });
+    expect(total.responses['403'].content).toHaveProperty('application/problem+json');
+    expect(contract.components.schemas.OpenSubmissionFailuresResponseDto.required).toEqual(['openFailures']);
+  });
+
   it('documents receipt schema on GET /submissions/{id} and generalized operation receipts without ETag on GET /operation-results/{attemptKey}', () => {
     const root = '/api/resource-allocation/v1';
     const submission = contract.paths[`${root}/submissions/{id}`].get;
