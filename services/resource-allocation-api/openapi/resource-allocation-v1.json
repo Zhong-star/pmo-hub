@@ -11238,10 +11238,16 @@
               "ESCALATION",
               "REQUIRES_REVALIDATION",
               "CANCELLED"
-            ]
+            ],
+            "description": "Decision state of the created request. Batch line listings report the current state while the request remains in operation."
           },
           "requestedConditions": {
-            "$ref": "#/components/schemas/ResourceRequestConditionsDto"
+            "description": "Requested conditions of the created request. Batch line listings report the current conditions while the request remains in operation.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResourceRequestConditionsDto"
+              }
+            ]
           }
         }
       },

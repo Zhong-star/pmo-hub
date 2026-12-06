@@ -107,6 +107,23 @@ async function addVisualDataRoutes(page: import('@playwright/test').Page) {
     }
     await route.fallback();
   });
+  const batch = { id: 'batch-visual', receivedAt: '2026-11-20T12:00:00.000Z', lineCount: 2, counts: { received: 0, processing: 0, succeeded: 1, failed: 1 } };
+  const batchConditions = { initiativeId: initiative.id, category: 'EXECUTION_PROJECT', groupId: group.id, resourceProfileId: resourceProfile.id, startDate: '2027-01-11', endDate: '2027-01-19' };
+  await page.route(`${apiRoot}/submissions**`, async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith(`/submissions/${batch.id}/lines`)) {
+      await route.fulfill({ json: { items: [
+        { id: 'line-visual-ok', attemptKey: 'attempt-visual-ok', submittedConditions: { ...batchConditions, weeklyHours: 20 }, status: 'SUCCEEDED', requestId, requestOutcome: { decisionState: 'WAITING_FOR_PRESENTATION', requestedConditions: { weeklyHours: 20 } } },
+        { id: 'line-visual-failed', attemptKey: 'attempt-visual-failed', submittedConditions: { ...batchConditions, weeklyHours: 0.04 }, status: 'FAILED', problem: { code: 'INVALID_WEEKLY_HOURS', message: 'Weekly hours must round to at least 0.1.' } },
+      ], page: emptyPage } });
+      return;
+    }
+    if (path.endsWith(`/submissions/${batch.id}`)) {
+      await route.fulfill({ json: batch });
+      return;
+    }
+    await route.fulfill({ json: { items: [batch], page: emptyPage } });
+  });
   await page.route(`${apiRoot}/request-queues/**`, async (route) => {
     const path = new URL(route.request().url()).pathname;
     await route.fulfill({ json: { items: path.endsWith('/presentation') ? [queueRecord] : [], page: emptyPage } });
@@ -345,6 +362,43 @@ test('keeps all workspace areas and notifications menu readable in both themes a
         await closeDrawer;
         await expect(drawer).toHaveCount(0);
         await expect(page.getByRole('button', { name: 'New request' })).toBeFocused();
+
+        // Batches tab: the batch drawer keeps 44 px targets, a visible focus ring and the theme surface.
+        await page.getByRole('tab', { name: 'Batches' }).click();
+        const batchRow = page.getByRole('tabpanel', { name: 'Batches' }).getByRole('button', { name: /Request batch/ });
+        expect((await batchRow.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await batchRow.click();
+        const batchDrawer = page.getByRole('dialog', { name: 'Request batch', exact: true });
+        await expect(batchDrawer.getByRole('article', { name: 'Batch line 2' })).toBeVisible();
+        expect(await batchDrawer.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(layout.panelBackground);
+        const openRequest = batchDrawer.getByRole('link', { name: 'Open request from batch line 1' });
+        const retry = batchDrawer.getByRole('button', { name: 'Edit and retry batch line 2' });
+        for (const target of [openRequest, retry, batchDrawer.getByRole('button', { name: 'Close batch' })]) {
+          expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        }
+        const linkColors = await openRequest.evaluate((link) => ({
+          foreground: getComputedStyle(link).color,
+          background: getComputedStyle(link.closest('dialog')!).backgroundColor,
+        }));
+        expect(contrastRatio(linkColors.foreground, linkColors.background)).toBeGreaterThanOrEqual(4.5);
+        // A key press first, so the programmatic focus below shows the keyboard focus ring.
+        await page.keyboard.press('Tab');
+        await openRequest.focus();
+        expect(Number.parseFloat(await openRequest.evaluate((link) => getComputedStyle(link).outlineWidth))).toBeGreaterThanOrEqual(2);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+        await capture(page, `desktop-${theme}-batches-drawer`, { resetScroll: false });
+        await openRequest.click();
+        const requestFromBatch = page.getByRole('dialog', { name: 'ITDM-84' });
+        const back = requestFromBatch.getByRole('button', { name: 'Back' });
+        await expect(back).toBeFocused();
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await capture(page, `desktop-${theme}-batches-request`, { resetScroll: false });
+        await back.click();
+        await expect(openRequest).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(batchDrawer).toHaveCount(0);
+        await expect(batchRow).toBeFocused();
+        await page.getByRole('tab', { name: 'Requests' }).click();
       }
       if (area.page === 'allocations') {
         await page.getByRole('button', { name: 'View allocation ITDM-84' }).click();

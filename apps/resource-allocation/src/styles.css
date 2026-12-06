@@ -422,7 +422,7 @@ h1 {
 .submission-line-results { display: grid; gap: 10px; }
 .submission-result-row { padding: 16px; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--surface); }
 .submission-result-topline { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.submission-result-topline h4 { margin: 0; color: var(--text-heading); font-size: 15px; }
+.submission-result-topline h3, .submission-result-topline h4 { margin: 0; color: var(--text-heading); font-size: 15px; }
 .submission-result-conditions { margin: 10px 0 0; color: var(--text-body); font-size: 14px; line-height: 1.5; }
 .submission-result-comment, .submission-result-detail { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 .submission-failure-detail { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; padding: 12px; border: 1px solid var(--error-border); border-radius: var(--control-radius); background: var(--error-background); color: var(--error-text); }
@@ -1157,6 +1157,14 @@ h1 {
 .detail-drawer__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 24px; }
 .detail-drawer .request-detail { margin-top: 0; padding-top: 0; border-top: 0; }
 .detail-drawer .inline-success { margin: 0; }
+.batch-drawer__back { display: inline-flex; align-items: center; gap: 6px; padding-inline: 12px; }
+.batch-drawer__content { display: grid; gap: 12px; }
+.batch-drawer__content > .inline-warning, .batch-drawer__content > .inline-success { margin: 0; }
+.batch-line-outcome { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-top: 8px; }
+.batch-line-outcome .submission-result-detail { margin: 0; }
+.batch-line-outcome .submission-result-detail strong { color: var(--text-heading); font-weight: 650; }
+.batch-line-request-link { display: inline-flex; align-items: center; min-height: var(--control-height); padding: 0 4px; color: var(--link); font-size: 14px; font-weight: 650; text-underline-offset: 3px; }
+.detail-drawer .submission-failure-detail .secondary-button { flex: 0 0 auto; }
 @media (max-width: 560px) {
   .detail-drawer { width: 100vw; border-inline-start: 0; }
   .detail-drawer__header, .detail-drawer__body { padding-inline: 16px; }

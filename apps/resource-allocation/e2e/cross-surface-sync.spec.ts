@@ -28,6 +28,20 @@ async function selectRequestsTab(page: Page, tab: 'Requests' | 'Batches') {
   await expect(tabElement).toHaveAttribute('aria-selected', 'true');
 }
 
+/** Opens the first batch on the Batches tab; its lines show in the batch drawer. */
+async function openFirstBatch(page: Page) {
+  await page.getByRole('tabpanel', { name: 'Batches' }).getByRole('button', { name: /Request batch/ }).first().click();
+  const drawer = page.getByRole('dialog', { name: 'Request batch', exact: true });
+  await expect(drawer).toBeVisible();
+  return drawer;
+}
+
+/** The batch drawer is modal: close it before using module navigation. */
+async function closeBatch(page: Page) {
+  await page.getByRole('button', { name: 'Close batch' }).click();
+  await expect(page.getByRole('dialog', { name: 'Request batch', exact: true })).toHaveCount(0);
+}
+
 async function openNotificationsMenu(page: Page) {
   const trigger = page.getByRole('button', { name: /^Notifications/ });
   if ((await trigger.getAttribute('aria-expanded')) !== 'true') {
@@ -778,12 +792,12 @@ test('updates Presentation queue and Batch lines immediately without reload on r
   await expect(detail.getByRole('region', { name: 'Requested conditions' })).toContainText('12 hours per week');
 
   const queuesRegion = page.getByRole('region', { name: 'Request queues' });
-  const submissionsPanel = page.getByRole('tabpanel', { name: 'Batches' });
   await navigateToArea(page, 'request-queues');
   await expect(queuesRegion.getByRole('article', { name: /ITDM-10/ })).toContainText('12');
   await navigateToArea(page, 'requests');
   await selectRequestsTab(page, 'Batches');
-  await expect(submissionsPanel).toContainText('12 hours per week');
+  await expect(await openFirstBatch(page)).toContainText('12 hours per week');
+  await closeBatch(page);
 
   await selectRequestsTab(page, 'Requests');
   await page.locator(`button[data-request-id="${requestId}"]`).click();
@@ -795,8 +809,20 @@ test('updates Presentation queue and Batch lines immediately without reload on r
   await expect(queuesRegion.getByRole('article', { name: /ITDM-10/ })).toContainText('18');
   await navigateToArea(page, 'requests');
   await selectRequestsTab(page, 'Batches');
-  await expect(submissionsPanel).toContainText('18 hours per week');
+  const batchDrawer = await openFirstBatch(page);
+  await expect(batchDrawer).toContainText('18 hours per week');
   expect(state.accessCount).toBe(1);
+
+  // Editing the request opened from its batch line updates that line as soon as Back is pressed.
+  await batchDrawer.getByRole('link', { name: 'Open request from batch line 1' }).click();
+  const requestFromBatch = page.getByRole('dialog', { name: 'ITDM-10' });
+  await requestFromBatch.getByRole('button', { name: 'Edit request' }).click();
+  await requestFromBatch.getByLabel('Weekly hours').fill('20');
+  await requestFromBatch.getByRole('button', { name: 'Save request changes' }).click();
+  await expect(requestFromBatch.getByText(/original request date and expiry date were preserved/i)).toBeVisible();
+  await requestFromBatch.getByRole('button', { name: 'Back' }).click();
+  await expect(batchDrawer).toContainText('20 hours per week');
+  await closeBatch(page);
 
   await selectRequestsTab(page, 'Requests');
   await page.locator(`button[data-request-id="${requestId}"]`).click();
@@ -810,7 +836,8 @@ test('updates Presentation queue and Batch lines immediately without reload on r
   await expect(queuesRegion.getByText('There are no requests in this queue.')).toBeVisible();
   await navigateToArea(page, 'requests');
   await selectRequestsTab(page, 'Batches');
-  await expect(submissionsPanel).toContainText('Removed from operation');
+  await expect(await openFirstBatch(page)).toContainText('Current status: Removed from operation · withdrawn');
+  await closeBatch(page);
   expect(state.accessCount).toBe(1);
 });
 
@@ -958,7 +985,6 @@ test('updates Exceptions, Revalidation queues, Batches, and Notifications immedi
   await page.goto('/resource-allocation/?page=requests');
   const queuesRegion = page.getByRole('region', { name: 'Request queues' });
   const requestsRegion = page.getByRole('region', { name: 'My requests' });
-  const submissionsPanel = page.getByRole('tabpanel', { name: 'Batches' });
 
   // 1) Contest denial -> appears immediately in Admin exceptions queue + Notifications + Submissions
   await requestsRegion.locator(`button[data-request-id="${deniedId}"]`).click();
@@ -974,7 +1000,8 @@ test('updates Exceptions, Revalidation queues, Batches, and Notifications immedi
   await closeNotificationsMenu(page);
   await navigateToArea(page, 'requests');
   await selectRequestsTab(page, 'Batches');
-  await expect(submissionsPanel).toContainText('Current outcome: Pre N3');
+  await expect(await openFirstBatch(page)).toContainText('Request created · Current status: Pre N3');
+  await closeBatch(page);
   expect(state.accessCount).toBe(1);
 
   // 2) Cancel revalidation -> disappears immediately from Revalidation queue + updates Notifications

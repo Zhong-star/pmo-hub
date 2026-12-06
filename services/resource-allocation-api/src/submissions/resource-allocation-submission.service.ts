@@ -190,9 +190,12 @@ export class ResourceAllocationSubmissionService {
     }
     parameters.push(page.limit + 1);
     const found = await this.dataSource.query(`
-      SELECT line.*, entry.line_number AS entry_line_number
+      SELECT line.*, entry.line_number AS entry_line_number,
+        request.decision_state AS current_decision_state,
+        request.requested_conditions AS current_requested_conditions
       FROM resource_submission_entries AS entry
       INNER JOIN resource_submission_lines AS line ON line.id = entry.line_id
+      LEFT JOIN resource_requests AS request ON request.id = line.request_id AND request.removed_at IS NULL
       WHERE entry.submission_id = $1 AND line.requester_id = $2 ${cursorFilter}
       ORDER BY entry.line_number ASC, line.id ASC
       LIMIT $${parameters.length}
@@ -294,7 +297,22 @@ export class ResourceAllocationSubmissionService {
       ...(line.problem ? { problem: line.problem as { code: string; message: string; detail?: string; title?: string } } : {}),
       receivedAt: receivedAt.toISOString(),
       ...(completedAt ? { completedAt: completedAt.toISOString() } : {}),
-      ...(line.request_outcome ? { requestOutcome: line.request_outcome as Record<string, unknown> } : {}),
+      ...(line.request_outcome ? { requestOutcome: this.currentRequestOutcome(line) } : {}),
+    };
+  }
+
+  /**
+   * The outcome stored on the line is a snapshot taken when the worker created the request (or when
+   * it was removed). While the request is still in operation, report its current decision state and
+   * conditions instead, so a batch line never shows a stale status.
+   */
+  private currentRequestOutcome(line: Record<string, unknown>): Record<string, unknown> {
+    const stored = line.request_outcome as Record<string, unknown>;
+    if (stored.status === 'REMOVED' || !line.current_decision_state) return stored;
+    return {
+      ...stored,
+      decisionState: String(line.current_decision_state),
+      ...(line.current_requested_conditions ? { requestedConditions: line.current_requested_conditions } : {}),
     };
   }
 

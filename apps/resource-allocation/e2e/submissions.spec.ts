@@ -35,6 +35,15 @@ async function openBatchesTab(page: Page) {
   await expect(page).toHaveURL(/[?&]tab=batches(&|$)/);
 }
 
+/** Opens a batch from the Batches tab list; its lines show in the batch drawer. */
+async function openBatchDrawer(page: Page, index = 0) {
+  await page.getByRole('tabpanel', { name: 'Batches' }).getByRole('button', { name: /Request batch/ }).nth(index).click();
+  const drawer = page.getByRole('dialog', { name: 'Request batch', exact: true });
+  await expect(drawer).toBeVisible();
+  await expect(page).toHaveURL(/[?&]batchId=/);
+  return drawer;
+}
+
 async function installSelectionFixtures(page: Page) {
   await page.route(accessPath, async (route) => route.fulfill({ json: { person: user } }));
   await page.route(`${apiRoot}/initiatives**`, async (route) => route.fulfill({
@@ -286,17 +295,23 @@ test('recovers a durable submission after reload and offers correction only for 
 
   await openAsUser(page, false);
   await openBatchesTab(page);
-  await expect(page.getByRole('heading', { name: 'Batch lines' })).toBeVisible();
-  await expect(page.getByText('Succeeded', { exact: true })).toBeVisible();
-  await expect(page.getByText('Current outcome: Waiting for presentation')).toBeVisible();
-  await expect(page.getByText(/1\.3 hours per week/)).toBeVisible();
-  await expect(page.getByText('Pending', { exact: true })).toBeVisible();
-  await expect(page.getByText('Failed', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Correct and retry failed line/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Correct and retry pending line/ })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Correct and retry succeeded line/ })).toHaveCount(0);
+  const drawer = await openBatchDrawer(page);
+  const succeeded = drawer.getByRole('article', { name: 'Batch line 1' });
+  const pending = drawer.getByRole('article', { name: 'Batch line 2' });
+  const failed = drawer.getByRole('article', { name: 'Batch line 3' });
+  await expect(succeeded.getByText('Succeeded', { exact: true })).toBeVisible();
+  await expect(succeeded.getByText('Request created · Current status: Waiting for presentation')).toBeVisible();
+  await expect(succeeded.getByText(/1\.3 hours per week/)).toBeVisible();
+  await expect(pending.getByText('Processing', { exact: true })).toBeVisible();
+  await expect(failed.getByText('Failed', { exact: true })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: /Edit and retry/ })).toHaveCount(1);
+  await expect(failed.getByRole('button', { name: 'Edit and retry batch line 3' })).toBeVisible();
+  await expect(pending.getByRole('button', { name: /Edit and retry/ })).toHaveCount(0);
+  await expect(succeeded.getByRole('button', { name: /Edit and retry/ })).toHaveCount(0);
 
-  await page.getByRole('button', { name: /Correct and retry failed line/ }).click();
+  await failed.getByRole('button', { name: 'Edit and retry batch line 3' }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(page).not.toHaveURL(/batchId=/);
   await expect(page.getByRole('heading', { name: 'New request batch' })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Initiative', exact: true })).toHaveValue(initiative.id);
   await expect(page.getByLabel('Category')).toHaveValue('EXECUTION_PROJECT');
@@ -394,10 +409,11 @@ test('recovers a submitted request that later expired and opens its retained aud
 
   await openAsUser(page, false);
   await openBatchesTab(page);
-  await expect(page.getByRole('heading', { name: 'Batch lines' })).toBeVisible();
-  await expect(page.getByText('Request created.')).toHaveAttribute('data-request-id', requestId);
-  await expect(page.getByText('Current outcome: Removed from operation · expired')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Correct and retry/ })).toHaveCount(0);
+  const drawer = await openBatchDrawer(page);
+  await expect(drawer.getByText('Request created · Current status: Removed from operation · expired')).toHaveAttribute('data-request-id', requestId);
+  await expect(drawer.getByRole('button', { name: /Edit and retry/ })).toHaveCount(0);
+  // A removed request has no drawer of its own any more: only its retained audit is offered.
+  await expect(drawer.getByRole('link', { name: /Open request/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Open retained audit record' })).toHaveAttribute('href', `/resource-allocation/?page=requests&auditId=${requestId}`);
   expect(submissionAttempts).toBe(0);
 
@@ -512,6 +528,7 @@ test('displays the real worker failure reason from problem.message, problem.deta
 
   await openAsUser(page, false);
   await openBatchesTab(page);
+  await openBatchDrawer(page);
   await expect(page.getByText('The request dates must start today or later.')).toBeVisible();
   await expect(page.getByText('Weekly hours must round to at least 0.1.')).toBeVisible();
   await expect(page.getByText('Selected profile is inactive.')).toBeVisible();
@@ -581,22 +598,156 @@ test('splits My requests into Requests and Batches tabs kept in the URL, without
   await expect(page).toHaveURL(/[?&]tab=batches(&|$)/);
   const batchesPanel = page.getByRole('tabpanel', { name: 'Batches' });
   await expect(batchesPanel.getByRole('button', { name: /Request batch/ })).toBeVisible();
-  await expect(batchesPanel.getByText('Batch lines could not be loaded. The request batch remains saved.')).toBeVisible();
-  await batchesPanel.getByRole('button', { name: 'Try again' }).click();
-  await expect(batchesPanel.getByRole('article', { name: 'Batch line 1' })).toBeVisible();
-  await expect(batchesPanel.getByText('Current outcome: Pending team decision')).toBeVisible();
+  // The list stands alone: no batch is picked for you and no lines are stacked below it.
+  await expect(batchesPanel.getByRole('article')).toHaveCount(0);
+  expect(lineAttempts).toBe(0);
+  const drawer = await openBatchDrawer(page);
+  await expect(drawer.getByText('Batch lines could not be loaded. The request batch remains saved.')).toBeVisible();
+  await drawer.getByRole('button', { name: 'Try again' }).click();
+  await expect(drawer.getByRole('article', { name: 'Batch line 1' })).toBeVisible();
+  await expect(drawer.getByText('Request created · Current status: Pending team decision')).toBeVisible();
   await expect(page.getByRole('button', { name: /Refresh/ })).toHaveCount(0);
   await expect(page.locator('main')).not.toContainText(/submission/i);
 
   await page.reload();
   await expect(page.getByRole('tab', { name: 'Batches' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tabpanel', { name: 'Batches' }).getByRole('article', { name: 'Batch line 1' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Request batch', exact: true }).getByRole('article', { name: 'Batch line 1' })).toBeVisible();
   await expect(page.getByRole('tabpanel', { name: 'Requests' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Close batch' }).click();
+  await expect(page.getByRole('dialog', { name: 'Request batch', exact: true })).toHaveCount(0);
+  await expect(page).not.toHaveURL(/batchId=/);
+  await expect(batchesPanel.getByRole('button', { name: /Request batch/ })).toBeFocused();
 
   await page.getByRole('tab', { name: 'Batches' }).focus();
   await page.keyboard.press('ArrowLeft');
   await expect(page.getByRole('tab', { name: 'Requests' })).toBeFocused();
   await expect(page.getByRole('tab', { name: 'Requests' })).toHaveAttribute('aria-selected', 'true');
   await expect(page).not.toHaveURL(/tab=/);
-  await expect(page.getByRole('heading', { name: 'Batch lines' })).toHaveCount(0);
+  await expect(page.getByRole('article', { name: 'Batch line 1' })).toHaveCount(0);
+});
+
+test('opens a batch in the drawer, reopens it from the URL, and swaps to a created request with Back', async ({ page }) => {
+  await installSelectionFixtures(page);
+  const missingBatchId = '6c3e1f9a-7d0b-4bb1-8f43-2f1b4a7e9d10';
+  const createdRequestId = 'request-created';
+  const batches = [
+    { id: 'batch-latest', receivedAt: '2026-11-21T12:00:00Z', lineCount: 3, counts: { received: 1, processing: 0, succeeded: 1, failed: 1 } },
+    { id: 'batch-older', receivedAt: '2026-11-19T12:00:00Z', lineCount: 1, counts: { received: 0, processing: 0, succeeded: 1, failed: 0 } },
+  ];
+  const conditions = { initiativeId: initiative.id, category: 'EXECUTION_PROJECT', groupId: group.id, resourceProfileId: profile.id, startDate: dateAfter(2), endDate: dateAfter(9) };
+  await page.route(`${apiRoot}/submissions**`, async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/submissions')) {
+      await route.fulfill({ json: { items: batches, page: emptyPage } });
+      return;
+    }
+    if (url.pathname.endsWith('/submissions/batch-latest/lines')) {
+      await route.fulfill({ json: {
+        items: [
+          { id: 'line-created', attemptKey: 'attempt-created', submittedConditions: { ...conditions, weeklyHours: 6 }, status: 'SUCCEEDED', requestId: createdRequestId, requestOutcome: { decisionState: 'APPROVED_WITH_CHANGES', requestedConditions: { weeklyHours: 6 } } },
+          { id: 'line-processing', attemptKey: 'attempt-processing', submittedConditions: { ...conditions, weeklyHours: 4 }, status: 'RECEIVED' },
+          { id: 'line-failed', attemptKey: 'attempt-failed', submittedConditions: { ...conditions, weeklyHours: 0.04 }, status: 'FAILED', problem: { code: 'INVALID_WEEKLY_HOURS', message: 'Weekly hours must round to at least 0.1.' } },
+        ],
+        page: emptyPage,
+      } });
+      return;
+    }
+    if (url.pathname.endsWith('/submissions/batch-older/lines')) {
+      await route.fulfill({ json: { items: [], page: emptyPage } });
+      return;
+    }
+    const batch = batches.find((item) => url.pathname.endsWith(`/submissions/${item.id}`));
+    if (batch) {
+      await route.fulfill({ json: batch });
+      return;
+    }
+    await route.fulfill({ status: 404, contentType: 'application/problem+json', json: { status: 404, code: 'RESOURCE_NOT_FOUND', detail: 'Submission was not found.' } });
+  });
+  await page.route(`${apiRoot}/requests/${createdRequestId}`, async (route) => route.fulfill({
+    headers: { etag: '"3"' },
+    json: {
+      id: createdRequestId,
+      requesterSnapshot: { personId: user.id, displayName: user.displayName, role: user.role },
+      requestedConditions: {
+        ...conditions,
+        initiativeCode: initiative.code,
+        initiativeName: initiative.name,
+        groupName: group.name,
+        resourceProfileName: profile.name,
+        weeklyHours: 6,
+      },
+      decisionState: 'PENDING_TEAM_DECISION',
+      receivedAt: '2026-11-21T12:00:00.000Z',
+      stageEnteredAt: '2026-11-21T12:00:00.000Z',
+      expirationDueAt: '2026-12-12T12:00:00.000Z',
+      version: 3,
+    },
+  }));
+  await page.addInitScript(({ key }) => window.localStorage.setItem(key, 'profile-user'), { key: profileStorageKey });
+
+  // An unknown or inaccessible batch link shows a notice and drops the parameter.
+  await page.goto(`/resource-allocation/?page=requests&batchId=${missingBatchId}`);
+  await expect(page.getByRole('tab', { name: 'Batches' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('alert')).toContainText('That request batch could not be opened. It no longer exists or you do not have access to it.');
+  await expect(page).not.toHaveURL(/batchId=/);
+  await expect(page).toHaveURL(/[?&]tab=batches(&|$)/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const panel = page.getByRole('tabpanel', { name: 'Batches' });
+  const rows = panel.getByRole('button', { name: /Request batch/ });
+  await expect(rows).toHaveCount(2);
+  await expect(panel.getByRole('article')).toHaveCount(0);
+  await expect(rows.first()).toHaveAttribute('aria-haspopup', 'dialog');
+  for (const row of await rows.all()) {
+    expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+
+  const drawer = await openBatchDrawer(page);
+  await expect(page).toHaveURL(/[?&]batchId=batch-latest(&|$)/);
+  await expect(drawer).toContainText('1 succeeded · 1 failed · 1 processing');
+  await expect(page.getByRole('alert').filter({ hasText: 'could not be opened' })).toHaveCount(0);
+  const created = drawer.getByRole('article', { name: 'Batch line 1' });
+  await expect(created.getByText('Request created · Current status: Approved with changes')).toBeVisible();
+  await expect(drawer.getByRole('article', { name: 'Batch line 2' }).getByText('Processing', { exact: true })).toBeVisible();
+  await expect(drawer.getByRole('article', { name: 'Batch line 3' }).getByRole('button', { name: 'Edit and retry batch line 3' })).toBeVisible();
+  await expect(drawer).not.toContainText(/APPROVED_WITH_CHANGES|RECEIVED/);
+
+  const openRequest = created.getByRole('link', { name: 'Open request from batch line 1' });
+  await expect(openRequest).toHaveAttribute('href', `/resource-allocation/?page=requests&tab=batches&batchId=batch-latest&requestId=${createdRequestId}`);
+  expect((await openRequest.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await openRequest.click();
+
+  // The same drawer now shows the request, with its live status and a Back button.
+  const requestDrawer = page.getByRole('dialog', { name: 'ITDM-9 · Client platform rollout' });
+  await expect(requestDrawer).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await expect(requestDrawer.getByText('Waiting for group decision').or(requestDrawer.getByText('Pending team decision')).first()).toBeVisible();
+  const back = requestDrawer.getByRole('button', { name: 'Back' });
+  await expect(back).toBeFocused();
+  expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(page).toHaveURL(new RegExp(`batchId=batch-latest&requestId=${createdRequestId}`));
+  await expect(page.getByRole('tab', { name: 'Batches' })).toHaveAttribute('aria-selected', 'true');
+
+  // Reloading keeps the request open over its batch.
+  await page.reload();
+  await expect(page.getByRole('dialog', { name: 'ITDM-9 · Client platform rollout' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Batches' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByRole('dialog', { name: 'Request batch', exact: true })).toBeVisible();
+  await expect(page).not.toHaveURL(/requestId=/);
+  await expect(page).toHaveURL(/[?&]batchId=batch-latest(&|$)/);
+  await expect(page.getByRole('link', { name: 'Open request from batch line 1' })).toBeFocused();
+
+  // Escape closes the drawer and focus goes back to the batch row that opened it.
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).not.toHaveURL(/batchId=/);
+  await expect(rows.first()).toBeFocused();
+
+  // Reopening another batch works from the list too.
+  await rows.nth(1).click();
+  await expect(page).toHaveURL(/[?&]batchId=batch-older(&|$)/);
+  await expect(page.getByRole('dialog', { name: 'Request batch', exact: true }).getByText('No batch lines are available yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Close batch' }).click();
+  await expect(rows.nth(1)).toBeFocused();
 });

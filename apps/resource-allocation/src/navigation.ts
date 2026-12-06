@@ -18,7 +18,7 @@ export function readResourceAllocationPage(search: string): ResourceAllocationPa
   if (requestedPage !== null) return isResourceAllocationPage(requestedPage) ? requestedPage : 'requests';
 
   if (params.has('queue')) return 'request-queues';
-  if (params.has('requestId') || params.has('auditId') || params.has('tab')) return 'requests';
+  if (params.has('requestId') || params.has('auditId') || params.has('tab') || params.has('batchId')) return 'requests';
   if (params.has('allocationId')) return 'allocations';
   return 'requests';
 }

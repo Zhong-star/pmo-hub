@@ -9,6 +9,69 @@ import { ProposalResponse } from './ProposalResponse';
 import { RequestEditWithdrawal } from './RequestEditWithdrawal';
 import { RequestMetadata, RequestOutcomeDetails, RequestRevalidationStatus } from './RequestOutcomeSummary';
 
+type RequestSummaryItem = ResourceRequestCollection['items'][number];
+
+/** Live detail of one request, kept fresh while it is open. Not found and lost access are reported once, here. */
+export function useRequestDetailQuery({
+  localUserId,
+  requestId,
+  onDetailNotFound,
+  onAccessDenied,
+}: {
+  localUserId: string;
+  requestId: string | null;
+  onDetailNotFound: () => void;
+  onAccessDenied: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: [...REQUESTS_QUERY_ROOT, localUserId, 'detail', requestId],
+    queryFn: () => getRequest(localUserId, requestId!),
+    enabled: requestId !== null,
+    refetchInterval: requestId ? 30_000 : false,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+    retry: false,
+  });
+  const isNotFound = query.error instanceof RequestApiError && query.error.status === 404;
+
+  useEffect(() => {
+    if (hasAccessError(query.error)) {
+      queryClient.removeQueries({ queryKey: REQUESTS_QUERY_ROOT });
+      onAccessDenied();
+    }
+  }, [onAccessDenied, queryClient, query.error]);
+
+  useEffect(() => {
+    if (query.isError && isNotFound) onDetailNotFound();
+  }, [isNotFound, onDetailNotFound, query.isError]);
+
+  return { query, isNotFound };
+}
+
+export type RequestDetailQuery = ReturnType<typeof useRequestDetailQuery>['query'];
+
+/** Drawer heading for a request: initiative code and name, from the live detail or the list row that opened it. */
+export function requestDetailTitle(item: ResourceRequestItem | undefined, summaryItem: RequestSummaryItem | null): string {
+  const conditions = item?.requestedConditions ?? summaryItem?.requestedConditions;
+  if (!conditions) return 'Selected request';
+  return conditions.initiativeName ? `${conditions.initiativeCode} · ${conditions.initiativeName}` : conditions.initiativeCode;
+}
+
+interface RequestDetailBodyProps {
+  localUserId: string;
+  personId: string;
+  /** The live detail from `useRequestDetailQuery`. */
+  selectedRequest: RequestDetailQuery;
+  listRefreshFailed: boolean;
+  onAccessDenied: () => void;
+  onNotice: (notice: string) => void;
+  onWithdrawn: (event: RequestAuditEvent) => void;
+  /** Confirmation from an action taken in the drawer, shown at its top while it is open. */
+  notice?: string;
+}
+
+/** Request drawer for the Requests tab. */
 export function RequestDetail({
   localUserId,
   personId,
@@ -27,7 +90,7 @@ export function RequestDetail({
   personId: string;
   requestId: string | null;
   listRefreshFailed: boolean;
-  summaryItem: ResourceRequestCollection['items'][number] | null;
+  summaryItem: RequestSummaryItem | null;
   onClose: () => void;
   onDetailNotFound: () => void;
   onAccessDenied: () => void;
@@ -38,21 +101,49 @@ export function RequestDetail({
   /** Confirmation from an action taken in the drawer, shown at its top while it is open. */
   notice?: string;
 }) {
+  const { query, isNotFound } = useRequestDetailQuery({ localUserId, requestId, onDetailNotFound, onAccessDenied });
+  if (!requestId || isNotFound) return null;
+
+  return (
+    <DetailDrawer
+      title={requestDetailTitle(query.data, summaryItem)}
+      titleId="request-detail-title"
+      closeLabel="Close detail"
+      className="request-detail-drawer"
+      onRequestClose={onClose}
+      returnFocus={returnFocus}
+    >
+      <RequestDetailBody
+        key={requestId}
+        localUserId={localUserId}
+        personId={personId}
+        selectedRequest={query}
+        listRefreshFailed={listRefreshFailed}
+        onAccessDenied={onAccessDenied}
+        onNotice={onNotice}
+        onWithdrawn={onWithdrawn}
+        notice={notice}
+      />
+    </DetailDrawer>
+  );
+}
+
+/** Content of a request drawer: metadata, responses and the requester's Edit and Withdraw actions. */
+export function RequestDetailBody({
+  localUserId,
+  personId,
+  selectedRequest,
+  listRefreshFailed,
+  onAccessDenied,
+  onNotice,
+  onWithdrawn,
+  notice = '',
+}: RequestDetailBodyProps) {
   const queryClient = useQueryClient();
   const [formVersion, setFormVersion] = useState<number | null>(null);
   const [lastConfirmation, setLastConfirmation] = useState<{ requestId: string; source: RequestConfirmationSource | null } | null>(null);
   const lastFormRequestId = useRef<string | null>(null);
-  const selectedRequest = useQuery({
-    queryKey: [...REQUESTS_QUERY_ROOT, localUserId, 'detail', requestId],
-    queryFn: () => getRequest(localUserId, requestId!),
-    enabled: requestId !== null,
-    refetchInterval: requestId ? 30_000 : false,
-    refetchIntervalInBackground: false,
-    refetchOnWindowFocus: true,
-    retry: false,
-  });
-  const isDetailNotFound = selectedRequest.error instanceof RequestApiError && selectedRequest.error.status === 404;
-  const currentItem = isDetailNotFound ? undefined : selectedRequest.data;
+  const currentItem = selectedRequest.data;
   const isRequester = currentItem?.requesterSnapshot.personId === personId;
   const formVersionChanged = currentItem !== undefined && formVersion !== null && currentItem.version !== formVersion;
   const canAcceptProposal = currentItem?.decisionState === 'APPROVED_WITH_CHANGES'
@@ -71,32 +162,16 @@ export function RequestDetail({
     && !selectedRequest.isFetching
     && !selectedRequest.isError
     && !listRefreshFailed;
-  const currentConditions = currentItem?.requestedConditions;
   const confirmationSource = lastConfirmation?.requestId === currentItem?.id ? lastConfirmation?.source ?? null : null;
   const confirmationLabel = confirmationSource === 'SYSTEM_DEADLINE'
     ? 'Automatically confirmed at deadline'
     : confirmationSource === 'REQUESTER_ACCEPTANCE' ? 'Accepted by requester' : null;
 
   useEffect(() => {
-    if (hasAccessError(selectedRequest.error)) {
-      queryClient.removeQueries({ queryKey: REQUESTS_QUERY_ROOT });
-      onAccessDenied();
-    }
-  }, [onAccessDenied, queryClient, selectedRequest.error]);
-
-  useEffect(() => {
     if (!currentItem || lastFormRequestId.current === currentItem.id) return;
     setFormVersion(currentItem.version);
     lastFormRequestId.current = currentItem.id;
   }, [currentItem]);
-
-  useEffect(() => {
-    if (requestId === null) lastFormRequestId.current = null;
-  }, [requestId]);
-
-  useEffect(() => {
-    if (selectedRequest.isError && isDetailNotFound) onDetailNotFound();
-  }, [isDetailNotFound, onDetailNotFound, selectedRequest.isError]);
 
   async function refreshLatest(): Promise<ResourceRequestItem | undefined> {
     const result = await selectedRequest.refetch();
@@ -109,26 +184,11 @@ export function RequestDetail({
     return latest;
   }
 
-  if (!requestId || isDetailNotFound) return null;
-
-  const conditions = currentConditions ?? summaryItem?.requestedConditions;
-  const title = !conditions
-    ? 'Selected request'
-    : conditions.initiativeName ? `${conditions.initiativeCode} · ${conditions.initiativeName}` : conditions.initiativeCode;
-
   return (
-    <DetailDrawer
-      title={title}
-      titleId="request-detail-title"
-      closeLabel="Close detail"
-      className="request-detail-drawer"
-      onRequestClose={onClose}
-      returnFocus={returnFocus}
-    >
       <div className="request-detail">
         {notice && <p className="inline-success" role="status">{notice}</p>}
         {selectedRequest.isPending && <p role="status">Loading request detail…</p>}
-        {selectedRequest.isError && !isDetailNotFound && (
+        {selectedRequest.isError && (
           <div className="form-error" role="alert">
             <p>The latest request detail could not be loaded. Your unsaved text remains here and changes are paused.</p>
             <button type="button" className="secondary-button" onClick={() => void selectedRequest.refetch()} disabled={selectedRequest.isFetching}>Try again</button>
@@ -196,6 +256,5 @@ export function RequestDetail({
           </>
         )}
       </div>
-    </DetailDrawer>
   );
 }

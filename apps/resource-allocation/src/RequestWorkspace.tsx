@@ -3,7 +3,7 @@ import { PageHeader } from '../../shared-ui/src/PageHeader';
 import { PlusIcon } from '../../shared-ui/src/Icons';
 import type { ResourceAllocationRole } from './accessApi';
 import type { RequestAuditEvent, RequestScope, ResourceRequestCollection } from './requestApi';
-import type { SubmissionLine, SubmissionReceipt, SubmissionSummary } from './submissionApi';
+import type { SubmissionLine, SubmissionSummary } from './submissionApi';
 import { readNewRequestDrawerOpen, readRequestWorkspaceTab, type RequestWorkspaceTab } from './navigation';
 import { handleTabListKeyDown } from './tabNavigation';
 import { useNavigationProtection } from './NavigationProtection';
@@ -12,7 +12,8 @@ import { NewRequestDrawer, type RetryLineDraft } from './request-workspace/NewRe
 import { RequestAudit } from './request-workspace/RequestAudit';
 import { RequestCollection } from './request-workspace/RequestCollection';
 import { RequestDetail } from './request-workspace/RequestDetail';
-import { SubmissionHistory } from './request-workspace/SubmissionHistory';
+import { batchRow, SubmissionHistory } from './request-workspace/SubmissionHistory';
+import { BatchDrawer } from './request-workspace/BatchDrawer';
 
 interface RequestWorkspaceProps {
   localUserId: string;
@@ -21,9 +22,38 @@ interface RequestWorkspaceProps {
   onAccessDenied: () => void;
 }
 
+/** Request open in the Requests tab drawer. A `requestId` next to `batchId` belongs to the batch drawer instead. */
 function querySelectedRequestId(): string | null {
   const params = new URLSearchParams(window.location.search);
-  return params.has('queue') ? null : params.get('requestId');
+  return params.has('queue') || params.has('batchId') ? null : params.get('requestId');
+}
+
+function querySelectedBatchId(): string | null {
+  return new URLSearchParams(window.location.search).get('batchId');
+}
+
+/** Request opened from a batch line, shown in the batch drawer with Back to the batch. */
+function queryBatchRequestId(): string | null {
+  const params = new URLSearchParams(window.location.search);
+  return params.has('batchId') && !params.has('queue') ? params.get('requestId') : null;
+}
+
+function updateBatchUrl(batchId: string | null, requestId: string | null = null) {
+  const url = new URL(window.location.href);
+  url.searchParams.set('page', 'requests');
+  if (batchId) {
+    url.searchParams.set('tab', 'batches');
+    url.searchParams.set('batchId', batchId);
+  } else {
+    url.searchParams.delete('batchId');
+  }
+  if (batchId && requestId) {
+    url.searchParams.delete('queue');
+    url.searchParams.set('requestId', requestId);
+  } else {
+    url.searchParams.delete('requestId');
+  }
+  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
 function querySelectedAuditId(): string | null {
@@ -64,12 +94,17 @@ function requestRow(requestId: string | null): HTMLElement | null {
   return document.querySelector<HTMLElement>(`.request-list-item[data-request-id="${CSS.escape(requestId)}"]`);
 }
 
-/** A request deep link always lands on the Requests tab, whatever `tab` says. */
+/**
+ * A batch link always lands on the Batches tab and a request link on the Requests tab, whatever
+ * `tab` says. A request opened from a batch line keeps `batchId`, so it stays on Batches.
+ */
 function queryWorkspaceTab(): RequestWorkspaceTab {
+  if (querySelectedBatchId()) return 'batches';
   return querySelectedRequestId() ? 'requests' : readRequestWorkspaceTab(window.location.search);
 }
 
 const DETAIL_UNAVAILABLE_NOTICE = 'That request could not be opened. It no longer exists or you do not have access to it.';
+const BATCH_UNAVAILABLE_NOTICE = 'That request batch could not be opened. It no longer exists or you do not have access to it.';
 
 const workspaceTabs: Array<{ id: RequestWorkspaceTab; label: string }> = [
   { id: 'requests', label: 'Requests' },
@@ -94,7 +129,10 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
   const [auditRequestId, setAuditRequestId] = useState<string | null>(() => querySelectedAuditId());
   const [isNewRequestOpen, setIsNewRequestOpen] = useState<boolean>(() => readNewRequestDrawerOpen(window.location.search));
   const [retryDraft, setRetryDraft] = useState<RetryLineDraft | null>(null);
-  const [selectedSubmissionId, setSelectedSubmissionId] = useState<string | null>(null);
+  const [selectedBatchId, setSelectedBatchId] = useState<string | null>(() => querySelectedBatchId());
+  const [batchRequestId, setBatchRequestId] = useState<string | null>(() => queryBatchRequestId());
+  const [selectedBatchSummary, setSelectedBatchSummary] = useState<SubmissionSummary | null>(null);
+  const [batchUnavailable, setBatchUnavailable] = useState(false);
   const [submissionNotice, setSubmissionNotice] = useState('');
   const [hasUnconfirmedOutbox, setHasUnconfirmedOutbox] = useState<boolean>(() => Boolean(readOutbox(localUserId)));
   const [notice, setNotice] = useState('');
@@ -114,10 +152,37 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
     return requestRow(target.requestId) ?? document.getElementById('my-requests-title');
   }, []);
   const handleRetryDraftConsumed = useCallback(() => setRetryDraft(null), []);
+  /** Where focus goes when the batch drawer closes: the batch row that opened it. */
+  const batchReturnTarget = useRef<string | null>(selectedBatchId);
+  const batchDrawerReturnFocus = useCallback(
+    () => batchRow(batchReturnTarget.current) ?? document.getElementById('my-requests-title'),
+    [],
+  );
+  const handleBatchNotFound = useCallback(() => {
+    setSelectedBatchId(null);
+    setBatchRequestId(null);
+    setSelectedBatchSummary(null);
+    setBatchUnavailable(true);
+    updateBatchUrl(null);
+  }, []);
+  const openBatchRequest = useCallback((requestId: string) => {
+    guardNavigation(() => {
+      setBatchRequestId(requestId);
+      updateBatchUrl(querySelectedBatchId(), requestId);
+    });
+  }, [guardNavigation]);
+  const backToBatch = useCallback(() => {
+    guardNavigation(() => {
+      setBatchRequestId(null);
+      updateBatchUrl(querySelectedBatchId());
+    });
+  }, [guardNavigation]);
 
   useEffect(() => {
-    // A request link wins over a stale `tab=batches`, so drop it to keep the URL honest.
-    if (querySelectedRequestId() && readRequestWorkspaceTab(window.location.search) !== 'requests') updateTabUrl('requests');
+    // Keep the URL honest: a batch link means the Batches tab, and a request link wins over a stale `tab=batches`.
+    const tab = readRequestWorkspaceTab(window.location.search);
+    if (querySelectedBatchId() && tab !== 'batches') updateTabUrl('batches');
+    else if (querySelectedRequestId() && tab !== 'requests') updateTabUrl('requests');
   }, []);
 
   useEffect(() => {
@@ -126,6 +191,10 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
       drawerReturnTarget.current = { requestId: querySelectedRequestId(), toAudit: false };
       setSelectedRequestId(querySelectedRequestId());
       setSelectedSummaryItem(null);
+      batchReturnTarget.current = querySelectedBatchId();
+      setSelectedBatchId(querySelectedBatchId());
+      setBatchRequestId(queryBatchRequestId());
+      setSelectedBatchSummary(null);
       setAuditRequestId(querySelectedAuditId());
       setIsNewRequestOpen(readNewRequestDrawerOpen(window.location.search));
     }
@@ -143,7 +212,31 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
     if (tab === activeTab) return;
     guardNavigation(() => {
       setActiveTab(tab);
+      setDetailUnavailable(false);
+      setBatchUnavailable(false);
       updateTabUrl(tab);
+    });
+  }
+
+  function openBatch(summary: SubmissionSummary) {
+    if (summary.id === selectedBatchId) return;
+    guardNavigation(() => {
+      batchReturnTarget.current = summary.id;
+      setSelectedBatchId(summary.id);
+      setSelectedBatchSummary(summary);
+      setBatchRequestId(null);
+      setBatchUnavailable(false);
+      setSubmissionNotice('');
+      updateBatchUrl(summary.id);
+    });
+  }
+
+  function closeBatch() {
+    guardNavigation(() => {
+      setSelectedBatchId(null);
+      setBatchRequestId(null);
+      setSelectedBatchSummary(null);
+      updateBatchUrl(null);
     });
   }
 
@@ -211,6 +304,11 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
     const category = line.submittedConditions.category;
     if (hasUnconfirmedOutbox || line.status !== 'FAILED' || !initiativeId || !category) return;
     setSubmissionNotice('');
+    // The New request drawer is not a top-layer dialog, so the batch drawer closes before it opens.
+    setSelectedBatchId(null);
+    setBatchRequestId(null);
+    setSelectedBatchSummary(null);
+    updateBatchUrl(null);
     setRetryDraft({
       key: `${line.id}:${Date.now()}`,
       initiativeId,
@@ -228,8 +326,7 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
     updateNewRequestUrl(true);
   }
 
-  function handleSubmitted(receipt: SubmissionReceipt) {
-    setSelectedSubmissionId(receipt.id);
+  function handleSubmitted() {
     setSubmissionNotice('Request batch received. Lines keep processing if you close this page.');
     setActiveTab('batches');
     updateTabUrl('batches');
@@ -345,14 +442,35 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
         hidden={activeTab !== 'batches'}
       >
         {activeTab === 'batches' && (
-          <SubmissionHistory
-            localUserId={localUserId}
-            selectedSubmissionId={selectedSubmissionId}
-            onSelectSubmission={setSelectedSubmissionId}
-            notice={submissionNotice}
-            onRetryLine={handleRetryLine}
-            onAccessDenied={onAccessDenied}
-          />
+          <>
+            {batchUnavailable && (
+              <p className="inline-warning" role="alert">{BATCH_UNAVAILABLE_NOTICE}</p>
+            )}
+            <SubmissionHistory
+              localUserId={localUserId}
+              selectedSubmissionId={selectedBatchId}
+              onOpenSubmission={openBatch}
+              notice={submissionNotice}
+              onAccessDenied={onAccessDenied}
+            />
+            {selectedBatchId && (
+              <BatchDrawer
+                key={selectedBatchId}
+                localUserId={localUserId}
+                personId={personId}
+                batchId={selectedBatchId}
+                requestId={batchRequestId}
+                summary={selectedBatchSummary}
+                onOpenRequest={openBatchRequest}
+                onBackToBatch={backToBatch}
+                onClose={closeBatch}
+                onBatchNotFound={handleBatchNotFound}
+                onRetryLine={handleRetryLine}
+                onAccessDenied={onAccessDenied}
+                returnFocus={batchDrawerReturnFocus}
+              />
+            )}
+          </>
         )}
       </div>
       <NewRequestDrawer

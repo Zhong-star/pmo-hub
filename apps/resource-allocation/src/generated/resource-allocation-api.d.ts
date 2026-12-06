@@ -1392,8 +1392,12 @@ export interface components {
             reason?: string;
             /** Format: date-time */
             removedAt?: string;
-            /** @enum {string} */
+            /**
+             * @description Decision state of the created request. Batch line listings report the current state while the request remains in operation.
+             * @enum {string}
+             */
             decisionState?: "WAITING_FOR_PRESENTATION" | "PENDING_TEAM_DECISION" | "APPROVED_WITH_CHANGES" | "APPROVED" | "DENIED" | "PRE_N3" | "ESCALATION" | "REQUIRES_REVALIDATION" | "CANCELLED";
+            /** @description Requested conditions of the created request. Batch line listings report the current conditions while the request remains in operation. */
             requestedConditions?: components["schemas"]["ResourceRequestConditionsDto"];
         };
         SubmittedConditionsDto: {
