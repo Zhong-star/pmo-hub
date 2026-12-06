@@ -65,6 +65,8 @@ export interface BatchDrawerProps {
   requestId: string | null;
   /** Summary row the batch was opened from, shown while the batch itself loads. */
   summary: SubmissionSummary | null;
+  /** Confirmation shown over the batch lines, such as the receipt of a batch just sent. */
+  receiptNotice?: string;
   onOpenRequest: (requestId: string) => void;
   onBackToBatch: () => void;
   onClose: () => void;
@@ -85,6 +87,7 @@ export function BatchDrawer({
   batchId,
   requestId,
   summary,
+  receiptNotice = '',
   onOpenRequest,
   onBackToBatch,
   onClose,
@@ -204,6 +207,7 @@ export function BatchDrawer({
           onRetryBatch={() => void detailQuery.refetch()}
           retryingBatch={detailQuery.isFetching}
           notice={batchNotice}
+          receiptNotice={receiptNotice}
           confirmation={requestNotice}
           linesRef={linesRef}
           focusRequestIdRef={returnToRequestId}
@@ -226,6 +230,7 @@ function BatchLines({
   onRetryBatch,
   retryingBatch,
   notice,
+  receiptNotice,
   confirmation,
   linesRef,
   focusRequestIdRef,
@@ -242,6 +247,7 @@ function BatchLines({
   onRetryBatch: () => void;
   retryingBatch: boolean;
   notice: string;
+  receiptNotice: string;
   confirmation: string;
   linesRef: RefObject<HTMLDivElement | null>;
   focusRequestIdRef: RefObject<string | null>;
@@ -287,6 +293,7 @@ function BatchLines({
 
   return (
     <div className="batch-drawer__content">
+      {receiptNotice && <p className="inline-success" role="status">{receiptNotice}</p>}
       {notice && <p className="inline-warning" role="alert">{notice}</p>}
       {confirmation && <p className="inline-success" role="status">{confirmation}</p>}
       {batchLoading && <p role="status">Loading request batch…</p>}

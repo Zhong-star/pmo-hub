@@ -123,6 +123,14 @@ test('reviews a batch, normalizes decimal commas, and rejects invalid hours befo
       await route.fulfill({ json: { items: [], page: emptyPage } });
       return;
     }
+    if (new URL(request.url()).pathname.endsWith('/submissions/submission-1')) {
+      await route.fulfill({ json: { id: 'submission-1', receivedAt: '2026-11-20T12:00:00Z', lineCount: 1, counts: { received: 1, processing: 0, succeeded: 0, failed: 0 } } });
+      return;
+    }
+    if (new URL(request.url()).pathname.endsWith('/submissions/submission-1/lines')) {
+      await route.fulfill({ json: { items: [], page: emptyPage } });
+      return;
+    }
     await route.fallback();
   });
 
@@ -191,6 +199,82 @@ test('reviews a batch, normalizes decimal commas, and rejects invalid hours befo
   expect((postedBody?.lines as Array<Record<string, unknown>>)[0]?.attemptKey).toMatch(/^[0-9a-f-]{36}$/i);
 });
 
+test('opens the new batch drawer after sending and follows its lines from Processing to the result without reloading', async ({ page }) => {
+  await installSelectionFixtures(page);
+  await page.clock.install();
+  const receipt = { id: 'submission-new', receivedAt: '2026-11-20T12:00:00Z', lineCount: 1, counts: { received: 1, processing: 0, succeeded: 0, failed: 0 } };
+  const finished = { ...receipt, counts: { received: 0, processing: 0, succeeded: 1, failed: 0 } };
+  let sent = false;
+  let processed = false;
+  let lineRequests = 0;
+  const line = (status: 'PROCESSING' | 'SUCCEEDED') => ({
+    id: 'line-new',
+    attemptKey: 'attempt-new',
+    submittedConditions: { initiativeId: initiative.id, category: 'EXECUTION_PROJECT', groupId: group.id, resourceProfileId: profile.id, startDate: dateAfter(2), endDate: dateAfter(9), weeklyHours: 6 },
+    status,
+    ...(status === 'SUCCEEDED' ? { requestId: 'request-new', requestOutcome: { decisionState: 'WAITING_FOR_PRESENTATION' } } : {}),
+  });
+  await page.route(`${apiRoot}/submissions**`, async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (request.method() === 'POST') {
+      sent = true;
+      await route.fulfill({ status: 202, headers: { location: `/api/resource-allocation/v1/submissions/${receipt.id}` }, json: receipt });
+      return;
+    }
+    if (path.endsWith(`/submissions/${receipt.id}/lines`)) {
+      lineRequests += 1;
+      await route.fulfill({ json: { items: [line(processed ? 'SUCCEEDED' : 'PROCESSING')], page: emptyPage } });
+      return;
+    }
+    if (path.endsWith(`/submissions/${receipt.id}`)) {
+      await route.fulfill({ json: processed ? finished : receipt });
+      return;
+    }
+    await route.fulfill({ json: { items: sent ? [processed ? finished : receipt] : [], page: emptyPage } });
+  });
+
+  await openAsUser(page);
+  await page.getByRole('combobox', { name: 'Initiative', exact: true }).selectOption(initiative.id);
+  await page.getByLabel('Category').selectOption('EXECUTION_PROJECT');
+  await page.getByLabel('Group for line 1').selectOption(group.id);
+  await page.getByLabel('Resource profile for line 1').selectOption(profile.id);
+  await page.getByLabel('Start date for line 1').fill(dateAfter(2));
+  await page.getByLabel('End date for line 1').fill(dateAfter(9));
+  await page.getByLabel('Weekly hours for line 1').fill('6');
+  await page.getByRole('button', { name: 'Add request line' }).click();
+  await page.getByRole('button', { name: 'Review submission' }).click();
+  await page.getByRole('button', { name: 'Send 1 request' }).click();
+
+  // New request closes, the Batches tab is active, and the new batch is open in its drawer.
+  await expect(page.getByRole('dialog', { name: 'New request batch' })).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Batches' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL(/[?&]batchId=submission-new(&|$)/);
+  await expect(page).not.toHaveURL(/newRequest=/);
+  const drawer = page.getByRole('dialog', { name: 'Request batch', exact: true });
+  await expect(drawer).toBeVisible();
+  const notice = drawer.getByRole('status').filter({ hasText: 'Request batch received. Lines keep processing if you close this page.' });
+  await expect(notice).toBeVisible();
+  await expect(notice).not.toContainText(receipt.id);
+  await expect(page.getByText(receipt.id)).toHaveCount(0);
+  await expect.poll(() => drawer.evaluate((dialog) => dialog.contains(document.activeElement))).toBe(true);
+
+  const batchLine = drawer.getByRole('article', { name: 'Batch line 1' });
+  await expect(batchLine.getByText('Processing', { exact: true })).toBeVisible();
+  processed = true;
+  const requestsBeforePoll = lineRequests;
+  await page.clock.fastForward(30_000);
+  await expect.poll(() => lineRequests).toBeGreaterThan(requestsBeforePoll);
+  await expect(batchLine.getByText('Succeeded', { exact: true })).toBeVisible();
+  await expect(batchLine.getByText('Request created · Current status: Waiting for presentation')).toBeVisible();
+
+  // Closing the drawer returns focus to the new batch's row in the list.
+  await drawer.getByRole('button', { name: 'Close batch' }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(page.locator('.submission-list-item[data-batch-id="submission-new"]')).toBeFocused();
+  await expect(page.getByText('Request batch received. Lines keep processing if you close this page.')).toHaveCount(0);
+});
+
 test('blocks area changes until the submission receipt and does not resend accepted requests', async ({ page }) => {
   await installSelectionFixtures(page);
   let releasePost: () => void = () => {};
@@ -210,6 +294,15 @@ test('blocks area changes until the submission receipt and does not resend accep
         headers: { location: '/api/resource-allocation/v1/submissions/submission-pending' },
         json: { id: 'submission-pending', receivedAt: '2026-11-20T12:00:00Z', lineCount: 1, counts: { received: 1, processing: 0, succeeded: 0, failed: 0 } },
       });
+      return;
+    }
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/submissions/submission-pending')) {
+      await route.fulfill({ json: { id: 'submission-pending', receivedAt: '2026-11-20T12:00:00Z', lineCount: 1, counts: { received: 1, processing: 0, succeeded: 0, failed: 0 } } });
+      return;
+    }
+    if (path.endsWith('/submissions/submission-pending/lines')) {
+      await route.fulfill({ json: { items: [], page: emptyPage } });
       return;
     }
     if (postResponded) await new Promise<void>((resolve) => { releaseRefresh = resolve; });
@@ -237,9 +330,12 @@ test('blocks area changes until the submission receipt and does not resend accep
   await expect(drawer.getByText('A save is in progress. Navigation will be available when it finishes.')).toBeVisible();
 
   releasePost();
-  await expect(page.getByText('Request batch received. Lines keep processing if you close this page.')).toBeVisible();
+  const batchDrawer = page.getByRole('dialog', { name: 'Request batch', exact: true });
+  await expect(batchDrawer.getByText('Request batch received. Lines keep processing if you close this page.')).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Batches' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('dialog', { name: 'New request batch' })).toHaveCount(0);
+  await batchDrawer.getByRole('button', { name: 'Close batch' }).click();
+  await expect(batchDrawer).toHaveCount(0);
   await page.getByRole('navigation', { name: 'Tech Resource Allocation' }).getByRole('link', { name: 'Allocations' }).click();
   await expect(page).toHaveURL(/\?page=allocations$/);
   releaseRefresh();
@@ -290,6 +386,10 @@ test('recovers a durable submission after reload and offers correction only for 
       await route.fulfill({ json: original });
       return;
     }
+    if (url.pathname.endsWith('/submissions/submission-retry')) {
+      await route.fulfill({ json: { id: 'submission-retry', receivedAt: '2026-11-20T13:00:00Z', lineCount: 1, counts: { received: 1, processing: 0, succeeded: 0, failed: 0 } } });
+      return;
+    }
     await route.fulfill({ json: { items: [], page: emptyPage } });
   });
 
@@ -320,8 +420,9 @@ test('recovers a durable submission after reload and offers correction only for 
   await page.getByRole('button', { name: 'Add request line' }).click();
   await page.getByRole('button', { name: 'Review submission' }).click();
   await page.getByRole('button', { name: 'Send 1 request' }).click();
-  await expect(page.getByText('Request batch received. Lines keep processing if you close this page.')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Request batch', exact: true }).getByText('Request batch received. Lines keep processing if you close this page.')).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Batches' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL(/[?&]batchId=submission-retry(&|$)/);
 
   expect(createdBody).toMatchObject({ initiativeId: initiative.id, category: 'EXECUTION_PROJECT' });
   expect((createdBody?.lines as Array<Record<string, unknown>>)).toHaveLength(1);
@@ -446,6 +547,10 @@ test('retries an unconfirmed envelope after reload with the same durable keys an
       });
       return;
     }
+    if (new URL(request.url()).pathname.endsWith('/submissions/submission-recovered')) {
+      await route.fulfill({ json: { id: 'submission-recovered', receivedAt: '2026-11-20T14:00:00Z', lineCount: 1, counts: { received: 1, processing: 0, succeeded: 0, failed: 0 } } });
+      return;
+    }
     await route.fulfill({ json: { items: [], page: emptyPage } });
   });
 
@@ -465,8 +570,9 @@ test('retries an unconfirmed envelope after reload with the same durable keys an
   await expect(page.getByRole('button', { name: 'Recover unconfirmed submission' })).toBeVisible();
   await page.getByRole('button', { name: 'Recover unconfirmed submission' }).click();
 
-  await expect(page.getByText('Request batch received. Lines keep processing if you close this page.')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Request batch', exact: true }).getByText('Request batch received. Lines keep processing if you close this page.')).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Batches' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL(/[?&]batchId=submission-recovered(&|$)/);
   expect(requestCount).toBe(2);
   expect(idempotencyKeys[1]).toBe(idempotencyKeys[0]);
   expect(requestBodies[1]).toEqual(requestBodies[0]);

@@ -1471,6 +1471,10 @@ test('updates Requests, Request queues, and Notifications immediately without re
   await page.getByRole('button', { name: 'Send 1 request' }).click();
 
   await expect(requestsRegion.getByRole('tab', { name: 'Batches' })).toHaveAttribute('aria-selected', 'true');
+  const batchDrawer = requestsRegion.getByRole('dialog', { name: 'Request batch', exact: true });
+  await expect(batchDrawer.getByText('Request batch received. Lines keep processing if you close this page.')).toBeVisible();
+  await batchDrawer.getByRole('button', { name: 'Close batch' }).click();
+  await expect(batchDrawer).toHaveCount(0);
   await selectRequestsTab(page, 'Requests');
   await expect(requestsRegion.getByRole('button', { name: /ITDM-10/ })).toBeVisible();
   await navigateToArea(page, 'request-queues');

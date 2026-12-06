@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { PageHeader } from '../../shared-ui/src/PageHeader';
 import { PlusIcon } from '../../shared-ui/src/Icons';
 import type { ResourceAllocationRole } from './accessApi';
 import type { RequestAuditEvent, RequestScope, ResourceRequestCollection } from './requestApi';
-import type { SubmissionLine, SubmissionSummary } from './submissionApi';
+import type { SubmissionLine, SubmissionReceipt, SubmissionSummary } from './submissionApi';
 import { readNewRequestDrawerOpen, readRequestWorkspaceTab, type RequestWorkspaceTab } from './navigation';
 import { handleTabListKeyDown } from './tabNavigation';
 import { useNavigationProtection } from './NavigationProtection';
@@ -105,6 +106,7 @@ function queryWorkspaceTab(): RequestWorkspaceTab {
 
 const DETAIL_UNAVAILABLE_NOTICE = 'That request could not be opened. It no longer exists or you do not have access to it.';
 const BATCH_UNAVAILABLE_NOTICE = 'That request batch could not be opened. It no longer exists or you do not have access to it.';
+const BATCH_RECEIVED_NOTICE = 'Request batch received. Lines keep processing if you close this page.';
 
 const workspaceTabs: Array<{ id: RequestWorkspaceTab; label: string }> = [
   { id: 'requests', label: 'Requests' },
@@ -236,6 +238,7 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
       setSelectedBatchId(null);
       setBatchRequestId(null);
       setSelectedBatchSummary(null);
+      setSubmissionNotice('');
       updateBatchUrl(null);
     });
   }
@@ -326,13 +329,23 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
     updateNewRequestUrl(true);
   }
 
-  function handleSubmitted() {
-    setSubmissionNotice('Request batch received. Lines keep processing if you close this page.');
-    setActiveTab('batches');
-    updateTabUrl('batches');
-    setRetryDraft(null);
-    setIsNewRequestOpen(false);
+  function handleSubmitted(receipt: SubmissionReceipt) {
+    // Close New request first: its focus return to the New request button runs during this commit,
+    // so the batch drawer's showModal, mounted next, keeps focus inside the batch drawer.
+    flushSync(() => {
+      setRetryDraft(null);
+      setIsNewRequestOpen(false);
+    });
     updateNewRequestUrl(false);
+    batchReturnTarget.current = receipt.id;
+    setActiveTab('batches');
+    setDetailUnavailable(false);
+    setBatchUnavailable(false);
+    setSelectedBatchId(receipt.id);
+    setSelectedBatchSummary(receipt);
+    setBatchRequestId(null);
+    setSubmissionNotice(BATCH_RECEIVED_NOTICE);
+    updateBatchUrl(receipt.id);
   }
 
   return (
@@ -450,7 +463,6 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
               localUserId={localUserId}
               selectedSubmissionId={selectedBatchId}
               onOpenSubmission={openBatch}
-              notice={submissionNotice}
               onAccessDenied={onAccessDenied}
             />
             {selectedBatchId && (
@@ -461,6 +473,7 @@ export function RequestWorkspace({ localUserId, personId, role, onAccessDenied }
                 batchId={selectedBatchId}
                 requestId={batchRequestId}
                 summary={selectedBatchSummary}
+                receiptNotice={submissionNotice}
                 onOpenRequest={openBatchRequest}
                 onBackToBatch={backToBatch}
                 onClose={closeBatch}

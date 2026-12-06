@@ -15,7 +15,6 @@ interface SubmissionHistoryProps {
   selectedSubmissionId: string | null;
   /** Opens the batch drawer. */
   onOpenSubmission: (submission: SubmissionSummary) => void;
-  notice: string;
   onAccessDenied: () => void;
 }
 
@@ -29,7 +28,6 @@ export function SubmissionHistory({
   localUserId,
   selectedSubmissionId,
   onOpenSubmission,
-  notice,
   onAccessDenied,
 }: SubmissionHistoryProps) {
   const submissionsQuery = useInfiniteQuery({
@@ -53,8 +51,6 @@ export function SubmissionHistory({
 
   return (
     <div className="submission-panel submission-history-panel">
-
-      {notice && <p className="inline-success" role="status">{notice}</p>}
       {submissionsQuery.isPending && <p role="status">Loading your request batches…</p>}
       {submissionsQuery.isError && !submissionsQuery.isFetchNextPageError && !hasSubmissionAccessError(submissionsQuery.error) && (
         <div className="form-error" role="alert">

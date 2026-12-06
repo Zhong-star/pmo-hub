@@ -68,9 +68,10 @@ test('approves with changes, takes the contest to Pre N3, and resolves it into t
   await requesterPage.getByRole('button', { name: 'Review submission' }).click();
   await expect(requesterPage.getByRole('heading', { name: 'Review your requests' })).toBeVisible();
   await requesterPage.getByRole('button', { name: 'Send 1 request' }).click();
-  await expect(requesterPage.getByRole('status').filter({ hasText: 'Request batch received. Lines keep processing if you close this page.' })).toBeVisible();
-  await requesterPage.getByRole('tabpanel', { name: 'Batches' }).getByRole('button', { name: /Request batch/ }).first().click();
+  // The new batch opens in its drawer right away; its lines move from Processing to the result without reloading.
   const batch = requesterPage.getByRole('dialog', { name: 'Request batch', exact: true });
+  await expect(batch.getByRole('status').filter({ hasText: 'Request batch received. Lines keep processing if you close this page.' })).toBeVisible();
+  await expect(requesterPage.getByRole('tab', { name: 'Batches' })).toHaveAttribute('aria-selected', 'true');
   const created = batch.getByText(/^Request created/);
   await expect(created).toBeVisible({ timeout: 90_000 });
   const requestId = await created.getAttribute('data-request-id');
