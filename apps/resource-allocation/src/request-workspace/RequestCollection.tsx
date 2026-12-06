@@ -20,12 +20,22 @@ function decisionStatusBadgeClass(state: RequestDecisionState): string {
   return 'status-badge';
 }
 
+export interface RequestScopeSwitch {
+  /** Scope the person picked; only roles that can see more than their own requests get the switch. */
+  value: RequestScope;
+  /** Label of the wider scope: "All requests" (Admin) or "Requests in my scope". */
+  visibleLabel: string;
+  onChange: (scope: RequestScope) => void;
+}
+
 interface RequestCollectionProps {
   localUserId: string;
   /** Effective scope of the list; the workspace header owns the scope control. */
   requestScope: RequestScope;
   /** Accessible name of the list, matching the page title for the scope. */
   listLabel: string;
+  /** Present only when the role can see more than its own requests. */
+  scopeSwitch?: RequestScopeSwitch;
   selectedRequestId: string | null;
   notice: string;
   onOpenRequest: (item: ResourceRequestCollection['items'][number]) => void;
@@ -37,6 +47,7 @@ export function RequestCollection({
   localUserId,
   requestScope: effectiveRequestScope,
   listLabel,
+  scopeSwitch,
   selectedRequestId,
   notice,
   onOpenRequest,
@@ -44,7 +55,7 @@ export function RequestCollection({
   onRefreshStateChange,
 }: RequestCollectionProps) {
   const [filters, setFilters] = useState<RequestFilters>({});
-  const [filtersOpen, setFiltersOpen] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const requestsQuery = useInfiniteQuery({
     queryKey: [...REQUESTS_QUERY_ROOT, localUserId, effectiveRequestScope, filters],
     queryFn: ({ pageParam }) => getRequestCollection(localUserId, filters, pageParam, effectiveRequestScope),
@@ -90,18 +101,44 @@ export function RequestCollection({
     <div className="request-panel">
       {notice && <p className="inline-success" role="status">{notice}</p>}
 
+      {scopeSwitch && (
+        <div className="segmented-toggle request-scope-toggle" role="group" aria-label="Request scope">
+          {([
+            { value: 'mine', label: 'My requests' },
+            { value: 'visible', label: scopeSwitch.visibleLabel },
+          ] as const).map((option) => (
+            <button
+              type="button"
+              key={option.value}
+              aria-pressed={scopeSwitch.value === option.value}
+              onClick={() => scopeSwitch.onChange(option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="collection-surface">
         <div className="collection-toolbar">
           <div className="collection-toolbar__bar">
-            <span className="collection-toolbar__title">
+            <button
+              type="button"
+              className="collection-toolbar__toggle request-filters-toggle"
+              aria-expanded={filtersOpen}
+              aria-controls="request-filter-controls"
+              aria-label={activeFilterCount > 0 ? `Filters, ${activeFilterCount} active` : 'Filters'}
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
               <SlidersIcon size={15} />
               <span>Filters</span>
               {activeFilterCount > 0 && (
-                <span className="collection-filter-badge" aria-label={`${activeFilterCount} active filters`}>
+                <span className="collection-filter-badge" aria-hidden="true">
                   {activeFilterCount}
                 </span>
               )}
-            </span>
+              <ChevronDownIcon size={14} />
+            </button>
             <div className="collection-toolbar__actions">
               {activeFilterCount > 0 && (
                 <button type="button" className="collection-toolbar__clear" onClick={() => setFilters({})}>
@@ -109,16 +146,6 @@ export function RequestCollection({
                   <span>Clear filters</span>
                 </button>
               )}
-              <button
-                type="button"
-                className="collection-toolbar__toggle"
-                aria-expanded={filtersOpen}
-                aria-controls="request-filter-controls"
-                onClick={() => setFiltersOpen((open) => !open)}
-              >
-                <span>{filtersOpen ? 'Hide filters' : 'Show filters'}</span>
-                <ChevronDownIcon size={14} />
-              </button>
             </div>
           </div>
 

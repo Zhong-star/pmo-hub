@@ -192,6 +192,8 @@ test('uses the shared theme preference already saved in this tab', async ({ page
   await expect(page.locator('.hub-header__module-name')).toHaveText('Tech Resource Allocation');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(16, 18, 20)');
+  await expect(page.getByRole('button', { name: 'Filters' })).toHaveAttribute('aria-expanded', 'false');
+  await page.getByRole('button', { name: 'Filters' }).click();
   await expect(page.getByLabel('ITDM')).toBeVisible();
   await expect(page.getByLabel('Decision')).toBeVisible();
 
@@ -206,6 +208,7 @@ test('uses the shared theme preference already saved in this tab', async ({ page
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await page.getByRole('button', { name: 'Filters' }).click();
   await expect(page.getByLabel('ITDM')).toBeVisible();
   await page.keyboard.press('Tab');
   const lightContrast = await measureInterfaceContrast(page);
